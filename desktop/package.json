@@ -7,7 +7,7 @@
   "private": true,
   "main": "main.js",
   "scripts": {
-    "game": "bash ../src/build.sh && mkdir -p app && cp ../src/index.html app/index.html",
+    "game": "node prep.js",
     "start": "npm run game && electron .",
     "dist": "npm run game && electron-builder --win nsis --x64",
     "dist:portable": "npm run game && electron-builder --win portable --x64"
