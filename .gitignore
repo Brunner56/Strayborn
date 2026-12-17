@@ -1,0 +1,5 @@
+# build output (run src/build.sh)
+src/index.html
+src/t.js
+src/test.html
+__pycache__/
