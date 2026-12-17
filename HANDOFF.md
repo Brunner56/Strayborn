@@ -92,7 +92,7 @@ Run from `src` after a build. They use Playwright with Chrome at `/usr/bin/googl
 | `python3 loading_test.py` | Loading screen from start to song |
 | `python3 cancel_test.py` | Cancel and Start now |
 | `node clip_test.js .88 vee` | Guitar clipping for a body width and guitar shape |
-| `node wrist_test.js` | Every hand in every performance stays joined: wrist bend within 46°, hand on the forearm's end, sticks and mic in the palm. Fails (exit 1) if not |
+| `node wrist_test.js` | Every hand and elbow in every performance: wrist bend within 46°, hand on the forearm's end, sticks and mic in the palm, no elbow bending the wrong way. Fails (exit 1) if not |
 | `python3 view.py view_animals.json out.png 900 900 2` | Character pictures |
 
 `view.py` takes a list of `{a: animal, p: part ("s" is standing, "g" guitar), z: "face", y: turn, w: wait in ms, e: {slot: item id}}`. Without a graphics card the first picture needs a wait of about 40000 ms and later ones 14000. Keep to four or five per run.
