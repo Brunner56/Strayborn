@@ -16,7 +16,7 @@ const pose=p=>{const lk=p.leg||1,T1=T1_*lk,T2=T2_*lk,up=nz(sub(p.ch,p.pel)),tw=p
  const[tsw,tl,TL]=p.tail||[0,0,.7];let t=mm(M[0],tr(0,.935,-.125),rx(tl-(p.td??.62)),ry(tsw*.5));for(let i=0;i<3;i++){M[19+i]=mm(t,tr(0,0,i*TL/3));t=mm(t,tr(0,0,-TL/3),rx(p.tc??.34-i*.05),ry(tsw*(.6+i*.25)))}
  out.M=M;out.C=C;out.up=up;out.f=f;out.r=rr;return out};
 /* where things are held. Hand space: wrist 0, fingers +y, palm +z, thumb -x on the left hand and +x on the right */
-const guitar=(p,o={})=>{const up=nz(sub(p.ch,p.pel)),tw=p.tw||0,r=nz([cos(tw),p.roll||0,-sin(tw)]),f=nz(cr(r,up)),rr=cr(up,f);return mm(basis(p.ch,rr,up,f),tr(o.x??-.06,o.y??-.395,o.z??.262),rx(o.t??-.1),rz(o.a??.32),sc(o.s??.93))};
+const guitar=(p,o={})=>{const up=nz(sub(p.ch,p.pel)),tw=p.tw||0,r=nz([cos(tw),p.roll||0,-sin(tw)]),f=nz(cr(r,up)),rr=cr(up,f);return mm(basis(p.ch,rr,up,f),tr(o.x??-.06,o.y??-.395,o.z??.262),ry(o.yw??0),rx(o.t??-.1),rz(o.a??.32),sc(o.s??.93))};
 const dirs=(G,x,y,z)=>basis([0,0,0],nz(x.reduce((a,k,i)=>add(a,colm(G,i),k),[0,0,0])),nz(y.reduce((a,k,i)=>add(a,colm(G,i),k),[0,0,0])),nz(z.reduce((a,k,i)=>add(a,colm(G,i),k),[0,0,0])));
 const fret=(G,x)=>{const a=.62,y=[0,sin(a),cos(a)],z=[0,cos(a),-sin(a)],B=dirs(G,[-1,0,0],y,z),c=ap(G,[x,-.012,.05]);return mm(tr(...c),B,tr(0,-.093,-.047))};
 const strum=(G,u,w=0,T=.12,a0=-.55)=>{const a=a0+w,y=[cos(a),sin(a),T],z=[.12,.0,-1],yn=nz(y),zn=nz(add(z,yn,-dot(z,yn))),x=cr(yn,zn),B=dirs(G,x,yn,zn),c=ap(G,[-.03-u*.12,u,.094]);return mm(tr(...c),B,tr(.012,-.135,-.04))};
