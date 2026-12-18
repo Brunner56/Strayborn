@@ -1,7 +1,7 @@
 function frame(){if(!G||G.loading)return;raf=requestAnimationFrame(frame);const t=now();if($('paused').hidden)step(t);if(!G||G.loading)return;const r=$('play').getBoundingClientRect();if(r.width!==W||r.height!==Hh)bg(G.venue);draw(t)}
 function draw(t){const c=ctx,H=Hh,P=performance.now(),d=$('cv').width/W,B=G.plan.beats,hot=G.P.some(p=>p.on),solo=G.P.length===1,TD=x3();c.setTransform(d,0,0,d,0,0);if(TD)c.clearRect(0,0,W,H);else c.drawImage(bgc,0,0,W,H);
  while(G.bi<B.length-2&&B[G.bi+1]<t)G.bi++;const bt=G.bi+clamp((t-B[G.bi])/(B[G.bi+1]-B[G.bi]||.5),-4,1),pulse=calm?0:Math.max(0,1-(bt-Math.floor(bt))*2);
- if(TD){try{X3.game(t,bt)}catch(e){console.error(e);S.set.gfx='classic'}}
+ if(TD){try{X3.game(t,bt)}catch(e){console.error(e);S.set.gfx='classic';toast('The 3D stage hit a problem, so this song switched to the simple view. It will try 3D again next time.')}}
  else{
  // lights
  c.globalCompositeOperation='screen';for(let i=0;i<6;i++){const x=W*(i+.5)/6,a=calm?0:Math.sin(bt*.4+i*1.3)*W*.14,col=hot?'#bfe9ff':['#ffa01e','#ffd27a','#2fc9a7'][(i+Math.floor(bt/4)%3+3)%3];const q=c.createLinearGradient(0,0,0,H*.8);q.addColorStop(0,col+(hot?'99':'66'));q.addColorStop(1,col+'00');c.fillStyle=q;c.globalAlpha=.4+.5*pulse;c.beginPath();c.moveTo(x-6,0);c.lineTo(x+6,0);c.lineTo(x+a+W*.07,H*.8);c.lineTo(x+a-W*.07,H*.8);c.fill()}c.globalAlpha=1;c.globalCompositeOperation='source-over';
