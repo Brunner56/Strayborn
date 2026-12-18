@@ -1,6 +1,6 @@
 /* ---------- practice: loop one stretch of a song, slow it down, speed up as you nail it ---------- */
 // sections: the house band's own song parts; uploaded songs are cut into 8-bar pieces from their beat grid
-function secsOf(id){const s=SONGS.find(x=>x.id===id);if(s){const br=240/s.bpm,out=[];let b=0;for(const[n,bars]of s.sec){out.push({n,a:b*br,b:(b+bars)*br});b+=bars}out.at(-1).b=s.dur;return out}
+function secsOf(id){const s=SONGS.find(x=>x.id===id);if(s?.secs)return s.secs.map(x=>({...x}));if(s){const br=240/s.bpm,out=[];let b=0;for(const[n,bars]of s.sec){out.push({n,a:b*br,b:(b+bars)*br});b+=bars}out.at(-1).b=s.dur;return out}
  const m=mine.find(x=>x.id===id);if(!m)return[];const an=m.an,B=an.beats||[],br=240/(an.bpm||120),out=[];let a=B[0]||0,k=1;
  while(a<m.dur-4){const b=Math.min(m.dur,a+br*8);out.push({n:'Part '+k++,a,b:m.dur-b<br*2?m.dur:b});a=out.at(-1).b}return out.length?out:[{n:'Whole song',a:0,b:m.dur}]}
 const PRAC={};
