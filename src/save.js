@@ -2,8 +2,9 @@
 const SAVE={
  async out(){const songs=$('svSongs').checked&&mine.length?await Promise.all(mine.map(m=>new Promise(r=>{const f=new FileReader();f.onload=()=>r({...m,blob:f.result});f.onerror=()=>r(null);f.readAsDataURL(m.blob)}))):[];
   const d=new Date(),name=`Strayborn save ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,
-   b=new Blob([JSON.stringify({game:'Strayborn',v:1,at:Date.now(),save:JSON.parse(pack()),songs:songs.filter(Boolean)})],{type:'application/json'}),a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast('Saved '+name+'.')},
+   b=new Blob([JSON.stringify({game:'Strayborn',v:1,at:Date.now(),save:JSON.parse(pack()),songs:songs.filter(Boolean)})],{type:'application/json'}),dl=await window.claude?.use?.('downloads').catch(()=>null);
+  if(dl){try{await dl.save({filename:name,data:b});toast('Saved '+name+'.')}catch(e){if(e?.code!=='declined')toast("The save file couldn't be written here. Try the downloaded game or the desktop app.")}return} // inside Claude the page can't download on its own
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast('Saved '+name+'.')},
  async pick(f){let d;try{d=JSON.parse(await f.text())}catch(e){return toast("That file isn't a Strayborn save.")}
   if(d?.game!=='Strayborn'||!d.save?.set)return toast("That file isn't a Strayborn save.");
   const s=d.save,n=Object.keys(s.best||{}).length,ch=(s.chars||[]).length||(s.car?1:0),ns=(d.songs||[]).filter(m=>!mine.some(x=>x.id===m.id)).length;
