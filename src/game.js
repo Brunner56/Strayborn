@@ -49,7 +49,7 @@ function tryHopo(p){if(!p.strum||p.out||p.vox)return false;const t=now(),w=p.win
 const mult=p=>Math.min(4,1+Math.floor(p.streak/10))*(p.on?2:1);
 function mute(p,bad){if(p.duck)p.duck.gain.setTargetAtTime(bad?.08:1,ac.currentTime,.012);else if(p.eq)p.eq.gain.setTargetAtTime(bad?-16:0,ac.currentTime,.015)}
 function shout(p,t){p.msg=t;p.msgT=performance.now()}
-function good(p,n,l,dt){n.hit|=1<<l;p.hits++;p.streak++;p.max=Math.max(p.max,p.streak);p.score+=50*mult(p);p.crowd=Math.min(1,p.crowd+(p.on?.022:.011)*(p.vox?1.7:1));p.fx.push({l,t:performance.now()});p.dt+=dt;p.dtn++;mute(p,false);
+function good(p,n,l,dt){n.hit|=1<<l;p.hits++;p.streak++;p.max=Math.max(p.max,p.streak);p.score+=50*mult(p);p.crowd=Math.min(1,p.crowd+(p.on?.022:.011)*(p.vox?1.7:1));p.fx.push({l,t:performance.now()});p.dt+=dt;p.dtn++;if(!p.vox)(p.tm||=[]).push(dt*1e3/G.rate);mute(p,false);
  if(p.streak%50===0)shout(p,p.streak+' in a row');
  if(n.l.every(k=>n.hit>>k&1)){n.st=1;if(n.d&&!p.vox){n.ho=true;n.sc=n.t}if(n.v&&!n.v.dead&&++n.v.h===n.v.n){const v0=p.volt;p.volt=Math.min(1,p.volt+.25*(G.gear.pedal?1.25:1));shout(p,p.volt>=.5?'Voltage ready':'Voltage banked');FX(v0<.5&&p.volt>=.5&&!p.on?'ready':'phrase',p)}}}
 function bad(p,k=1){if(p.streak>=20){shout(p,'Streak lost');FX('lost',p)}p.streak=0;p.crowd-=[.012,.015,.019,.023,.027][p.diff]*k*(G.gear.amp?.75:1);mute(p,true)}
@@ -97,7 +97,7 @@ function again(){const g=G,pr=g.pr,ps=g.P.map(p=>p.hits/p.tot),acc=ps.reduce((a,
  g.pt=null;g.launch(1.2)}
 function stopAudio(){for(const s of G.src)try{s.stop()}catch(e){}ac.resume()}
 const starsFor=a=>a>=.92?5:a>=.8?4:a>=.65?3:a>=.45?2:1;
-function finish(fail){if(G.ended)return;G.ended=true;cancelAnimationFrame(raf);stopAudio();const g=G,ps=g.P.map(p=>({part:p.part,diff:p.diff,acc:p.hits/p.tot,score:Math.round(p.score),max:p.max,hits:p.hits,tot:p.tot,fires:p.fires,vox:p.vox,avg:p.dtn&&!p.vox?p.dt/p.dtn*1e3/g.rate:0})),sum=k=>ps.reduce((a,p)=>a+p[k],0),acc=sum('acc')/ps.length;
+function finish(fail){if(G.ended)return;G.ended=true;cancelAnimationFrame(raf);stopAudio();const g=G,ps=g.P.map(p=>({part:p.part,diff:p.diff,acc:p.hits/p.tot,score:Math.round(p.score),max:p.max,hits:p.hits,tot:p.tot,fires:p.fires,vox:p.vox,avg:p.dtn&&!p.vox?p.dt/p.dtn*1e3/g.rate:0,tm:p.tm||[],secs:BRK.secs(g,p)})),sum=k=>ps.reduce((a,p)=>a+p[k],0),acc=sum('acc')/ps.length;
  const r={fail,acc,ps,score:sum('score'),max:Math.max(...ps.map(p=>p.max)),hits:sum('hits'),tot:sum('tot'),fires:sum('fires'),avg:ps.length>1?0:ps[0].avg,fc:ps.every(p=>p.hits===p.tot&&p.max===p.tot),stars:fail?0:starsFor(acc)};
  G=null;$('play').hidden=true;if(!fail&&!g.o.bot)FX('applause');g.o.done(r)}
 function letGo(){for(const p of G.P)p.held=[0,0,0,0,0,0]}

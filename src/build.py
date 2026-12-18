@@ -240,6 +240,8 @@ s=s.replace('Backline','Strayborn')
 i=s.rindex("show('home');");s=s[:i]+R('ui.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('practice.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('save.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('breakdown.js')+s[i:]
+rep("<p>${esc(extra)}</p><p>${tip}</p>`,acts)}","${BRK.html(r,o)}<p>${esc(extra)}</p><p>${tip}</p>`,BRK.acts(r,o,acts))}")
 rep(' <div class="note"><h3>The rules</h3>',' <section class="note" id="svBox"><h3>Your save</h3><p>Keep a copy of your settings, best scores and career, or move them to the desktop app or another computer.</p><div class="tabs"><button id="svOut">Save to a file</button><button id="svIn">Load a save file</button></div><label class="c"><input type="checkbox" id="svSongs">Include my uploaded songs (a much bigger file)</label><input type="file" id="svFile" accept=".json,application/json" hidden></section>\n <div class="note"><h3>The rules</h3>')
 rep("function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);","function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);UI.paint();")
 i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+'</style>'+s[i:]
