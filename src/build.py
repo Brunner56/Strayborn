@@ -246,6 +246,7 @@ i=s.rindex("show('home');");s=s[:i]+R('save.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('breakdown.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('tour.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('photo.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('touch.js')+s[i:]
 rep('<button class="q" id="quit">Quit</button></div>','<button id="photoB">Photo mode</button><button class="q" id="quit">Quit</button></div><div id="photoUI" hidden><p id="phHint">Drag to move around. Right-drag or Shift-drag to slide. Scroll or pinch to zoom.</p><div class="phBar"><button id="phBoard" aria-pressed="false">Note board</button><button id="phFreeze" aria-pressed="true">Freeze motion</button><label>Lens<input type="range" id="phLens" min="14" max="70" step="1"></label><button id="phReset">Reset view</button><button class="go" id="phSave">Save picture</button><button class="q" id="phDone">Done</button></div></div>')
 rep("if(VEN[v].rival)return{k:'acc',n:VEN[v].rival[1],t:`Beat ${VEN[v].rival[0]}: they hit ${VEN[v].rival[1]*100}% of their notes`};","")
 rep("goal=goalFor(v,c);\n","goal=goalFor(v,c),night=TOUR.night(v,c);\n")
