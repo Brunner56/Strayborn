@@ -27,4 +27,4 @@ const dirs=(G,x,y,z)=>basis([0,0,0],nz(x.reduce((a,k,i)=>add(a,colm(G,i),k),[0,0
 const fret=(G,x)=>{const a=.62,y=[0,sin(a),cos(a)],z=[0,cos(a),-sin(a)],B=dirs(G,[-1,0,0],y,z),c=ap(G,[x,-.012,.05]);return mm(tr(...c),B,tr(0,-.093,-.047))};
 const strum=(G,u,w=0,T=.12,a0=-.55)=>{const a=a0+w,y=[cos(a),sin(a),T],z=[.12,.0,-1],yn=nz(y),zn=nz(add(z,yn,-dot(z,yn))),x=cr(yn,zn),B=dirs(G,x,yn,zn),c=ap(G,[-.03-u*.12,u,.094]);return mm(tr(...c),B,tr(.012,-.135,-.04))};
 const grip=(side,c,axis,palm)=>{const a=nz(axis),x=side>0?a.map(v=>-v):a,z=nz(add(palm,x,-dot(palm,x))),y=cr(z,x);return mm(basis(c,x,y,z),tr(0,-.1,-.036))};
-return{pose,guitar,fret,strum,grip,ap,mm,tr,rx,ry,rz,sc,basis,nz,add,sub,dot,cr,len,mix,colm,rinv,cl,orth}}
+return{bind:{SH,EL,WR,HP,KN,AN,PV,CH,NK,HD},pose,guitar,fret,strum,grip,ap,mm,tr,rx,ry,rz,sc,basis,nz,add,sub,dot,cr,len,mix,colm,rinv,cl,orth}}

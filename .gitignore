@@ -3,3 +3,6 @@ src/index.html
 src/t.js
 src/test.html
 __pycache__/
+# screenshots written by the test scripts
+src/L[0-9].png
+src/ld[0-9].png

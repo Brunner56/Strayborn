@@ -1,5 +1,5 @@
 import asyncio,json,sys
-GFX=sys.argv[1]
+GFX=sys.argv[1] if len(sys.argv)>1 else 'low'  # low or high
 from playwright.async_api import async_playwright
 HID="""
 const mk=n=>{const d={vendorId:0x1430,productId:0x07bb,opened:false,n,open:async()=>{d.opened=true},sendReport:async()=>{},send(a){d.oninputreport?.({data:new DataView(new Uint8Array(a).buffer)})}};return d};
@@ -57,8 +57,8 @@ async def main():
       await E("T.ev('finish(false)')");await pg.wait_for_timeout(200);await pg.locator('#pBody .go').first.click()
     print('wrap',(await pg.inner_text('#pBody'))[:100].replace('\n',' | '),await E("[T.S.car.gigs,T.S.car.n]"))
     # solo singer + band fail by silence
-    await E("T.ev('show(\"quick\")')");await pg.click('#qCrew [data-n="1"]');await pg.select_option('#qCrewp0','v');await pg.click('[data-play=s7]');await ready();await E("window.SING=1;T.G.t0-=14");await pg.wait_for_timeout(2500);await pg.screenshot(path='sv.png')
-    print('solo vox',await E("T.G.P.map(p=>[p.hits,p.idx,p.streak])"));await E("window.SING=0;T.G.P[0].crowd=.02");
+    await E("T.ev('show(\"quick\")')");await pg.click('#qCrew [data-n="1"]');await pg.select_option('#qCrewp0','v');await pg.click('[data-play=s7]');await ready();await E("window.SING=1;T.G.o.nofail=true;T.G.t0-=14");await pg.wait_for_timeout(2500);await pg.screenshot(path='sv.png')
+    print('solo vox',await E("T.G.P.map(p=>[p.hits,p.idx,p.streak])"));await E("window.SING=0;T.G.o.nofail=false;T.G.P[0].crowd=.02");
     await pg.wait_for_function("!T.G",timeout=20000);print('failed screen:',(await pg.inner_text('#pBody'))[:60])
     # phone
     await pg.set_viewport_size({'width':390,'height':780});await E("T.ev('show(\"quick\")')");await pg.click('#qCrew [data-n="4"]');await pg.screenshot(path='ph0.png');print('overflow',await E("document.documentElement.scrollWidth"));await pg.check('#qBot');await pg.click('[data-play=s2]');await ready();await E("T.G.t0-=14");await pg.wait_for_timeout(1500);await pg.screenshot(path='ph.png')
