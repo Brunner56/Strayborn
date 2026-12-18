@@ -1,7 +1,7 @@
 function frame(){if(!G||G.loading)return;raf=requestAnimationFrame(frame);const t=now();if($('paused').hidden)step(t);if(!G||G.loading)return;const r=$('play').getBoundingClientRect();if(r.width!==W||r.height!==Hh)bg(G.venue);draw(t)}
 function draw(t){const c=ctx,H=Hh,P=performance.now(),d=$('cv').width/W,B=G.plan.beats,hot=G.P.some(p=>p.on),solo=G.P.length===1,TD=x3();c.setTransform(d,0,0,d,0,0);if(TD)c.clearRect(0,0,W,H);else c.drawImage(bgc,0,0,W,H);
  while(G.bi<B.length-2&&B[G.bi+1]<t)G.bi++;const bt=G.bi+clamp((t-B[G.bi])/(B[G.bi+1]-B[G.bi]||.5),-4,1),pulse=calm?0:Math.max(0,1-(bt-Math.floor(bt))*2);
- if(TD){try{X3.game(t,bt)}catch(e){console.error(e);S.set.gfx='classic'}}
+ if(TD){try{X3.game(t,bt)}catch(e){console.error(e);S.set.gfx='classic';toast('The 3D stage hit a problem, so this song switched to the simple view. It will try 3D again next time.')}if(G?.photo)return}
  else{
  // lights
  c.globalCompositeOperation='screen';for(let i=0;i<6;i++){const x=W*(i+.5)/6,a=calm?0:Math.sin(bt*.4+i*1.3)*W*.14,col=hot?'#bfe9ff':['#ffa01e','#ffd27a','#2fc9a7'][(i+Math.floor(bt/4)%3+3)%3];const q=c.createLinearGradient(0,0,0,H*.8);q.addColorStop(0,col+(hot?'99':'66'));q.addColorStop(1,col+'00');c.fillStyle=q;c.globalAlpha=.4+.5*pulse;c.beginPath();c.moveTo(x-6,0);c.lineTo(x+6,0);c.lineTo(x+a+W*.07,H*.8);c.lineTo(x+a-W*.07,H*.8);c.fill()}c.globalAlpha=1;c.globalCompositeOperation='source-over';
@@ -27,7 +27,7 @@ function board(c,p,t,P,TD){const LN=p.part==='d'?LCD:LC,g=geo(p),{H,cx,hw,sy,hy}
  if(drum){const f=Math.max(0,1-(P-p.flash[4])/160);c.strokeStyle=LN[4];c.lineWidth=4+f*8;c.beginPath();c.moveTo(cx-s0.w,s0.y+pr*.75);c.lineTo(cx+s0.w,s0.y+pr*.75);c.stroke()}
  // notes, far to near
  const N=p.notes;let e=p.idx;while(e<N.length&&N[e].t<t+VIS)e++;if(p.out)c.globalAlpha=.3;const ga=c.globalAlpha;
- for(let i=e-1;i>=Math.max(0,p.idx-14);i--){const o=N[i],z=zf(o.t);for(const q of o.l){const hit=o.hit>>q&1,l=p.six?q%3:q,gl=o.v&&!o.v.dead,col=o.st===2?'#7d6a66':p.six?(o.l.includes((q+3)%6)?'#d98a5a':q<3?'#1b090d':'#f7ecd6'):LN[l];
+ for(let i=e-1;i>=Math.max(0,p.idx-14);i--){const o=N[i],z=zf(o.t);if(o.st===3)continue;for(const q of o.l){const hit=o.hit>>q&1,l=p.six?q%3:q,gl=o.v&&!o.v.dead,col=o.st===2?'#7d6a66':p.six?(o.l.includes((q+3)%6)?'#d98a5a':q<3?'#1b090d':'#f7ecd6'):LN[l];
    if(o.d&&(!hit||o.ho||o.st!==1)){const z1=Math.max(o.ho?0:-.03,z),z2=Math.min(1,zf(o.t+o.d));if(z2>z1){const a=prj(g,z1),b=prj(g,z2),k=.13;c.fillStyle=o.ho?'#fff6d8':col;c.globalAlpha=ga*(o.ho?.95:.75);c.beginPath();c.moveTo(X(a,l+.5-k),a.y);c.lineTo(X(b,l+.5-k),b.y);c.lineTo(X(b,l+.5+k),b.y);c.lineTo(X(a,l+.5+k),a.y);c.fill();c.globalAlpha=ga}}
    if(hit||z<-.03)continue;const u=prj(g,z),sc=u.w/hw;
    if(drum&&l===4){c.fillStyle=gl?'#fffbe8':col;const y=u.y,h=Math.max(3,13*sc);c.fillRect(cx-u.w*.98,y-h/2,u.w*1.96,h);c.fillStyle='#0004';c.fillRect(cx-u.w*.98,y+h/2-h*.3,u.w*1.96,h*.3)}
