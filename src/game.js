@@ -33,8 +33,8 @@ async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,ven
  G={o,P,plan:sg.plan,rate:o.rate||1,gear,src:[],bi:0,ended:false,venue:o.venue??0,crowd:.6,shift:12*Math.log2(o.rate||1)};
  const ins=P.filter(p=>!p.vox);G.ins=ins;G.vx=P.find(p=>p.vox)||null;G.all=ins.length===1&&(P.length===1||!crew[ins[0].i].dev||crew[ins[0].i].dev==='auto')?ins[0]:null;
  const st=ac.currentTime+.15+LEAD/G.rate;G.t0=st;
- const play=(b,to)=>{const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=G.rate;s.connect(to);s.start(st);G.src.push(s)};
- if(sg.stems){for(const k in sg.stems){if(k==='v'&&(!G.vx||S.set.guide===false))continue;const p=P.find(p=>p.part===k&&!p.vox);if(p){p.duck=ac.createGain();p.duck.connect(master)}play(sg.stems[k],p?p.duck:master)}}
+ const play=(b,to)=>{const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=G.rate;s.connect(to);s.start(st);G.src.push(s);return s};
+ if(sg.stems){for(const k in sg.stems){if(k==='v'&&(!G.vx||S.set.guide===false))continue;const p=P.find(p=>p.part===k&&!p.vox);if(p){p.duck=ac.createGain();p.duck.connect(master)}const s=play(sg.stems[k],p?p.duck:master);if(p)p.stem=s}}
  else{let to=master;for(const p of ins){const F={g:[900,.6],r:[500,.7],b:[110,.8],d:[3200,.5]}[p.part],q=p.eq=ac.createBiquadFilter();q.type='peaking';q.frequency.value=F[0];q.Q.value=F[1];q.connect(to);to=q}play(sg.mix,to)}
  $('load').hidden=true;bg(G.venue);cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
 let lc=0,lp=0;
@@ -60,13 +60,18 @@ function lift(p,l){p.held[l]=0}
 const who=k=>G.all||G.P.find(p=>p.dev===k);
 function stepVox(p,t,dt){const N=p.notes,est=N[0].w?0:1,th=[.3,.38,.46,.55,.65][p.diff]*(est?.8:1),tol=[2.6,2.1,1.6,1.2,.9][p.diff]+est*.6,G8=.09,bot=G.o.bot;let tm=t;
  if(!bot){p.m=listen();tm=t-(mic?.lat||0)*G.rate}
- const cr=N.find((n,i)=>i>=p.idx&&!n.st&&n.t+n.d>=tm)||N.at(-1);p.cur=cr;if(bot)p.m=tm>=cr.t&&tm<=cr.t+cr.d?cr.p+G.shift:null;
+ const cr=N.find((n,i)=>i>=p.idx&&!n.st&&n.t+n.d>=tm)||N.at(-1);p.cur=cr;
+ // a shout between lines fires Voltage (loud for about a sixth of a second, outside a sung note)
+ if(!bot&&mic&&p.volt>=.5&&!p.on&&!p.out){p.sh=mic.lvl>Math.max(.18,S.set.gate*12)?(p.sh||0)+dt:0;if(p.sh>.16&&!(tm>=cr.t-.15&&tm<=cr.t+cr.d)){p.sh=0;fire(p)}}
+ if(bot)p.m=tm>=cr.t&&tm<=cr.t+cr.d?cr.p+G.shift:null;
  if(p.m!=null&&!p.out)for(let i=p.idx;i<N.length&&N[i].t-G8<=tm;i++){const n=N[i],q=((p.m-G.shift-n.p)%12+18)%12-6;if(!n.st&&tm<=n.t+n.d+G8&&Math.abs(q)<=tol){n.c=Math.min(n.d,n.c+dt);p.ok=performance.now()}}
  while(p.idx<N.length&&N[p.idx].t+N[p.idx].d+G8<tm){const n=N[p.idx++];if(p.out){n.st=2;if(n.v)n.v.dead=true}else if(n.c>=th*n.d){good(p,n,0,0);p.score+=50*mult(p)*n.c/(60/G.plan.bpm)}else{n.st=2;if(n.v)n.v.dead=true;bad(p,1.2)}}}
 function stepIns(p,t){const w=p.win*G.rate,N=p.notes;if(p.pend&&performance.now()-p.pend>60)missStrum(p);
  if(G.o.bot){for(let i=p.idx;i<N.length&&N[i].t<=t;i++){const n=N[i];if(!n.st)for(const l of n.l)if(!(n.hit>>l&1)){good(p,n,l,t-n.t);p.flash[l]=performance.now()}}fire(p)}
  while(p.idx<N.length&&(N[p.idx].st||N[p.idx].t<t-w)){const n=N[p.idx++];if(!n.st){n.st=2;if(n.v)n.v.dead=true;if(!p.out){FX(p.part==='d'?'missD':'miss',p);bad(p,n.l.filter(l=>!(n.hit>>l&1)).length>1?1.4:1)}}}
- for(let i=Math.max(0,p.idx-12);i<Math.min(N.length,p.idx+4);i++){const n=N[i];if(!n.ho)continue;const e=Math.min(t,n.t+n.d),h=G.o.bot||!p.out&&n.l.every(l=>p.held[l]);if(e>n.sc){p.score+=50*(e-n.sc)/(60/G.plan.bpm)*n.l.length*mult(p);n.sc=e}if(!h||t>=n.t+n.d){n.ho=false;if(!h&&t<n.t+n.d-.25)mute(p,true)}}}
+ const mv=Math.min(1,(p.whm||0)*6);p.whm=0;let bend=0;
+ for(let i=Math.max(0,p.idx-12);i<Math.min(N.length,p.idx+4);i++){const n=N[i];if(!n.ho)continue;const e=Math.min(t,n.t+n.d),h=G.o.bot||!p.out&&n.l.every(l=>p.held[l]);if(h&&!G.o.bot){bend=Math.max(bend,p.wham||0);if(mv&&(n.v&&!n.v.dead||p.on)){const dt=Math.max(0,e-n.sc)/G.rate;p.volt=Math.min(1,p.volt+dt*(p.on?.05:.09)*mv)}}if(e>n.sc){p.score+=50*(e-n.sc)/(60/G.plan.bpm)*n.l.length*mult(p);n.sc=e}if(!h||t>=n.t+n.d){n.ho=false;if(!h&&t<n.t+n.d-.25)mute(p,true)}}
+ if(p.stem&&(bend||p.bent)){p.stem.detune.setTargetAtTime(-bend*90,ac.currentTime,.03);p.bent=bend>0}}
 function step(t){const dt=Math.max(0,Math.min(.25,t-(G.pt??t)));G.pt=t;const P=G.P,down=P.filter(p=>p.out).length;
  for(const p of P){if(p.vox)stepVox(p,t,dt);else stepIns(p,t);if((p.auto||G.o.bot)&&(p.volt>=.98||down&&p.volt>=.5))fire(p);
   if(p.on){p.volt-=dt/G.rate/16;if(p.volt<=0){p.volt=0;p.on=false}}
