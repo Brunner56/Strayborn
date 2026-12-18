@@ -10,10 +10,11 @@ const GLBX=(()=>{
   const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],[sz,fn]=TY[a.componentType],n=NC[a.type],st=v.byteStride||sz*n,o0=bo+(v.byteOffset||0)+(a.byteOffset||0),out=new Float32Array(a.count*n),nm=a.normalized?{1:255,2:65535}[sz]*(fn.includes('Int')&&!fn.includes('Uint')?.5:1):1;
    for(let k=0;k<a.count;k++)for(let c=0;c<n;c++)out[k*n+c]=dv[fn](o0+k*st+c*sz,true)/nm;return out};
   const sk=J.skins[0],names=sk.joints.map(i=>J.nodes[i].name),ibm=acc(sk.inverseBindMatrices),meshes={};
-  for(const nd of J.nodes){if(nd.mesh==null)continue;const p=J.meshes[nd.mesh].primitives[0],A=p.attributes;meshes[nd.name]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),idx:Uint32Array.from(acc(p.indices))}}
-  const mt=J.materials?.[0]||{},pb=mt.pbrMetallicRoughness||{},blob=t=>{if(!t)return null;const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];return new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})};
-  // ORM: occlusion in R, roughness in G (glTF); when the occlusion map is a separate image the roughness map still carries G
-  return{names,ibm,meshes,img:blob(pb.baseColorTexture),nrm:blob(mt.normalTexture),orm:blob(pb.metallicRoughnessTexture||mt.occlusionTexture)}};
+  for(const nd of J.nodes){if(nd.mesh==null)continue;const p=J.meshes[nd.mesh].primitives[0],A=p.attributes;meshes[nd.name]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),idx:Uint32Array.from(acc(p.indices)),mat:p.material||0}}
+  const blob=t=>{if(!t)return null;const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];return new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})};
+  // per material: base colour, normal map, and ORM (occlusion R, roughness G, metallic B, as Blender writes it into metallicRoughnessTexture)
+  const mats=(J.materials||[{}]).map(mt=>{const pb=mt.pbrMetallicRoughness||{};return{img:blob(pb.baseColorTexture),nrm:blob(mt.normalTexture),orm:blob(pb.metallicRoughnessTexture||mt.occlusionTexture)}});
+  return{names,ibm,meshes,mats}};
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  // one interleaved buffer in the layout the skinned shader reads (see skinVao): p n c m i0(uv,0,1) joints weights
  const upload=(m,gloss)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
@@ -26,7 +27,7 @@ const GLBX=(()=>{
  const gc={},get=(set,file)=>gc[set+file]??=(async()=>{const e=typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?.[file];if(e)return b64(e);const r=await fetch(typeof GLB_URLS!=='undefined'&&GLB_URLS[set]?.[file]||`models/${set}/${file}.glb`);if(!r.ok)throw Error(file+' '+r.status);return r.arrayBuffer()})();
  // can this copy of the game reach the model files? (a downloaded single HTML can't, and keeps the classic characters)
  const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):get(set,'body').then(()=>true,()=>false)).then(v=>(ok[set+'!']=v,v));
- const piece=(set,file,gloss)=>cache[set+file]??=(async()=>{const P=parse(await get(set,file)),[tex,nrm,orm]=await Promise.all([P.img,P.nrm,P.orm].map(b=>b?texture(b):null)),pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss),tex,nrm,orm}));
+ const piece=(set,file,gloss)=>cache[set+file]??=(async()=>{const P=parse(await get(set,file)),T=await Promise.all(P.mats.map(async m=>{const[tex,nrm,orm]=await Promise.all([m.img,m.nrm,m.orm].map(b=>b?texture(b):null));return{tex,nrm,orm}})),pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss),...T[m.mat]}));
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,rest,pieces}})();
  /* retarget: build the constant per-joint matrices for a skeleton */
  const fit=(names,rest,o={})=>{const K=KIN,{mm,tr,sc,orth,rinv,sub,len,nz,cr,basis,ap}=K,B=K.bind,ix=n=>names.indexOf(n),P=n=>rest[ix(n)],
