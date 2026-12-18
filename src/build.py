@@ -236,6 +236,9 @@ rep("const say=t=>$('loadP').textContent=t;","const say=t=>prog(.06,t);")
 rep("async function start(o){","const TIPS=['Voltage banks when you hit every glowing note in a phrase. Two phrases is enough to fire it.','Strum early or late and your streak drops. Set your timing in Controls and sync.','Each new stop on the road unlocks another animal to play as.','Cheap gear looks cheap. Save up, because the expensive stuff catches fire.','Hold your notes to the end. Sustains keep paying while they ring.','Got four friends? Guitar, bass, drums and a real microphone can all play at once.','If a bandmate gets booed off, firing Voltage brings them back.','Tilt, shout or press the Voltage key. The crowd does not mind which.'];let tipI=0;const prog=(p,t)=>{$('loadB').style.width=Math.round(p*100)+'%';if(t)$('loadP').textContent=t+(p?'  '+Math.round(p*100)+'%':'')};\nasync function start(o){")
 rep(" // practice starts a couple"," G.loading=true;const g2=G;if(x3()){prog(.9,'Sound check');await new Promise(r=>setTimeout(r,40));try{await X3.warm(f=>prog(.9+f*.1,'Sound check'))}catch(e){console.error(e);S.set.gfx='classic'}if(G!==g2)return;X3.clear()}prog(1,'Ready');const hold=3200-(performance.now()-t0_);if(hold>0&&!o.bot)await new Promise(r=>setTimeout(r,hold));if(G!==g2)return;await ac.resume?.();G.loading=false;clearInterval(tipI);\n // practice starts a couple")
 rep(" $('load').hidden=true;X3?.clear();"," $('load').classList.add('off');setTimeout(()=>{if(G===g2)$('load').hidden=true},480);X3?.clear();")
+# desktop app: Quit button on the home menu (only shown inside the Windows app, which provides window.desktop)
+rep('<button data-go="setup">Controls and sync</button><i class="jewel"></i>','<button data-go="setup">Controls and sync</button><button id="bQuit" hidden>Quit</button><i class="jewel"></i>')
+i=s.rindex("show('home');"); s=s[:i]+"if(window.desktop?.quit){$('bQuit').hidden=false;$('bQuit').onclick=()=>desktop.quit();if(typeof MENU!=='undefined')MENU.unlock()}\n"+s[i:]
 s=s.replace('Backline','Strayborn')
 i=s.rindex("show('home');");s=s[:i]+R('ui.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('practice.js')+s[i:]
@@ -243,6 +246,7 @@ i=s.rindex("show('home');");s=s[:i]+R('save.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('breakdown.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('tour.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('photo.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('touch.js')+s[i:]
 rep('<button class="q" id="quit">Quit</button></div>','<button id="photoB">Photo mode</button><button class="q" id="quit">Quit</button></div><div id="photoUI" hidden><p id="phHint">Drag to move around. Right-drag or Shift-drag to slide. Scroll or pinch to zoom.</p><div class="phBar"><button id="phBoard" aria-pressed="false">Note board</button><button id="phFreeze" aria-pressed="true">Freeze motion</button><label>Lens<input type="range" id="phLens" min="14" max="70" step="1"></label><button id="phReset">Reset view</button><button class="go" id="phSave">Save picture</button><button class="q" id="phDone">Done</button></div></div>')
 rep("if(VEN[v].rival)return{k:'acc',n:VEN[v].rival[1],t:`Beat ${VEN[v].rival[0]}: they hit ${VEN[v].rival[1]*100}% of their notes`};","")
 rep("goal=goalFor(v,c);\n","goal=goalFor(v,c),night=TOUR.night(v,c);\n")

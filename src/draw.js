@@ -37,7 +37,9 @@ function board(c,p,t,P,TD){const LN=p.part==='d'?LCD:LC,g=geo(p),{H,cx,hw,sy,hy}
  if(p.out){c.textAlign='center';c.lineWidth=6;c.strokeStyle='#07070c';c.fillStyle='#ffb8a8';c.font='600 17px Barlow,sans-serif';const s='Fire Voltage to bring them back';c.strokeText(s,cx,hy+(sy-hy)*.5,g.cw*.94);c.fillText(s,cx,hy+(sy-hy)*.5,g.cw*.94)}
  // key names while you settle in
  const K=p.dev==='kb2'?S.set.keys2:p.dev==='kb1'?S.set.keys:null;
- if(!G.o.bot&&K&&t<6&&matchMedia('(hover:hover)').matches){const ky=s0.y-pr*1.1;c.font='700 '+(G.P.length>1?15:17)+'px Barlow,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#1a060b';c.fillStyle='#fff6e0';const w=(s,x,y)=>{c.strokeText(s,x,y,lw*1.2);c.fillText(s,x,y,lw*1.2)};for(let l=0;l<n;l++)w(p.six?kn(K[l])+' / '+kn(K[[3,4,7][l]]):kn(K[l]),X(s0,l+.5),ky);if(drum)w('Kick: '+kn(K[4]),cx,ky-20)}}
+ if(!G.o.bot&&K&&t<6&&matchMedia('(hover:hover)').matches){const ky=s0.y-pr*1.1;c.font='700 '+(G.P.length>1?15:17)+'px Barlow,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#1a060b';c.fillStyle='#fff6e0';const w=(s,x,y)=>{c.strokeText(s,x,y,lw*1.2);c.fillText(s,x,y,lw*1.2)};for(let l=0;l<n;l++)w(p.six?kn(K[l])+' / '+kn(K[[3,4,7][l]]):kn(K[l]),X(s0,l+.5),ky);if(drum)w('Kick: '+kn(K[4]),cx,ky-20)}
+ else if(!G.o.bot&&TOUCH&&t<6){const ky=s0.y-pr*1.1;c.font='700 17px Barlow,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#1a060b';c.fillStyle='#fff6e0';const w=(s,y)=>{c.strokeText(s,cx,y,hw*2.2);c.fillText(s,cx,y,hw*2.2)};
+  w(p.six?'Tap the frets for black notes, just below them for white':drum?'Tap the pads. Tap below them to kick':'Tap the frets as the notes reach them',ky);w('Tap up high to fire Voltage',ky-22)}}
 function vocals(c,p,t,P){const L=lane(),{y,h}=L,nx=W*(W<700?.2:.22),VIS=(W<700?2.6:4.2)*G.rate/Math.min(1.3,S.set.speed),X=q=>nx+(q-t)/VIS*(W-nx),N=p.notes,sm=W<700,solo=!G.ins.length;
  c.fillStyle=p.on?'#123b52fa':'#1c0a10fa';c.fillRect(0,y,W,h+34);c.fillStyle=G.P.length>1?PC[p.i]:'#ffa01e';c.fillRect(0,y,W,3);c.fillRect(0,y+h+31,W,3);
  // the pitch window slides to fit the phrase being sung

@@ -22,5 +22,7 @@ const MENU=(()=>{
  };
  timer=setInterval(tick,50);
  const unlock=()=>{unlocked=true};addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);addEventListener('gamepadconnected',unlock);
- return{next,get playing(){return on},tracks:T.length,unlock};
+ // iOS: a tap has to start the track once before later plays are allowed
+ const prime=()=>{unlocked=true;if(on||!T.length||(S.set.mus??.7)<=0||G)return;if(!el.src)load(pick());on=true;el.play().catch(()=>{on=false})};
+ return{next,get playing(){return on},tracks:T.length,unlock,prime};
 })();
