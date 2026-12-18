@@ -152,7 +152,7 @@ function board3(p,t,use,bt){const ST=S.set.board in BS?S.set.board:'fang',LN=p.p
  load(Q);gl.depthMask(true);use(1,VP,L);run(Q);gl.depthMask(false);
  // glass-space extras
  const ex=[];if(on&&!calm){const[x0,y0]=px(g,-1.03,0),[x1,y1]=px(g,-1.03,.75),[x2,y2]=px(g,1.03,0),[x3,y3]=px(g,1.03,.75),c=[.25,.9,2];ex.push(...bolt(x0,y0,x1,y1,5,c,R_(.4,1)),...bolt(x2,y2,x3,y3,5,c,R_(.4,1)))}
- if(!calm)for(const o of N.slice(Math.max(0,p.idx-12),p.idx+4))if(o.ho)for(const q of o.l){const[x,y]=px(g,X(p.six?q%3:q),0),c=L3(on?'#57d0ff':p.six?'#ff8a3c':LN[q]);ex.push([x,y-g.hw*.1,0,g.hw*lw*R_(.22,.3),0,0,-g.hw*lw*R_(.36,.6),c.map(v=>v*1.5+.05),.3,5]);for(let k=0;k<2;k++)emit(SP,{x,y,vx:R_(-160,160),vy:R_(-420,-120),g:-1,ga:1,s:R_(1.2,2.2),l:1.5,ty:1,m:R_(.2,.45),k:1.4,c:c.map(v=>v*3+.6)})}
+ if(!calm)for(let i=Math.max(0,p.idx-12),e=Math.min(N.length,p.idx+4);i<e;i++){const o=N[i];if(o.ho)for(const q of o.l){const[x,y]=px(g,X(p.six?q%3:q),0),c=L3(on?'#57d0ff':p.six?'#ff8a3c':LN[q]);ex.push([x,y-g.hw*.1,0,g.hw*lw*R_(.22,.3),0,0,-g.hw*lw*R_(.36,.6),c.map(v=>v*1.5+.05),.3,5]);for(let k=0;k<2;k++)emit(SP,{x,y,vx:R_(-160,160),vy:R_(-420,-120),g:-1,ga:1,s:R_(1.2,2.2),l:1.5,ty:1,m:R_(.2,.45),k:1.4,c:c.map(v=>v*3+.6)})}}
  return ex}
 const px=(g,X,z)=>{const s=1/(1+K*z),m=1/(1+K);return[g.cx+g.hw*s*X,g.hy+(g.sy-g.hy)*(s-m)/(1-m)]};
 /* --- what the game tells us --- */
