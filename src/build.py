@@ -231,7 +231,7 @@ rep(" const st=ac.currentTime+.15+LEAD/G.rate;"," G.loading=true;const g2=G;if(x
 rep(" $('load').hidden=true;X3?.clear();"," $('load').classList.add('off');setTimeout(()=>{if(G===g2)$('load').hidden=true},480);X3?.clear();")
 # desktop app: Quit button on the home menu (only shown inside the Windows app, which provides window.desktop)
 rep('<button data-go="setup">Controls and sync</button><i class="jewel"></i>','<button data-go="setup">Controls and sync</button><button id="bQuit" hidden>Quit</button><i class="jewel"></i>')
-i=s.rindex("show('home');"); s=s[:i]+"if(window.desktop?.quit){$('bQuit').hidden=false;$('bQuit').onclick=()=>desktop.quit()}\n"+s[i:]
+i=s.rindex("show('home');"); s=s[:i]+"if(window.desktop?.quit){$('bQuit').hidden=false;$('bQuit').onclick=()=>desktop.quit();if(typeof MENU!=='undefined')MENU.unlock()}\n"+s[i:]
 s=s.replace('Backline','Strayborn')
 open('index.html','w',encoding='utf8').write(s)
 open('t.js','w').write(s[s.rindex('<script>')+8:s.rindex('</script>')])
