@@ -1,0 +1,27 @@
+name: Desktop app (Windows)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/**', 'src/**', '.github/workflows/desktop.yml']
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Install
+        working-directory: desktop
+        run: npm ci
+      - name: Build installer and portable exe
+        working-directory: desktop
+        shell: bash
+        run: npm run game && npx electron-builder --win nsis portable --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strayborn-Windows
+          path: |
+            desktop/dist/*.exe
+          if-no-files-found: error
