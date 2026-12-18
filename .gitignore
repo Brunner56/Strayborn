@@ -6,3 +6,9 @@ __pycache__/
 # screenshots written by the test scripts
 src/L[0-9].png
 src/ld[0-9].png
+src/book.png
+src/c4.png
+src/ph.png
+src/ph0.png
+src/res.png
+src/sv.png
