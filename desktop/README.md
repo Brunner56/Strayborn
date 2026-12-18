@@ -5,6 +5,7 @@ The same game as `Strayborn.html`, wrapped in Electron so it runs as a normal Wi
 - **Guitar Hero Live dongle** works (WebHID). The app picks the receiver itself when you press Connect, since there is no browser device list.
 - **Gamepads, MIDI drums and the microphone** are allowed without prompts.
 - **Saves** (`backline-v1` and your imported songs) are kept in `%APPDATA%\Strayborn` and survive updates.
+- **Quit** button on the home menu, or **Ctrl+Q** / **Alt+F4**, closes the app.
 - **F11** or **Alt+Enter** toggles full screen. **Ctrl+Shift+F12** opens dev tools.
 
 ## Build

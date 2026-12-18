@@ -1,7 +1,7 @@
 // Strayborn desktop app: runs the same single-file game inside Electron's Chrome,
 // with the USB guitar (WebHID), MIDI drums, gamepads and microphone allowed,
 // and saves kept on this PC.
-const { app, BrowserWindow, session, protocol, net, Menu, shell } = require('electron');
+const { app, BrowserWindow, session, protocol, net, Menu, shell, ipcMain } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -46,6 +46,7 @@ function createWindow() {
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       sandbox: true,
       backgroundThrottling: false,  // keep the song clock steady
@@ -58,11 +59,14 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('strayborn://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type !== 'keyDown') return;
-    if (i.key === 'F11' || (i.alt && i.key === 'Enter')) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+    if (i.control && i.key.toLowerCase() === 'q') { app.quit(); e.preventDefault(); }
+    else if (i.key === 'F11' || (i.alt && i.key === 'Enter')) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
     else if (i.key === 'F12' && i.control && i.shift) win.webContents.toggleDevTools();
   });
   win.loadURL('strayborn://game/index.html');
 }
+
+ipcMain.on('quit', () => app.quit());
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 

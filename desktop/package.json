@@ -1,7 +1,7 @@
 {
   "name": "strayborn",
   "productName": "Strayborn",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Strayborn, the desktop game",
   "author": "Alex Brunner",
   "private": true,
@@ -19,7 +19,7 @@
   "build": {
     "appId": "com.brunner56.strayborn",
     "productName": "Strayborn",
-    "files": ["main.js", "app/**"],
+    "files": ["main.js", "preload.js", "app/**"],
     "directories": { "output": "dist", "buildResources": "build" },
     "win": { "icon": "build/icon.png", "signAndEditExecutable": true },
     "nsis": {
