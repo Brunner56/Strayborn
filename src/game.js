@@ -44,9 +44,9 @@ function mute(p,bad){if(p.duck)p.duck.gain.setTargetAtTime(bad?.08:1,ac.currentT
 function shout(p,t){p.msg=t;p.msgT=performance.now()}
 function good(p,n,l,dt){n.hit|=1<<l;p.hits++;p.streak++;p.max=Math.max(p.max,p.streak);p.score+=50*mult(p);p.crowd=Math.min(1,p.crowd+(p.on?.022:.011)*(p.vox?1.7:1));p.fx.push({l,t:performance.now()});p.dt+=dt;p.dtn++;mute(p,false);
  if(p.streak%50===0)shout(p,p.streak+' in a row');
- if(n.l.every(k=>n.hit>>k&1)){n.st=1;if(n.d&&!p.vox){n.ho=true;n.sc=n.t}if(n.v&&!n.v.dead&&++n.v.h===n.v.n){p.volt=Math.min(1,p.volt+.25*(G.gear.pedal?1.25:1));shout(p,p.volt>=.5?'Voltage ready':'Voltage banked')}}}
-function bad(p,k=1){if(p.streak>=20)shout(p,'Streak lost');p.streak=0;p.crowd-=[.012,.015,.019,.023,.027][p.diff]*k*(G.gear.amp?.75:1);mute(p,true)}
-function ghost(p){clank();bad(p,.6)}
+ if(n.l.every(k=>n.hit>>k&1)){n.st=1;if(n.d&&!p.vox){n.ho=true;n.sc=n.t}if(n.v&&!n.v.dead&&++n.v.h===n.v.n){const v0=p.volt;p.volt=Math.min(1,p.volt+.25*(G.gear.pedal?1.25:1));shout(p,p.volt>=.5?'Voltage ready':'Voltage banked');FX(v0<.5&&p.volt>=.5&&!p.on?'ready':'phrase',p)}}}
+function bad(p,k=1){if(p.streak>=20){shout(p,'Streak lost');FX('lost',p)}p.streak=0;p.crowd-=[.012,.015,.019,.023,.027][p.diff]*k*(G.gear.amp?.75:1);mute(p,true)}
+function ghost(p){FX(p.part==='d'?'missD':'ghost',p);bad(p,.6)}
 function hitLane(p,l){const t=now(),w=p.win*G.rate;let b=null;for(let i=p.idx;i<p.notes.length;i++){const n=p.notes[i];if(n.t>t+w)break;if(n.st||!n.l.includes(l)||n.hit>>l&1||n.t<t-w)continue;if(!b||Math.abs(n.t-t)<Math.abs(b.t-t))b=n}
  if(b)good(p,b,l,t-b.t);else{const nx=p.notes[p.idx];if(nx&&t>nx.t-3)ghost(p)}}
 const fits=(p,n,h)=>n.l.length>1?h.join()===n.l.join():p.six?h.includes(n.l[0])&&h.every(x=>x===n.l[0]||x%3<n.l[0]%3):h.at(-1)===n.l[0];
@@ -54,7 +54,7 @@ function tryStrum(p){const t=now(),w=p.win*G.rate,h=[0,1,2,3,4,5].filter(i=>p.he
   if(fits(p,n,h)){for(const l of n.l)good(p,n,l,t-n.t);return true}}return false}
 function missStrum(p){p.pend=0;const nx=p.notes[p.idx];if(nx&&now()>nx.t-3)ghost(p)}
 function strum(p){if(p.out||p.vox)return;if(p.pend)missStrum(p);if(!tryStrum(p))p.pend=performance.now()} // a fret landing just after the strum still counts
-function fire(p){if(!p||p.out||p.volt<.5||p.on)return;p.on=true;p.fires++;shout(p,'Voltage!');for(const q of G.P)if(q.out){q.out=false;q.crowd=.5;q.held=[0,0,0,0,0,0];mute(q,false);shout(q,'Back in!')}}
+function fire(p){if(!p||p.out||p.volt<.5||p.on)return;p.on=true;p.fires++;shout(p,'Voltage!');FX('voltage',p);for(const q of G.P)if(q.out){q.out=false;q.crowd=.5;q.held=[0,0,0,0,0,0];mute(q,false);shout(q,'Back in!');FX('back',q)}}
 function press(p,l){if(p.vox||p.out||l>=p.L||p.held[l])return;p.held[l]=1;p.flash[l]=performance.now();if(!p.strum)hitLane(p,l);else if(p.pend&&tryStrum(p))p.pend=0}
 function lift(p,l){p.held[l]=0}
 const who=k=>G.all||G.P.find(p=>p.dev===k);
@@ -65,20 +65,20 @@ function stepVox(p,t,dt){const N=p.notes,est=N[0].w?0:1,th=[.3,.38,.46,.55,.65][
  while(p.idx<N.length&&N[p.idx].t+N[p.idx].d+G8<tm){const n=N[p.idx++];if(p.out){n.st=2;if(n.v)n.v.dead=true}else if(n.c>=th*n.d){good(p,n,0,0);p.score+=50*mult(p)*n.c/(60/G.plan.bpm)}else{n.st=2;if(n.v)n.v.dead=true;bad(p,1.2)}}}
 function stepIns(p,t){const w=p.win*G.rate,N=p.notes;if(p.pend&&performance.now()-p.pend>60)missStrum(p);
  if(G.o.bot){for(let i=p.idx;i<N.length&&N[i].t<=t;i++){const n=N[i];if(!n.st)for(const l of n.l)if(!(n.hit>>l&1)){good(p,n,l,t-n.t);p.flash[l]=performance.now()}}fire(p)}
- while(p.idx<N.length&&(N[p.idx].st||N[p.idx].t<t-w)){const n=N[p.idx++];if(!n.st){n.st=2;if(n.v)n.v.dead=true;if(!p.out)bad(p,n.l.filter(l=>!(n.hit>>l&1)).length>1?1.4:1)}}
+ while(p.idx<N.length&&(N[p.idx].st||N[p.idx].t<t-w)){const n=N[p.idx++];if(!n.st){n.st=2;if(n.v)n.v.dead=true;if(!p.out){FX(p.part==='d'?'missD':'miss',p);bad(p,n.l.filter(l=>!(n.hit>>l&1)).length>1?1.4:1)}}}
  for(let i=Math.max(0,p.idx-12);i<Math.min(N.length,p.idx+4);i++){const n=N[i];if(!n.ho)continue;const e=Math.min(t,n.t+n.d),h=G.o.bot||!p.out&&n.l.every(l=>p.held[l]);if(e>n.sc){p.score+=50*(e-n.sc)/(60/G.plan.bpm)*n.l.length*mult(p);n.sc=e}if(!h||t>=n.t+n.d){n.ho=false;if(!h&&t<n.t+n.d-.25)mute(p,true)}}}
 function step(t){const dt=Math.max(0,Math.min(.25,t-(G.pt??t)));G.pt=t;const P=G.P,down=P.filter(p=>p.out).length;
  for(const p of P){if(p.vox)stepVox(p,t,dt);else stepIns(p,t);if((p.auto||G.o.bot)&&(p.volt>=.98||down&&p.volt>=.5))fire(p);
   if(p.on){p.volt-=dt/G.rate/16;if(p.volt<=0){p.volt=0;p.on=false}}
   if(down&&!p.out)p.crowd-=dt/G.rate*.012*down; // a missing bandmate slowly loses the room
-  if(p.crowd<=0){p.crowd=0;if(!p.out&&!G.o.nofail&&!G.o.bot){p.out=true;p.on=false;p.streak=0;mute(p,true);if(P.length>1)shout(p,'Knocked out')}}}
+  if(p.crowd<=0){p.crowd=0;if(!p.out&&!G.o.nofail&&!G.o.bot){p.out=true;p.on=false;p.streak=0;mute(p,true);FX('out',p);if(P.length>1)shout(p,'Knocked out')}}}
  G.crowd=P.reduce((a,p)=>a+p.crowd,0)/P.length;if(P.every(p=>p.out))return finish(true);
  const end=Math.max(...P.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));if(t>G.plan.dur+.3||P.every(p=>p.idx>=p.notes.length)&&t>Math.max(end,G.plan.dur-12)+1.5)finish(false)}
 function stopAudio(){for(const s of G.src)try{s.stop()}catch(e){}ac.resume()}
 const starsFor=a=>a>=.92?5:a>=.8?4:a>=.65?3:a>=.45?2:1;
 function finish(fail){if(G.ended)return;G.ended=true;cancelAnimationFrame(raf);stopAudio();const g=G,ps=g.P.map(p=>({part:p.part,diff:p.diff,acc:p.hits/p.tot,score:Math.round(p.score),max:p.max,hits:p.hits,tot:p.tot,fires:p.fires,vox:p.vox,avg:p.dtn&&!p.vox?p.dt/p.dtn*1e3/g.rate:0})),sum=k=>ps.reduce((a,p)=>a+p[k],0),acc=sum('acc')/ps.length;
  const r={fail,acc,ps,score:sum('score'),max:Math.max(...ps.map(p=>p.max)),hits:sum('hits'),tot:sum('tot'),fires:sum('fires'),avg:ps.length>1?0:ps[0].avg,fc:ps.every(p=>p.hits===p.tot&&p.max===p.tot),stars:fail?0:starsFor(acc)};
- G=null;$('play').hidden=true;g.o.done(r)}
+ G=null;$('play').hidden=true;if(!fail&&!g.o.bot)FX('applause');g.o.done(r)}
 function letGo(){for(const p of G.P)p.held=[0,0,0,0,0,0]}
 function pause(){if(!G||G.loading||!$('paused').hidden)return;ac.suspend();letGo();$('paused').hidden=false;$('resume').focus()}
 $('pauseB').onclick=pause;$('resume').onclick=()=>{$('paused').hidden=true;ac.resume()};
