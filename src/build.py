@@ -13,7 +13,7 @@ between("const geo=()=>","function scene(",R('geo.js'))
 between("function frame(){","function rr(c",R('draw.js'))
 import os,base64,json
 MD='music';TR=[[os.path.splitext(f)[0].replace('_',' '),'data:audio/mpeg;base64,'+base64.b64encode(open(os.path.join(MD,f),'rb').read()).decode()] for f in sorted(os.listdir(MD)) if f.lower().endswith('.mp3')] if os.path.isdir(MD) else []
-GD={d:{os.path.splitext(f)[0]:base64.b64encode(open(os.path.join('models',d,f),'rb').read()).decode() for f in sorted(os.listdir(os.path.join('models',d))) if f.endswith('.glb')} for d in sorted(os.listdir('models'))} if os.path.isdir('models') else {}
+GD={d:{os.path.splitext(f)[0]:base64.b64encode(open(os.path.join('models',d,f),'rb').read()).decode() for f in sorted(os.listdir(os.path.join('models',d))) if f.endswith('.glb')} for d in sorted(os.listdir('models')) if os.path.isdir(os.path.join('models',d))} if os.path.isdir('models') else {}
 print('models:',{k:list(v) for k,v in GD.items()})
 print('menu tracks:',[t[0] for t in TR])
 rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+R('music.js')+R('vox.js')+"/* ---------- events -> playable chart ---------- */")
@@ -156,7 +156,7 @@ rep("$('sMode').onchange=","$('sLyr').onchange=e=>{S.set.lyr=e.target.checked;sa
 # ===== 3D =====
 rep("let W=0,Hh=0,bgc=null,bgv=-1;","let W=0,Hh=0,bgc=null,bgv=-1;const K=5;")
 rep("const K=5;const prj=","const prj=")
-rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+';\n'+R('glb.js')+R('gfx2.js')+"function frame(){if(!G")
+rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+(';const GLB_URLS='+os.environ['MODEL_URLS'] if os.environ.get('MODEL_URLS') else '')+';\n'+R('glb.js')+R('gfx2.js')+"function frame(){if(!G")
 rep("p.streak%50===0)shout(p,p.streak+' in a row');","p.streak%50===0){shout(p,p.streak+' in a row');FX('streak',p);X3?.mile(p)}X3?.hit(p,n,l);")
 rep("p.streak=0;p.crowd-=[","X3?.miss(p);p.streak=0;p.crowd-=[")
 rep("p.fires++;shout(p,'Voltage!');","p.fires++;shout(p,'Voltage!');X3?.volt(p);")

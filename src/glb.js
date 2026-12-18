@@ -23,9 +23,9 @@ const GLBX=(()=>{
  const texture=async blob=>{const bm=await createImageBitmap(blob),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bm);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
  const cache={};
  // load one file of a model set (embedded as base64 in GLB_DATA) once; resolves to {names, rest positions, pieces:[{name, vao, n, tex}]}
- const get=async(set,file)=>{const e=typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?.[file];if(e)return b64(e);const r=await fetch(`models/${set}/${file}.glb`);if(!r.ok)throw Error(file+' '+r.status);return r.arrayBuffer()};
+ const gc={},get=(set,file)=>gc[set+file]??=(async()=>{const e=typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?.[file];if(e)return b64(e);const r=await fetch(typeof GLB_URLS!=='undefined'&&GLB_URLS[set]?.[file]||`models/${set}/${file}.glb`);if(!r.ok)throw Error(file+' '+r.status);return r.arrayBuffer()})();
  // can this copy of the game reach the model files? (a downloaded single HTML can't, and keeps the classic characters)
- const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?Promise.resolve(true):fetch(`models/${set}/body.glb`,{method:'HEAD'}).then(r=>r.ok,()=>false)).then(v=>(ok[set+'!']=v,v));
+ const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):get(set,'body').then(()=>true,()=>false)).then(v=>(ok[set+'!']=v,v));
  const piece=(set,file,gloss)=>cache[set+file]??=(async()=>{const P=parse(await get(set,file)),[tex,nrm,orm]=await Promise.all([P.img,P.nrm,P.orm].map(b=>b?texture(b):null)),pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss),tex,nrm,orm}));
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,rest,pieces}})();
  /* retarget: build the constant per-joint matrices for a skeleton */
