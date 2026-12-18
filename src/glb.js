@@ -43,8 +43,8 @@ const GLBX=(()=>{
   for(const s of['L','R']){const q=s==='L'?1:-1,f=v=>[v[0]*q,v[1],v[2]],gS=f(B.SH),gE=f(B.EL),gW=f(B.WR),gn=cr([0,0,-1],sub(gW,gS)),u=P('upper_arm.'+s),e=P('forearm.'+s),h=P('hand.'+s),fn=cr([0,0,-1],sub(h,u)),o_=q>0?4:7;
    map('upper_arm.'+s,o_,bone(orth(gS,sub(gE,gS),gn),orth(u,sub(e,u),fn),len(sub(gE,gS))/len(sub(e,u))));
    map('forearm.'+s,o_+1,bone(orth(gE,sub(gW,gE),gn),orth(e,sub(h,e),fn),len(sub(gW,gE))/len(sub(h,e))));
-   // hand space: wrist at 0, fingers +y, palm +z; the model's T-pose hands are palm down
-   const y=nz(sub(h,e)),z0=o.palm||[0,-1,0],z=nz(K.add(z0,y,-K.dot(z0,y))),x=cr(y,z);map('hand.'+s,o_+2,mm(sc(o.hand||sx),rinv(basis(h,x,y,z))));
+   // hand space: wrist at 0, fingers +y, palm +z; palms are assumed down in a T-pose, and turned with the arm for an A-pose rest
+   const y=nz(sub(h,e)),hz=[q,0,0],ax=cr(hz,y),sa=len(ax),ca=K.dot(hz,y),rot=v=>{if(sa<1e-6)return v;const k=ax.map(x=>x/sa),kv=cr(k,v),kd=K.dot(k,v);return v.map((x,i)=>x*ca+kv[i]*sa+k[i]*kd*(1-ca))},z0=o.palm||rot([0,-1,0]),z=nz(K.add(z0,y,-K.dot(z0,y))),x=cr(y,z);map('hand.'+s,o_+2,mm(sc(o.hand||sx),rinv(basis(h,x,y,z))));
    const gH=f(B.HP),gK=f(B.KN),gA=f(B.AN),gm=cr([0,0,1],sub(gA,gH)),t=P('thigh.'+s),k=P('shin.'+s),a=P('foot.'+s),fm=cr([0,0,1],sub(a,t)),b_=q>0?10:13;
    map('thigh.'+s,b_,bone(orth(gH,sub(gK,gH),gm),orth(t,sub(k,t),fm),len(sub(gK,gH))/len(sub(k,t))));
    map('shin.'+s,b_+1,bone(orth(gK,sub(gA,gK),gm),orth(k,sub(a,k),fm),len(sub(gA,gK))/len(sub(a,k))));
