@@ -27,16 +27,19 @@ async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,ven
  if(G!==token)return;
  const gear=o.gear||{},devs=assign(crew),P=[];
  for(let i=0;i<crew.length;i++){const c=crew[i],v=c.part==='v',ct=ctls.find(x=>x.key===devs[i]);if(!devs[i]&&!o.bot)return stop(`Player ${i+1} has nothing to play with. Connect another controller in Controls and sync.`);
-  const six=FRET(c.part)&&c.lay==='six'&&ct?.type!=='five',notes=v?chartV(sg.plan,c.diff):chart(sg.plan,c.part,c.diff,six);
+  const six=FRET(c.part)&&c.lay==='six'&&ct?.type!=='five';let notes=v?chartV(sg.plan,c.diff):chart(sg.plan,c.part,c.diff,six);
   if(FRET(c.part)&&!v)hopos(notes,sg.plan.bpm||120,c.diff);
-  if(!notes.length)return stop(v?'No singing was found in that song. Try another one.':`No playable ${PART[c.part].toLowerCase()} notes were found. Try another instrument or song.`);
+  if(o.practice)notes=slice(notes,o.practice);
+  if(!notes.length)return stop(o.practice?`${PART[c.part]} has no notes in that stretch. Pick a longer one or another instrument.`:v?'No singing was found in that song. Try another one.':`No playable ${PART[c.part].toLowerCase()} notes were found. Try another instrument or song.`);
   P.push({i,part:c.part,diff:c.diff,vox:v,six,notes,dev:devs[i],strum:FRET(c.part)&&(ct?ct.type!=='pad'&&ct.type!=='drums':S.set.mode==='strum'),auto:v||ct?.kind==='midi',L:v?1:c.part==='d'?5:six?6:[3,4,5,5,5][c.diff],pend:0,idx:0,score:0,streak:0,max:0,hits:0,tot:notes.reduce((a,n)=>a+n.l.length,0),crowd:.6,volt:0,on:false,out:false,fires:0,held:[0,0,0,0,0,0],fx:[],flash:[0,0,0,0,0,0],dt:0,dtn:0,win:.095+(gear.pick?.012:0),msg:'',msgT:-9999,m:null})}
- G={o,P,plan:sg.plan,rate:o.rate||1,gear,src:[],bi:0,ended:false,venue:o.venue??0,crowd:.6,shift:12*Math.log2(o.rate||1)};
+ G={o,P,plan:sg.plan,rate:o.rate||1,gear,src:[],bi:0,ended:false,venue:o.venue??0,crowd:.6,shift:12*Math.log2(o.rate||1),pr:o.practice?{...o.practice,pass:0,log:[]}:null};
  const ins=P.filter(p=>!p.vox);G.ins=ins;G.vx=P.find(p=>p.vox)||null;G.all=ins.length===1&&(P.length===1||!crew[ins[0].i].dev||crew[ins[0].i].dev==='auto')?ins[0]:null;
- const st=ac.currentTime+.15+LEAD/G.rate;G.t0=st;
- const play=(b,to)=>{const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=G.rate;s.connect(to);s.start(st);G.src.push(s);return s};
- if(sg.stems){for(const k in sg.stems){if(k==='v'&&(!G.vx||S.set.guide===false))continue;const p=P.find(p=>p.part===k&&!p.vox);if(p){p.duck=ac.createGain();p.duck.connect(master)}const s=play(sg.stems[k],p?p.duck:master);if(p)p.stem=s}}
- else{let to=master;for(const p of ins){const F={g:[900,.6],r:[500,.7],b:[110,.8],d:[3200,.5]}[p.part],q=p.eq=ac.createBiquadFilter();q.type='peaking';q.frequency.value=F[0];q.Q.value=F[1];q.connect(to);to=q}play(sg.mix,to)}
+ // practice starts a couple of seconds before the stretch so the count-in is the song itself
+ const launch=lead=>{const from=G.pr?Math.max(0,G.pr.a-2*G.rate):0,st=ac.currentTime+.6+lead/G.rate;G.t0=st-from/G.rate;G.src=[];
+  const play=(b,to)=>{const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=G.rate;s.connect(to);s.start(st,from);G.src.push(s);return s};
+  if(sg.stems){for(const k in sg.stems){if(k==='v'&&(!G.vx||S.set.guide===false))continue;const p=P.find(p=>p.part===k&&!p.vox);if(p&&!p.duck){p.duck=ac.createGain();p.duck.connect(master)}const s=play(sg.stems[k],p?p.duck:master);if(p)p.stem=s}}
+  else{if(!G.mixTo){let to=master;for(const p of ins){const F={g:[900,.6],r:[500,.7],b:[110,.8],d:[3200,.5]}[p.part],q=p.eq=ac.createBiquadFilter();q.type='peaking';q.frequency.value=F[0];q.Q.value=F[1];q.connect(to);to=q}G.mixTo=to}play(sg.mix,G.mixTo)}};
+ G.launch=launch;launch(G.pr?1:LEAD);
  $('load').hidden=true;bg(G.venue);cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
 let lc=0,lp=0;
 function now(){const c=ac.currentTime,p=performance.now();if(c!==lc){lc=c;lp=p}const x=ac.state==='running'?Math.min(.03,(p-lp)/1e3):0;return(c+x-G.t0-(ac.outputLatency||0)-S.set.off/1e3)*G.rate}
@@ -83,7 +86,15 @@ function step(t){const dt=Math.max(0,Math.min(.25,t-(G.pt??t)));G.pt=t;const P=G
   if(down&&!p.out)p.crowd-=dt/G.rate*.012*down; // a missing bandmate slowly loses the room
   if(p.crowd<=0){p.crowd=0;if(!p.out&&!G.o.nofail&&!G.o.bot){p.out=true;p.on=false;p.streak=0;mute(p,true);FX('out',p);if(P.length>1)shout(p,'Knocked out')}}}
  G.crowd=P.reduce((a,p)=>a+p.crowd,0)/P.length;if(P.every(p=>p.out))return finish(true);
+ if(G.pr){if(t>G.pr.b+.6&&P.every(p=>p.vox||p.idx>=p.notes.length))G.pr.loop?again():finish(false);return}
  const end=Math.max(...P.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));if(t>G.plan.dur+.3||P.every(p=>p.idx>=p.notes.length)&&t>Math.max(end,G.plan.dur-12)+1.5)finish(false)}
+// practice: keep the notes of one stretch, with Voltage phrases counted inside it
+function slice(N,pr){const out=N.filter(n=>n.t>=pr.a-.01&&n.t<pr.b-.01);for(const n of out)if(n.v)n.v.n=0;for(const n of out)if(n.v)n.v.n++;return out}
+// one pass done: show how it went, speed up a notch after a clean-enough pass, and go again
+function again(){const g=G,pr=g.pr,ps=g.P.map(p=>p.hits/p.tot),acc=ps.reduce((a,b)=>a+b,0)/ps.length;pr.pass++;pr.log.push({acc,rate:g.rate});stopAudio();
+ let msg=`Pass ${pr.pass}: ${Math.floor(acc*100)}%`;if(pr.ramp&&acc>=.9&&g.rate<1){g.rate=Math.min(1,Math.round((g.rate+.05)*100)/100);g.shift=12*Math.log2(g.rate);g.o.rate=g.rate;msg+=` · up to ${Math.round(g.rate*100)}%`}
+ for(const p of g.P){for(const n of p.notes){n.st=0;n.hit=0;n.c=0;n.ho=false;if(n.v){n.v.h=0;n.v.dead=false}}Object.assign(p,{idx:0,pend:0,hits:0,dt:0,dtn:0,score:0,streak:0,crowd:Math.max(p.crowd,.6),out:false,held:[0,0,0,0,0,0]});mute(p,false);shout(p,msg)}
+ g.pt=null;g.launch(1.2)}
 function stopAudio(){for(const s of G.src)try{s.stop()}catch(e){}ac.resume()}
 const starsFor=a=>a>=.92?5:a>=.8?4:a>=.65?3:a>=.45?2:1;
 function finish(fail){if(G.ended)return;G.ended=true;cancelAnimationFrame(raf);stopAudio();const g=G,ps=g.P.map(p=>({part:p.part,diff:p.diff,acc:p.hits/p.tot,score:Math.round(p.score),max:p.max,hits:p.hits,tot:p.tot,fires:p.fires,vox:p.vox,avg:p.dtn&&!p.vox?p.dt/p.dtn*1e3/g.rate:0})),sum=k=>ps.reduce((a,p)=>a+p[k],0),acc=sum('acc')/ps.length;
