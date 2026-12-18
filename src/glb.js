@@ -18,20 +18,61 @@ const GLBX=(()=>{
   return{names,par,ibm,meshes,mats}};
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  // one interleaved buffer in the layout the skinned shader reads (see skinVao): p n c m i0(uv,0,1) joints weights
- const upload=(m,gloss)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
-  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=0;F[f+15]=1;
+ const upload=(m,gloss,lay)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
+  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:0;F[f+15]=1;
    const w=[0,1,2,3].map(k=>m.wt[i*4+k]),s=w.reduce((a,b)=>a+b,0)||1,q=w.map(x=>Math.round(x/s*255));q[q.indexOf(Math.max(...q))]+=255-q.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){U[i*72+64+k]=m.jt[i*4+k];U[i*72+68+k]=q[k]}}
   const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);return{...skinVao(vb,m.idx),ready:1}};
  const texture=async blob=>{let bm=await createImageBitmap(blob);const mx=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192);if(bm.width>mx||bm.height>mx){const k=mx/Math.max(bm.width,bm.height);bm=await createImageBitmap(blob,{resizeWidth:Math.floor(bm.width*k),resizeHeight:Math.floor(bm.height*k),resizeQuality:'high'})}const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bm);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
  const cache={};
+ /* Layering, so clothes never show through each other in game poses.
+    LAYER: per-vertex draw priority. A sleeve meets the jacket's own side panel in the armpit when the arm hangs
+    down from the A-pose rest; the skinned shader nudges priority vertices toward the camera (by up to ~1.2 cm in
+    depth only, never on screen), so the sleeve cleanly wins that fold instead of both surfaces flickering through each other.
+    tuck(): a garment worn under another (shirt under jacket) takes the outer garment's skin weights wherever it is
+    covered, and sits a few mm further in, so it folds with the jacket in every pose instead of poking out. */
+ const sst=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+ // leather pieces get tighter, brighter highlights broken up by their grain (the default lobe made them read as clay)
+ const LEATHER=new Set(['jacket']);
+ const LAYER={jacket:(m,names)=>{const ua=new Set(['upper_arm.L','upper_arm.R'].map(n=>names.indexOf(n))),n=m.pos.length/3,o=new Float32Array(n);
+  for(let i=0;i<n;i++){let w=0;for(let k=0;k<4;k++)if(ua.has(m.jt[i*4+k]))w+=m.wt[i*4+k];o[i]=sst(.45,.9,w)}return o}};
+ let tucked=0,culled=0;const SEG={hips:'spine',spine:'chest',chest:'neck',neck:'head','shoulder.L':'upper_arm.L','upper_arm.L':'forearm.L','forearm.L':'hand.L','shoulder.R':'upper_arm.R','upper_arm.R':'forearm.R','forearm.R':'hand.R','thigh.L':'shin.L','shin.L':'foot.L','thigh.R':'shin.R','shin.R':'foot.R'};
+ const tuck=(m,P,O)=>{const names=P.names,om=Object.values(O.meshes),R=.05,C=R,key=(x,y,z)=>`${Math.floor(x/C)},${Math.floor(y/C)},${Math.floor(z/C)}`,G=new Map(),jmap=O.names.map(n=>names.indexOf(n)),{rinv}=KIN,
+  head=names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),
+  // each joint's bone as a segment (joint to child joint), used as the "inside" of the garment
+  seg=names.map((n,j)=>{const c=names.indexOf(SEG[n]);return[head[j],c>=0?head[c]:head[j]]}),
+  axis=(j,x,y,z)=>{const[a,b]=seg[j],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=d[0]*d[0]+d[1]*d[1]+d[2]*d[2],t=L>1e-9?Math.min(1,Math.max(0,((x-a[0])*d[0]+(y-a[1])*d[1]+(z-a[2])*d[2])/L)):0;return[a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t]};
+  om.forEach((q,qi)=>{for(let i=0;i<q.pos.length/3;i++){const k=key(q.pos[i*3],q.pos[i*3+1],q.pos[i*3+2]);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(qi,i)}});
+  // triangles of the outer garment in a grid, for the cover test below
+  const TG=new Map(),TC=.03,tk=(a,b,c)=>a+','+b+','+c;let nt=0;const TR=[];om.forEach(q=>{for(let t=0;t<q.idx.length;t+=3){const v=[q.idx[t],q.idx[t+1],q.idx[t+2]].map(i=>[q.pos[i*3],q.pos[i*3+1],q.pos[i*3+2]]);TR.push(v);const lo=[0,1,2].map(a=>Math.floor(Math.min(v[0][a],v[1][a],v[2][a])/TC)),hi=[0,1,2].map(a=>Math.floor(Math.max(v[0][a],v[1][a],v[2][a])/TC));
+   for(let a=lo[0];a<=hi[0];a++)for(let b=lo[1];b<=hi[1];b++)for(let c=lo[2];c<=hi[2];c++){const k=tk(a,b,c);let L=TG.get(k);if(!L)TG.set(k,L=[]);L.push(nt)}nt++}});
+  const stamp=new Int32Array(nt).fill(-1),
+  // does a ray from p going out (direction d, up to len) hit the outer garment?
+  hit=(p,d,len,id)=>{for(let s=0;s<=len;s+=TC*.5){const k=tk(Math.floor((p[0]+d[0]*s)/TC),Math.floor((p[1]+d[1]*s)/TC),Math.floor((p[2]+d[2]*s)/TC)),L=TG.get(k);if(!L)continue;for(const t of L){if(stamp[t]===id)continue;stamp[t]=id;const[a,b,c]=TR[t],e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],h=[d[1]*e2[2]-d[2]*e2[1],d[2]*e2[0]-d[0]*e2[2],d[0]*e2[1]-d[1]*e2[0]],det=e1[0]*h[0]+e1[1]*h[1]+e1[2]*h[2];if(Math.abs(det)<1e-12)continue;const iv=1/det,sv=[p[0]-a[0],p[1]-a[1],p[2]-a[2]],u=(sv[0]*h[0]+sv[1]*h[1]+sv[2]*h[2])*iv;if(u<0||u>1)continue;const qv=[sv[1]*e1[2]-sv[2]*e1[1],sv[2]*e1[0]-sv[0]*e1[2],sv[0]*e1[1]-sv[1]*e1[0]],v=(d[0]*qv[0]+d[1]*qv[1]+d[2]*qv[2])*iv;if(v<0||u+v>1)continue;const tt=(e2[0]*qv[0]+e2[1]*qv[1]+e2[2]*qv[2])*iv;if(tt>-.004&&tt<len)return true}}return false};
+  const n=m.pos.length/3,W=new Float32Array(names.length),MG=.007,cov=new Uint8Array(n);
+  for(let i=0;i<n;i++){const x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2],cx=Math.floor(x/C),cy=Math.floor(y/C),cz=Math.floor(z/C);let bd=R*R,bq=null,bi=-1;
+   // covered: on the line from its bone out through it (and 8 cm past it) there is outer garment, even if the shirt pokes out past it at rest, and also in most of four slanted directions (so the shirt just inside a lapel edge stays)
+   {let jd=0;for(let k=1;k<4;k++)if(m.wt[i*4+k]>m.wt[i*4+jd])jd=k;const a0=axis(m.jt[i*4+jd],x,y,z),o=[x-a0[0],y-a0[1],z-a0[2]],ol=Math.hypot(...o);if(ol>1e-5){const d0=o.map(v=>v/ol),t1=Math.abs(d0[1])<.9?[0,1,0]:[1,0,0],u=[d0[1]*t1[2]-d0[2]*t1[1],d0[2]*t1[0]-d0[0]*t1[2],d0[0]*t1[1]-d0[1]*t1[0]],ul=Math.hypot(...u),w=[d0[1]*u[2]-d0[2]*u[1],d0[2]*u[0]-d0[0]*u[2],d0[0]*u[1]-d0[1]*u[0]];let hits=0,ctr=0;
+    for(const[e,g]of[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){const d=d0.map((v,a)=>v+(u[a]/ul)*e+(w[a]/ul)*g),dl=Math.hypot(...d),h=hit(a0,d.map(v=>v/dl),ol+.08,i*5+(e>0?1:e<0?2:g>0?3:g<0?4:0));hits+=h;if(!e&&!g)ctr=h;if(!ctr)break}cov[i]=ctr&&hits>=3}}
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const L=G.get(`${cx+a},${cy+b},${cz+c}`);if(!L)continue;for(let t=0;t<L.length;t+=2){const q=om[L[t]],j=L[t+1],dx=q.pos[j*3]-x,dy=q.pos[j*3+1]-y,dz=q.pos[j*3+2]-z,d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;bq=q;bi=j}}}
+   if(!bq)continue;const d=Math.sqrt(bd);
+   // near the outer garment (within 5 cm, full strength inside 2.5 cm): follow its skinning, so both fold the same way in every pose
+   const f=sst(R,R*.5,d);if(f<=0)continue;tucked++;
+   W.fill(0);for(let k=0;k<4;k++)W[m.jt[i*4+k]]+=m.wt[i*4+k]*(1-f);for(let k=0;k<4;k++){const j=jmap[bq.jt[bi*4+k]];if(j>=0)W[j]+=bq.wt[bi*4+k]*f}
+   const top=[...W.keys()].sort((a,b)=>W[b]-W[a]).slice(0,4),s=top.reduce((a,j)=>a+W[j],0)||1;top.forEach((j,k)=>{m.jt[i*4+k]=j;m.wt[i*4+k]=W[j]/s});
+   // and sit inside it: measured out from the bone it hangs on, stay at least MG closer than the outer garment
+   const ax=axis(top[0],x,y,z),rs=Math.hypot(x-ax[0],y-ax[1],z-ax[2]),jx=bq.pos[bi*3],jy=bq.pos[bi*3+1],jz=bq.pos[bi*3+2],aj=axis(top[0],jx,jy,jz),rj=Math.hypot(jx-aj[0],jy-aj[1],jz-aj[2]),lim=Math.max(rj-MG,rj*.6);
+   if(rs>lim&&rs>1e-5){const k=1-(1-lim/rs)*f;m.pos[i*3]=ax[0]+(x-ax[0])*k;m.pos[i*3+1]=ax[1]+(y-ax[1])*k;m.pos[i*3+2]=ax[2]+(z-ax[2])*k}}
+  // what the outer garment hides completely is not drawn at all, so it can't poke through in any pose
+  const keep=[];for(let t=0;t<m.idx.length;t+=3)if(!(cov[m.idx[t]]&&cov[m.idx[t+1]]&&cov[m.idx[t+2]]))keep.push(m.idx[t],m.idx[t+1],m.idx[t+2]);culled+=(m.idx.length-keep.length)/3;m.idx=Uint32Array.from(keep)};
  // load one file of a model set (embedded as base64 in GLB_DATA) once; resolves to {names, rest positions, pieces:[{name, vao, n, tex}]}
  const gc={},get=(set,file)=>gc[set+file]??=(async()=>{const e=typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?.[file];if(e)return b64(e);const r=await fetch(typeof GLB_URLS!=='undefined'&&GLB_URLS[set]?.[file]||`models/${set}/${file}.glb`);if(!r.ok)throw Error(file+' '+r.status);return r.arrayBuffer()})();
  // can this copy of the game reach the model files? (a downloaded single HTML can't, and keeps the classic characters)
  const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):get(set,'body').then(()=>true,()=>false)).then(v=>(ok[set+'!']=v,v));
- const piece=(set,file,gloss)=>cache[set+file]??=(async()=>{const P=parse(await get(set,file));if(file!=='body')delete gc[set+file];const T=await Promise.all(P.mats.map(async m=>{const[tex,nrm,orm]=await Promise.all([m.img,m.nrm,m.orm].map(b=>b?texture(b):null));return{tex,nrm,orm,ao:m.ao}})),hp=P.names.indexOf('hips'),tl=new Set(P.names.map((n,i)=>/^tail/.test(n)?i:-1));
+ const raw={},geo=(set,file)=>raw[set+file]??=get(set,file).then(parse),piece=(set,file,gloss,under)=>cache[set+file+(under?'~'+under:'')]??=(async()=>{const OV=under?await geo(set,under):null,P=under?parse(await get(set,file)):await geo(set,file);const T=await Promise.all(P.mats.map(async m=>{const[tex,nrm,orm]=await Promise.all([m.img,m.nrm,m.orm].map(b=>b?texture(b):null));return{tex,nrm,orm,ao:m.ao}})),hp=P.names.indexOf('hips'),tl=new Set(P.names.map((n,i)=>/^tail/.test(n)?i:-1));
   // clothing never follows the tail: auto-weighting often binds the back hem to tail.0, which lifts it off the belt
   if(file!=='body'&&hp>=0)for(const m of Object.values(P.meshes))for(let i=0;i<m.jt.length;i++)if(tl.has(m.jt[i]))m.jt[i]=hp;
-  const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss),...T[m.mat]}));
+  if(OV)for(const m of Object.values(P.meshes))tuck(m,P,OV);
+  const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss,LAYER[file]?.(m,P.names)),...T[m.mat],pri:1,lea:LEATHER.has(file)}));
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,par:P.par,rest,pieces}})();
  /* retarget: build the constant per-joint matrices for a skeleton */
  const fit=(names,rest,o={})=>{const K=KIN,{mm,tr,sc,orth,rinv,sub,len,nz,cr,basis,ap}=K,B=K.bind,ix=n=>names.indexOf(n),P=n=>rest[ix(n)],
@@ -59,4 +100,4 @@ const GLBX=(()=>{
  // skin matrices for one frame
  const mats=(F,M,mo)=>{const{mm,tr,rx}=KIN,J=F.jaw,o=[];for(let j=0;j<F.A.length;j++){const g=F.src[j];let m;if(g&&g.Aa){const p=mm(M[g.a],g.Aa),q=mm(M[g.b],g.Ab);o.push(p.map((v,i)=>v+(q[i]-v)*g.k));continue}if(g==null)m=M[3];else if(Array.isArray(g))m=M[g[0]].map((v,i)=>(v+M[g[1]][i])*.5);else if(g==='jaw')m=mm(M[3],tr(...J),rx(Math.max(0,Math.min(.3,(mo||0)*.6-.03))),tr(-J[0],-J[1],-J[2]));else m=M[g];o.push(F.A[j]?mm(m,F.A[j]):m)}return o};
  probe('fox');
- return{piece,fit,mats,parse,probe,has:set=>!!ok[set+'!']}})();
+ return{get tucked(){return[tucked,culled]},piece,fit,mats,parse,probe,has:set=>!!ok[set+'!']}})();
