@@ -28,6 +28,7 @@ async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,ven
  const gear=o.gear||{},devs=assign(crew),P=[];
  for(let i=0;i<crew.length;i++){const c=crew[i],v=c.part==='v',ct=ctls.find(x=>x.key===devs[i]);if(!devs[i]&&!o.bot)return stop(`Player ${i+1} has nothing to play with. Connect another controller in Controls and sync.`);
   const six=FRET(c.part)&&c.lay==='six'&&ct?.type!=='five',notes=v?chartV(sg.plan,c.diff):chart(sg.plan,c.part,c.diff,six);
+  if(FRET(c.part)&&!v)hopos(notes,sg.plan.bpm||120,c.diff);
   if(!notes.length)return stop(v?'No singing was found in that song. Try another one.':`No playable ${PART[c.part].toLowerCase()} notes were found. Try another instrument or song.`);
   P.push({i,part:c.part,diff:c.diff,vox:v,six,notes,dev:devs[i],strum:FRET(c.part)&&(ct?ct.type!=='pad'&&ct.type!=='drums':S.set.mode==='strum'),auto:v||ct?.kind==='midi',L:v?1:c.part==='d'?5:six?6:[3,4,5,5,5][c.diff],pend:0,idx:0,score:0,streak:0,max:0,hits:0,tot:notes.reduce((a,n)=>a+n.l.length,0),crowd:.6,volt:0,on:false,out:false,fires:0,held:[0,0,0,0,0,0],fx:[],flash:[0,0,0,0,0,0],dt:0,dtn:0,win:.095+(gear.pick?.012:0),msg:'',msgT:-9999,m:null})}
  G={o,P,plan:sg.plan,rate:o.rate||1,gear,src:[],bi:0,ended:false,venue:o.venue??0,crowd:.6,shift:12*Math.log2(o.rate||1)};
@@ -39,6 +40,9 @@ async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,ven
  $('load').hidden=true;bg(G.venue);cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
 let lc=0,lp=0;
 function now(){const c=ac.currentTime,p=performance.now();if(c!==lc){lc=c;lp=p}const x=ac.state==='running'?Math.min(.03,(p-lp)/1e3):0;return(c+x-G.t0-(ac.outputLatency||0)-S.set.off/1e3)*G.rate}
+// hammer-ons and pull-offs: a single note on a different fret, close behind the note before it (a third of a beat or less), can be played by fretting alone while the streak is alive. Easy has none
+function hopos(N,bpm,df){if(df<1)return;const gap=60/bpm/3+.012;for(let i=1;i<N.length;i++){const a=N[i-1],b=N[i];if(b.l.length===1&&b.t-a.t<=gap&&b.t-a.t>.02&&!(a.l.length===1&&a.l[0]===b.l[0])&&!a.l.includes(b.l[0]))b.hp=1}}
+function tryHopo(p){if(!p.strum||p.out||p.vox)return false;const t=now(),w=p.win*G.rate,h=[0,1,2,3,4,5].filter(i=>p.held[i]);if(!h.length)return false;for(let i=p.idx;i<p.notes.length;i++){const n=p.notes[i];if(n.t>t+w)break;if(n.st||n.t<t-w)continue;if(!n.hp)return false;const pr=p.notes[i-1];if(!pr||pr.st!==1||!p.streak)return false;if(fits(p,n,h)){for(const l of n.l)good(p,n,l,t-n.t);p.hoT=performance.now();return true}return false}return false}
 const mult=p=>Math.min(4,1+Math.floor(p.streak/10))*(p.on?2:1);
 function mute(p,bad){if(p.duck)p.duck.gain.setTargetAtTime(bad?.08:1,ac.currentTime,.012);else if(p.eq)p.eq.gain.setTargetAtTime(bad?-16:0,ac.currentTime,.015)}
 function shout(p,t){p.msg=t;p.msgT=performance.now()}
@@ -53,10 +57,11 @@ const fits=(p,n,h)=>n.l.length>1?h.join()===n.l.join():p.six?h.includes(n.l[0])&
 function tryStrum(p){const t=now(),w=p.win*G.rate,h=[0,1,2,3,4,5].filter(i=>p.held[i]);for(let i=p.idx;i<p.notes.length;i++){const n=p.notes[i];if(n.t>t+w)break;if(n.st||n.t<t-w)continue;
   if(fits(p,n,h)){for(const l of n.l)good(p,n,l,t-n.t);return true}}return false}
 function missStrum(p){p.pend=0;const nx=p.notes[p.idx];if(nx&&now()>nx.t-3)ghost(p)}
-function strum(p){if(p.out||p.vox)return;if(p.pend)missStrum(p);if(!tryStrum(p))p.pend=performance.now()} // a fret landing just after the strum still counts
+function strum(p){if(p.out||p.vox)return;if(performance.now()-(p.hoT||0)<90)return; // a strum just after a hammer-on is part of it
+ if(p.pend)missStrum(p);if(!tryStrum(p))p.pend=performance.now()} // a fret landing just after the strum still counts
 function fire(p){if(!p||p.out||p.volt<.5||p.on)return;p.on=true;p.fires++;shout(p,'Voltage!');FX('voltage',p);for(const q of G.P)if(q.out){q.out=false;q.crowd=.5;q.held=[0,0,0,0,0,0];mute(q,false);shout(q,'Back in!');FX('back',q)}}
-function press(p,l){if(p.vox||p.out||l>=p.L||p.held[l])return;p.held[l]=1;p.flash[l]=performance.now();if(!p.strum)hitLane(p,l);else if(p.pend&&tryStrum(p))p.pend=0}
-function lift(p,l){p.held[l]=0}
+function press(p,l){if(p.vox||p.out||l>=p.L||p.held[l])return;p.held[l]=1;p.flash[l]=performance.now();if(!p.strum)hitLane(p,l);else if(p.pend&&tryStrum(p))p.pend=0;else tryHopo(p)}
+function lift(p,l){if(!p.held[l])return;p.held[l]=0;tryHopo(p)} // pull-offs
 const who=k=>G.all||G.P.find(p=>p.dev===k);
 function stepVox(p,t,dt){const N=p.notes,est=N[0].w?0:1,th=[.3,.38,.46,.55,.65][p.diff]*(est?.8:1),tol=[2.6,2.1,1.6,1.2,.9][p.diff]+est*.6,G8=.09,bot=G.o.bot;let tm=t;
  if(!bot){p.m=listen();tm=t-(mic?.lat||0)*G.rate}
