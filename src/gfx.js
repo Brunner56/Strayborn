@@ -114,7 +114,7 @@ void main(){vec3 n=normalize(N),v=mode>.5?normalize(vec3(-W.x*.25,.78,-.62)):nor
  bool mt=g>.92;float s=1.;if(shOn>.5&&flip<.5){vec4 q=SM*vec4(W+n*.03,1.);vec3 t=q.xyz*.5+.5;if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){s=0.;float ra=h3(floor(W*487.))*6.2832;mat2 R=mat2(cos(ra),sin(ra),-sin(ra),cos(ra));for(int i=0;i<12;i++)s+=texture(sh,vec3(t.xy+R*PO[i]*(2.4/4096.),t.z-.0011));s*=1./12.;}}
  float nd=max(dot(n,kd),0.),pw=mix(8.,160.,g*g);vec3 L=mix(gnd,amb,n.y*.5+.5)*ao+kc*nd*s+(mode<.5?kc*.42*max(dot(n,v),0.):vec3(0.)),h=normalize(kd+v);float F=pow(1.-max(dot(n,v),0.),4.);vec3 sp=kc*s*pow(max(dot(n,h),0.),pw)*g*1.6*step(.0,nd);
  if(mode<.5)for(int i=0;i<4;i++){vec3 d=lp[i]-W;float q=1./(1.+dot(d,d)*.13);d=normalize(d);L+=lc[i]*max(dot(n,d)*.75+.25,0.)*q;sp+=lc[i]*q*pow(max(dot(n,normalize(d+v)),0.),pw)*g;}
- vec3 rr=reflect(-v,n);vec3 R=(g>.55?env(rr):env2(rr))*(.2+.8*ao);sp*=.3+.7*ao;vec3 col=mt?a*(L*.22+R*1.25)+sp*a*1.5:a*L+sp+R*g*(.04+.6*F);col+=rim*F*(mode>.5?.1:skn>.5?.2*ao:.3)*(1.-float(mt)*.5);
+ vec3 rr=reflect(-v,n);vec3 R=(g>.55?env(rr):env2(rr))*(.2+.8*ao);sp*=.3+.7*ao;vec3 col=mt?a*(L*.22+R*1.25)+sp*a*1.5:a*L+sp+R*g*(.04+.6*F);col+=rim*F*(mode>.5?.1*step(1e-4,a.r+a.g+a.b):skn>.5?.2*ao:.3)*(1.-float(mt)*.5);
 #ifdef HAIR
  {float tv=dot(TT,v),b0=max(0.,.25+.75*dot(n,kd));vec3 D=mix(gnd,amb,n.y*.5+.5)*ao*.9+kc*(b0*b0*.95*s+.1);vec3 hh=normalize(kd+v);float th=dot(TT,hh),q=sqrt(max(0.,1.-th*th));vec3 S=kc*s*b0*(pow(q,90.)*.1+a*pow(q,24.)*.9);for(int i=0;i<4;i++){vec3 d=lp[i]-W;float f=1./(1.+dot(d,d)*.13);d=normalize(d);float w=max(0.,dot(n,d)*.72+.28);D+=lc[i]*w*w*f;th=dot(TT,normalize(d+v));q=sqrt(max(0.,1.-th*th));S+=lc[i]*f*w*(pow(q,80.)*.12+a*pow(q,20.)*.9);S+=lc[i]*f*pow(max(0.,-dot(v,d)*.7+.3),3.)*pow(1.-abs(dot(n,v)),2.)*(a*.35+.002);}float hs=smoothstep(.1,.9,H.x);col=a*D+S*hs*ao+rim*F*(a*.7+.03)*hs+ex;}
 #endif
@@ -166,10 +166,11 @@ function build(){
   mesh('fang',join3(sl(Fs(1.08,-.02),.07,.14,.04,K_('#050507',.3)),sl(F,.27,.4,.12,T_(.5,.34)),sl(Fs(.42,-.22),.5,.08,.03,K_('#ffffff',.25,.22))));
   mesh('fangV',sl(Fs(1.3,-.04),.02,.04,.02,T_(.4,1)));
   mesh('fangT',join3(sl(Fs(1.2,-.03),.06,.12,.03,T_(.7,.2)),sl(Fs(.98),.1,.14,.03,K_('#0b0b10',.7))));
-  // six-fret (3 black / 3 white): a black fang with a bone-white rim, a white fang with a black core, and a two-tone fang for both at once
-  mesh('fangB',join3(sl(Fs(1.08,-.02),.1,.2,.04,K_('#ffffff',.6,.75)),sl(F,.3,.42,.12,K_('#050404',.9)),sl(Fs(.42,-.22),.52,.08,.03,T_(.6,.9))));
-  mesh('fangW',join3(sl(Fs(1.08,-.02),.1,.2,.04,K_('#050404',.8)),sl(F,.3,.42,.12,K_('#ffffff',.5,.85)),sl(Fs(.42,-.22),.52,.08,.03,T_(.6,.9))));
-  mesh('fang2',join3(sl(Fs(1.1,-.02),.08,.16,.04,T_(.5,.7)),sl(Fs(1,.0),.28,.4,.12,K_('#ffffff',.3,.6)),sl(Fs(.9,-.3),.42,.3,.1,K_('#08070a',.6))));
+  // six-fret (3 black / 3 white), Ember style: a raised pure-black chevron sitting in a glowing rim (tinted by the note colour), a solid glowing bone-white chevron, and a two-tone fang for both at once
+  {const INK=K_('#000000',.05),INKG=K_('#16161a',.5),BON=K_('#ffffff',.45,1.15),SHD=K_('#000000',.2),EMB=T_(.5,1.5);
+   mesh('fangB',join3(sl(Fs(1.2,-.04),.18,.3,.06,EMB),sl(Fs(.98,-.01),.42,.56,.14,INK),sl(Fs(.36,-.24),.71,.05,.02,INKG)));
+   mesh('fangW',join3(sl(Fs(1.14,-.03),.03,.06,.02,SHD),sl(F,.3,.46,.12,BON)));
+   mesh('fang2',join3(sl(Fs(1.2,-.04),.14,.24,.05,EMB),sl(Fs(1,0),.3,.44,.12,BON),sl(Fs(.7,-.34),.6,.36,.1,INK)))}
   mesh('hex',join3(lathe([[0,0],[1.3,0],[1.3,.14],[0,.14]],6,K_('#050507',.3)),lathe([[0,.14],[1.12,.14],[1.12,.38],[.88,.5],[0,.5]],6,T_(.5,.34)),lathe([[0,.5],[.42,.5],[.42,.6],[0,.6]],6,K_('#ffffff',.25,.55))));
   mesh('hexT',lathe([[1.4,-.02,T_(.7,.2)],[1.4,.2,T_(.7,.2)],[1.08,.2,K_('#0b0b10',.7)],[1.08,.12,K_('#0b0b10',.7)],[0,.12]],6,T_(.7)));
   mesh('pill',join3(at(tr(0,.04,0),box(2.5,.08,.9,K_('#050507',.3),.04)),at(tr(0,.14,0),box(2.3,.18,.7,T_(.5,.45),.08)),at(tr(0,.25,.24),box(2.1,.05,.12,K_('#ffffff',.25,.6),.02))));
