@@ -11,8 +11,9 @@ const GLBX=(()=>{
    for(let k=0;k<a.count;k++)for(let c=0;c<n;c++)out[k*n+c]=dv[fn](o0+k*st+c*sz,true)/nm;return out};
   const sk=J.skins[0],names=sk.joints.map(i=>J.nodes[i].name),ibm=acc(sk.inverseBindMatrices),meshes={};
   for(const nd of J.nodes){if(nd.mesh==null)continue;const p=J.meshes[nd.mesh].primitives[0],A=p.attributes;meshes[nd.name]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),idx:Uint32Array.from(acc(p.indices))}}
-  let img=null;const t=J.materials?.[0]?.pbrMetallicRoughness?.baseColorTexture;if(t){const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];img=new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})}
-  return{names,ibm,meshes,img}};
+  const mt=J.materials?.[0]||{},pb=mt.pbrMetallicRoughness||{},blob=t=>{if(!t)return null;const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];return new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})};
+  // ORM: occlusion in R, roughness in G (glTF); when the occlusion map is a separate image the roughness map still carries G
+  return{names,ibm,meshes,img:blob(pb.baseColorTexture),nrm:blob(mt.normalTexture),orm:blob(pb.metallicRoughnessTexture||mt.occlusionTexture)}};
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  // one interleaved buffer in the layout the skinned shader reads (see skinVao): p n c m i0(uv,0,1) joints weights
  const upload=(m,gloss)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
@@ -22,7 +23,10 @@ const GLBX=(()=>{
  const texture=async blob=>{const bm=await createImageBitmap(blob),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bm);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
  const cache={};
  // load one file of a model set (embedded as base64 in GLB_DATA) once; resolves to {names, rest positions, pieces:[{name, vao, n, tex}]}
- const piece=(set,file,gloss)=>cache[set+file]??=(async()=>{const P=parse(b64(GLB_DATA[set][file])),tex=P.img?await texture(P.img):null,pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss),tex}));
+ const get=async(set,file)=>{const e=typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?.[file];if(e)return b64(e);const r=await fetch(`models/${set}/${file}.glb`);if(!r.ok)throw Error(file+' '+r.status);return r.arrayBuffer()};
+ // can this copy of the game reach the model files? (a downloaded single HTML can't, and keeps the classic characters)
+ const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?Promise.resolve(true):fetch(`models/${set}/body.glb`,{method:'HEAD'}).then(r=>r.ok,()=>false)).then(v=>(ok[set+'!']=v,v));
+ const piece=(set,file,gloss)=>cache[set+file]??=(async()=>{const P=parse(await get(set,file)),[tex,nrm,orm]=await Promise.all([P.img,P.nrm,P.orm].map(b=>b?texture(b):null)),pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss),tex,nrm,orm}));
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,rest,pieces}})();
  /* retarget: build the constant per-joint matrices for a skeleton */
  const fit=(names,rest,o={})=>{const K=KIN,{mm,tr,sc,orth,rinv,sub,len,nz,cr,basis,ap}=K,B=K.bind,ix=n=>names.indexOf(n),P=n=>rest[ix(n)],
@@ -46,4 +50,5 @@ const GLBX=(()=>{
   out.jaw=ap(T,P('jaw'));out.ear=ap(T,P('ear.L'));out.lift=Math.max(0,sx*P('foot.L')[1]-B.AN[1]);return out};
  // skin matrices for one frame
  const mats=(F,M,mo)=>{const{mm,tr,rx}=KIN,J=F.jaw,o=[];for(let j=0;j<F.A.length;j++){const g=F.src[j];let m;if(g==null)m=M[3];else if(Array.isArray(g))m=M[g[0]].map((v,i)=>(v+M[g[1]][i])*.5);else if(g==='jaw')m=mm(M[3],tr(...J),rx(Math.max(0,Math.min(.3,(mo||0)*.6-.03))),tr(-J[0],-J[1],-J[2]));else m=M[g];o.push(F.A[j]?mm(m,F.A[j]):m)}return o};
- return{piece,fit,mats,parse}})();
+ probe('fox');
+ return{piece,fit,mats,parse,probe,has:set=>!!ok[set+'!']}})();
