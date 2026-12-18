@@ -12,8 +12,8 @@ They were transcribed from the recordings, not written by hand:
 3. Basic Pitch on the bass, other and vocal stems for pitches.
 4. `transcribe.py <name>`: drums classified per 16th from three bands of the drum stem; rhythm guitar picked
    per bar from the guitar stem's attacks (steadied across the riff's repeats); bass from the pitch tracker's
-   notes; lead guitar from melody notes well above the chord, or the chord's top note in riff sections;
-   a vocal line from the same tune, held and phrased.
+   notes; lead guitar from melody notes well above the chord, or the chord's top note in riff sections.
+   Both tracks are instrumentals, so pack.py leaves the vocal line empty (no lyrics, no mic).
 5. `pack.py`: section names and the file the build reads.
 
 The game's own `chart()` makes Easy to HERO (and six-fret) from these events, as it does for the house songs.

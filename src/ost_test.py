@@ -10,8 +10,9 @@ async def main():
     for sid,*_ in ids:
       r=await E(f"""(async()=>{{const r=await T.ev('loadSong')('{sid}');const pl=r.plan,out={{dur:Math.round(r.mix.duration)}};
         for(const part of['g','r','b','d'])for(const six of part==='d'?[0]:[0,1])out[part+(six?'6':'')]=[0,1,2,3,4].map(df=>T.ev('chart')(pl,part,df,!!six).length);
-        out.v=[0,1,2,3,4].map(df=>T.ev('chartV')(pl,df).length);out.secs=T.ev('secsOf')('{sid}').map(s=>s.n).join(',');out.lyr=T.ev('linesFor')('{sid}',pl).length;return out}})()""")
+        out.vox=pl.ev.v.length;out.secs=T.ev('secsOf')('{sid}').map(s=>s.n).join(',');out.lyr=T.ev('linesFor')('{sid}',pl).length;return out}})()""")
       print(sid,json.dumps(r))
+      assert r['vox']==0  # instrumentals: no vocal line, so no mic
       for k,v in r.items():
         if isinstance(v,list):assert all(x>0 for x in v),k;assert v==sorted(v) or k=='v',(k,v)
     # play one: bot drums + guitar on Expert, check notes get hit in time

@@ -6,7 +6,8 @@ for s,m in META.items():
   for i,(n,bar) in enumerate(m['secs']):
     a=max(0,B[bar*4]);e=B[m['secs'][i+1][1]*4] if i+1<len(m['secs']) else P['dur']
     secs.append({'n':n,'a':round(a,3),'b':round(e,3)})
+  P['ev']['v']=[]  # instrumentals: nothing to sing
   for e in P['ev']['g']+P['ev']['r']+P['ev']['b']:
     if e.get('d',0)<.05:e.pop('d',None)
     if not e.get('c'):e.pop('c',None)
-  json.dump({'a':m['a'],'secs':secs,'plan':P},open(f'/home/user/strayborn/src/charts/{s}.json','w'),separators=(',',':'))
+  json.dump({'lyrics':False,'a':m['a'],'secs':secs,'plan':P},open(f'/home/user/strayborn/src/charts/{s}.json','w'),separators=(',',':'))
