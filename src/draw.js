@@ -27,7 +27,7 @@ function board(c,p,t,P,TD){const LN=p.part==='d'?LCD:LC,g=geo(p),{H,cx,hw,sy,hy}
  if(drum){const f=Math.max(0,1-(P-p.flash[4])/160);c.strokeStyle=LN[4];c.lineWidth=4+f*8;c.beginPath();c.moveTo(cx-s0.w,s0.y+pr*.75);c.lineTo(cx+s0.w,s0.y+pr*.75);c.stroke()}
  // notes, far to near
  const N=p.notes;let e=p.idx;while(e<N.length&&N[e].t<t+VIS)e++;if(p.out)c.globalAlpha=.3;const ga=c.globalAlpha;
- for(let i=e-1;i>=Math.max(0,p.idx-14);i--){const o=N[i],z=zf(o.t);for(const q of o.l){const hit=o.hit>>q&1,l=p.six?q%3:q,gl=o.v&&!o.v.dead,col=o.st===2?'#7d6a66':p.six?(o.l.includes((q+3)%6)?'#d98a5a':q<3?'#1b090d':'#f7ecd6'):LN[l];
+ for(let i=e-1;i>=Math.max(0,p.idx-14);i--){const o=N[i],z=zf(o.t);if(o.st===3)continue;for(const q of o.l){const hit=o.hit>>q&1,l=p.six?q%3:q,gl=o.v&&!o.v.dead,col=o.st===2?'#7d6a66':p.six?(o.l.includes((q+3)%6)?'#d98a5a':q<3?'#1b090d':'#f7ecd6'):LN[l];
    if(o.d&&(!hit||o.ho||o.st!==1)){const z1=Math.max(o.ho?0:-.03,z),z2=Math.min(1,zf(o.t+o.d));if(z2>z1){const a=prj(g,z1),b=prj(g,z2),k=.13;c.fillStyle=o.ho?'#fff6d8':col;c.globalAlpha=ga*(o.ho?.95:.75);c.beginPath();c.moveTo(X(a,l+.5-k),a.y);c.lineTo(X(b,l+.5-k),b.y);c.lineTo(X(b,l+.5+k),b.y);c.lineTo(X(a,l+.5+k),a.y);c.fill();c.globalAlpha=ga}}
    if(hit||z<-.03)continue;const u=prj(g,z),sc=u.w/hw;
    if(drum&&l===4){c.fillStyle=gl?'#fffbe8':col;const y=u.y,h=Math.max(3,13*sc);c.fillRect(cx-u.w*.98,y-h/2,u.w*1.96,h);c.fillStyle='#0004';c.fillRect(cx-u.w*.98,y+h/2-h*.3,u.w*1.96,h*.3)}

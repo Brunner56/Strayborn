@@ -241,6 +241,17 @@ i=s.rindex("show('home');");s=s[:i]+R('ui.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('practice.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('save.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('breakdown.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('tour.js')+s[i:]
+rep("if(VEN[v].rival)return{k:'acc',n:VEN[v].rival[1],t:`Beat ${VEN[v].rival[0]}: they hit ${VEN[v].rival[1]*100}% of their notes`};","")
+rep("goal=goalFor(v,c);\n","goal=goalFor(v,c),night=TOUR.night(v,c);\n")
+rep(" for an extra $${Math.round(V.pay*.5).toLocaleString()}.</p></div>`"," for an extra $${Math.round(V.pay*.5).toLocaleString()}.</p></div>${TOUR.card(v,c,night)}`")
+rep("gig(v,c.sets[v],goalFor(v,c))","gig(v,c.sets[v],goalFor(v,c),night)")
+rep("function gig(v,set,goal){","function gig(v,set,goal,night){")
+rep("const o={song:set[i],crew,venue:v,gear:c.gear,","const o={song:set[i],crew,venue:v,gear:c.gear,crowd0:night==='rowdy'?.8:0,")
+rep("const cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)),fans=Math.round(V.fans*q*(c.gear.van?1.25:1));","const tw=TOUR.after(v,c,rs,night),cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)*tw.cm),fans=Math.round(V.fans*q*(c.gear.van?1.25:1)*tw.fm)+tw.fa;")
+rep("Your bandmates are dressing better too.</p>","${TOUR.story[r1]}</p>")
+rep(" just opened up.</b>':''}</p>${news}`"," just opened up.</b>':''}</p>${tw.html}${news}`")
+
 rep("<p>${esc(extra)}</p><p>${tip}</p>`,acts)}","${BRK.html(r,o)}<p>${esc(extra)}</p><p>${tip}</p>`,BRK.acts(r,o,acts))}")
 rep(' <div class="note"><h3>The rules</h3>',' <section class="note" id="svBox"><h3>Your save</h3><p>Keep a copy of your settings, best scores and career, or move them to the desktop app or another computer.</p><div class="tabs"><button id="svOut">Save to a file</button><button id="svIn">Load a save file</button></div><label class="c"><input type="checkbox" id="svSongs">Include my uploaded songs (a much bigger file)</label><input type="file" id="svFile" accept=".json,application/json" hidden></section>\n <div class="note"><h3>The rules</h3>')
 rep("function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);","function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);UI.paint();")

@@ -31,7 +31,8 @@ async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,ven
   if(FRET(c.part)&&!v)hopos(notes,sg.plan.bpm||120,c.diff);
   if(o.practice)notes=slice(notes,o.practice);
   if(!notes.length)return stop(o.practice?`${PART[c.part]} has no notes in that stretch. Pick a longer one or another instrument.`:v?'No singing was found in that song. Try another one.':`No playable ${PART[c.part].toLowerCase()} notes were found. Try another instrument or song.`);
-  P.push({i,part:c.part,diff:c.diff,vox:v,six,notes,dev:devs[i],strum:FRET(c.part)&&(ct?ct.type!=='pad'&&ct.type!=='drums':S.set.mode==='strum'),auto:v||ct?.kind==='midi',L:v?1:c.part==='d'?5:six?6:[3,4,5,5,5][c.diff],pend:0,idx:0,score:0,streak:0,max:0,hits:0,tot:notes.reduce((a,n)=>a+n.l.length,0),crowd:.6,volt:0,on:false,out:false,fires:0,held:[0,0,0,0,0,0],fx:[],flash:[0,0,0,0,0,0],dt:0,dtn:0,win:.095+(gear.pick?.012:0),msg:'',msgT:-9999,m:null})}
+  P.push({i,part:c.part,diff:c.diff,vox:v,six,notes,dev:devs[i],strum:FRET(c.part)&&(ct?ct.type!=='pad'&&ct.type!=='drums':S.set.mode==='strum'),auto:v||ct?.kind==='midi',L:v?1:c.part==='d'?5:six?6:[3,4,5,5,5][c.diff],pend:0,idx:0,score:0,streak:0,max:0,hits:0,tot:notes.reduce((a,n)=>a+n.l.length,0),crowd:o.crowd0||.6,volt:0,on:false,out:false,fires:0,held:[0,0,0,0,0,0],fx:[],flash:[0,0,0,0,0,0],dt:0,dtn:0,win:.095+(gear.pick?.012:0),msg:'',msgT:-9999,m:null})}
+ for(const p of P)if(p.part==='d')p.fills=fillsOf(o.song,o.practice);
  G={o,P,plan:sg.plan,rate:o.rate||1,gear,src:[],bi:0,ended:false,venue:o.venue??0,crowd:.6,shift:12*Math.log2(o.rate||1),pr:o.practice?{...o.practice,pass:0,log:[]}:null};
  const ins=P.filter(p=>!p.vox);G.ins=ins;G.vx=P.find(p=>p.vox)||null;G.all=ins.length===1&&(P.length===1||!crew[ins[0].i].dev||crew[ins[0].i].dev==='auto')?ins[0]:null;
  // practice starts a couple of seconds before the stretch so the count-in is the song itself
@@ -49,13 +50,13 @@ function tryHopo(p){if(!p.strum||p.out||p.vox)return false;const t=now(),w=p.win
 const mult=p=>Math.min(4,1+Math.floor(p.streak/10))*(p.on?2:1);
 function mute(p,bad){if(p.duck)p.duck.gain.setTargetAtTime(bad?.08:1,ac.currentTime,.012);else if(p.eq)p.eq.gain.setTargetAtTime(bad?-16:0,ac.currentTime,.015)}
 function shout(p,t){p.msg=t;p.msgT=performance.now()}
-function good(p,n,l,dt){n.hit|=1<<l;p.hits++;p.streak++;p.max=Math.max(p.max,p.streak);p.score+=50*mult(p);p.crowd=Math.min(1,p.crowd+(p.on?.022:.011)*(p.vox?1.7:1));p.fx.push({l,t:performance.now()});p.dt+=dt;p.dtn++;if(!p.vox)(p.tm||=[]).push(dt*1e3/G.rate);mute(p,false);
+function good(p,n,l,dt){if(n.act&&!p.on){n.act=0;fire(p)}n.hit|=1<<l;p.hits++;p.streak++;p.max=Math.max(p.max,p.streak);p.score+=50*mult(p);p.crowd=Math.min(1,p.crowd+(p.on?.022:.011)*(p.vox?1.7:1));p.fx.push({l,t:performance.now()});p.dt+=dt;p.dtn++;if(!p.vox)(p.tm||=[]).push(dt*1e3/G.rate);mute(p,false);
  if(p.streak%50===0)shout(p,p.streak+' in a row');
  if(n.l.every(k=>n.hit>>k&1)){n.st=1;if(n.d&&!p.vox){n.ho=true;n.sc=n.t}if(n.v&&!n.v.dead&&++n.v.h===n.v.n){const v0=p.volt;p.volt=Math.min(1,p.volt+.25*(G.gear.pedal?1.25:1));shout(p,p.volt>=.5?'Voltage ready':'Voltage banked');FX(v0<.5&&p.volt>=.5&&!p.on?'ready':'phrase',p)}}}
 function bad(p,k=1){if(p.streak>=20){shout(p,'Streak lost');FX('lost',p)}p.streak=0;p.crowd-=[.012,.015,.019,.023,.027][p.diff]*k*(G.gear.amp?.75:1);mute(p,true)}
 function ghost(p){FX(p.part==='d'?'missD':'ghost',p);bad(p,.6)}
 function hitLane(p,l){const t=now(),w=p.win*G.rate;let b=null;for(let i=p.idx;i<p.notes.length;i++){const n=p.notes[i];if(n.t>t+w)break;if(n.st||!n.l.includes(l)||n.hit>>l&1||n.t<t-w)continue;if(!b||Math.abs(n.t-t)<Math.abs(b.t-t))b=n}
- if(b)good(p,b,l,t-b.t);else{const nx=p.notes[p.idx];if(nx&&t>nx.t-3)ghost(p)}}
+ if(b)good(p,b,l,t-b.t);else if(p.fw&&t>p.fw.a-.1&&t<p.fw.b-.06)FX('fill',p);else{const nx=p.notes[p.idx];if(nx&&t>nx.t-3)ghost(p)}}
 const fits=(p,n,h)=>n.l.length>1?h.join()===n.l.join():p.six?h.includes(n.l[0])&&h.every(x=>x===n.l[0]||x%3<n.l[0]%3):h.at(-1)===n.l[0];
 function tryStrum(p){const t=now(),w=p.win*G.rate,h=[0,1,2,3,4,5].filter(i=>p.held[i]);for(let i=p.idx;i<p.notes.length;i++){const n=p.notes[i];if(n.t>t+w)break;if(n.st||n.t<t-w)continue;
   if(fits(p,n,h)){for(const l of n.l)good(p,n,l,t-n.t);return true}}return false}
@@ -74,7 +75,7 @@ function stepVox(p,t,dt){const N=p.notes,est=N[0].w?0:1,th=[.3,.38,.46,.55,.65][
  if(bot)p.m=tm>=cr.t&&tm<=cr.t+cr.d?cr.p+G.shift:null;
  if(p.m!=null&&!p.out)for(let i=p.idx;i<N.length&&N[i].t-G8<=tm;i++){const n=N[i],q=((p.m-G.shift-n.p)%12+18)%12-6;if(!n.st&&tm<=n.t+n.d+G8&&Math.abs(q)<=tol){n.c=Math.min(n.d,n.c+dt);p.ok=performance.now()}}
  while(p.idx<N.length&&N[p.idx].t+N[p.idx].d+G8<tm){const n=N[p.idx++];if(p.out){n.st=2;if(n.v)n.v.dead=true}else if(n.c>=th*n.d){good(p,n,0,0);p.score+=50*mult(p)*n.c/(60/G.plan.bpm)}else{n.st=2;if(n.v)n.v.dead=true;bad(p,1.2)}}}
-function stepIns(p,t){const w=p.win*G.rate,N=p.notes;if(p.pend&&performance.now()-p.pend>60)missStrum(p);
+function stepIns(p,t){const w=p.win*G.rate,N=p.notes;if(p.fills&&!G.o.bot)fillTick(p,t);if(p.pend&&performance.now()-p.pend>60)missStrum(p);
  if(G.o.bot){for(let i=p.idx;i<N.length&&N[i].t<=t;i++){const n=N[i];if(!n.st)for(const l of n.l)if(!(n.hit>>l&1)){good(p,n,l,t-n.t);p.flash[l]=performance.now()}}fire(p)}
  while(p.idx<N.length&&(N[p.idx].st||N[p.idx].t<t-w)){const n=N[p.idx++];if(!n.st){n.st=2;if(n.v)n.v.dead=true;if(!p.out){FX(p.part==='d'?'missD':'miss',p);bad(p,n.l.filter(l=>!(n.hit>>l&1)).length>1?1.4:1)}}}
  const mv=Math.min(1,(p.whm||0)*6);p.whm=0;let bend=0;
@@ -93,8 +94,13 @@ function slice(N,pr){const out=N.filter(n=>n.t>=pr.a-.01&&n.t<pr.b-.01);for(cons
 // one pass done: show how it went, speed up a notch after a clean-enough pass, and go again
 function again(){const g=G,pr=g.pr,ps=g.P.map(p=>p.hits/p.tot),acc=ps.reduce((a,b)=>a+b,0)/ps.length;pr.pass++;pr.log.push({acc,rate:g.rate});stopAudio();
  let msg=`Pass ${pr.pass}: ${Math.floor(acc*100)}%`;if(pr.ramp&&acc>=.9&&g.rate<1){g.rate=Math.min(1,Math.round((g.rate+.05)*100)/100);g.shift=12*Math.log2(g.rate);g.o.rate=g.rate;msg+=` · up to ${Math.round(g.rate*100)}%`}
- for(const p of g.P){for(const n of p.notes){n.st=0;n.hit=0;n.c=0;n.ho=false;if(n.v){n.v.h=0;n.v.dead=false}}Object.assign(p,{idx:0,pend:0,hits:0,dt:0,dtn:0,score:0,streak:0,crowd:Math.max(p.crowd,.6),out:false,held:[0,0,0,0,0,0]});mute(p,false);shout(p,msg)}
+ for(const p of g.P){p.fw=null;for(const f of p.fills||[])f.done=0;for(const n of p.notes){n.st=0;n.hit=0;n.c=0;n.ho=false;n.act=0;if(n.v){n.v.h=0;n.v.dead=false}}Object.assign(p,{tot:p.notes.reduce((a,n)=>a+n.l.length,0),idx:0,pend:0,hits:0,dt:0,dtn:0,score:0,streak:0,crowd:Math.max(p.crowd,.6),out:false,held:[0,0,0,0,0,0]});mute(p,false);shout(p,msg)}
  g.pt=null;g.launch(1.2)}
+// drum fills: with Voltage ready, the last bar of a section opens up for a free fill; the note that lands after it fires Voltage
+function fillsOf(id,pr){const L=secsOf(id),s=info(id),br=240/(s?.bpm||s?.an?.bpm||120);return L.slice(0,-1).filter(x=>x.b-x.a>=br*3.5&&(!pr||x.b>pr.a+br&&x.b<pr.b)).map(x=>({a:x.b-br,b:x.b,done:0}))}
+function fillTick(p,t){if(p.fw&&t>p.fw.b+.3)p.fw=null;for(const f of p.fills){if(f.done||t<f.a-2.6)continue;f.done=1;if(t>f.a||p.volt<.5||p.on||p.out)continue;
+  let act=null;for(const n of p.notes){if(n.st||n.t<f.a-.01)continue;if(n.t<f.b-.06){n.st=3;p.tot-=n.l.length}else{if(n.t<f.b+.12)act=n;break}}
+  if(act){act.act=1;p.fw=f;shout(p,'Fill! Hit the last note for Voltage')}else for(const n of p.notes)if(n.st===3){n.st=0;p.tot+=n.l.length}}}
 function stopAudio(){for(const s of G.src)try{s.stop()}catch(e){}ac.resume()}
 const starsFor=a=>a>=.92?5:a>=.8?4:a>=.65?3:a>=.45?2:1;
 function finish(fail){if(G.ended)return;G.ended=true;cancelAnimationFrame(raf);stopAudio();const g=G,ps=g.P.map(p=>({part:p.part,diff:p.diff,acc:p.hits/p.tot,score:Math.round(p.score),max:p.max,hits:p.hits,tot:p.tot,fires:p.fires,vox:p.vox,avg:p.dtn&&!p.vox?p.dt/p.dtn*1e3/g.rate:0,tm:p.tm||[],secs:BRK.secs(g,p)})),sum=k=>ps.reduce((a,p)=>a+p[k],0),acc=sum('acc')/ps.length;
