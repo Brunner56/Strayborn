@@ -51,7 +51,7 @@ const SETS=(()=>{
   sCam:['gfx','Camera','Where the camera looks while you play.',{cine:['Cinematic','Cuts between angles on the band.'],me:['Follow me','Stays on your own character.'],fixed:['Fixed','One steady view of the whole stage.']}],
   sLook:['gfx','Image look','The colour and lighting finish on the 3D stage.',{crisp:['Crisp','Clean and sharp.'],punchy:['Punchy','Stronger colour and contrast.'],film:['Gritty film','Grain and a heavier, filmic grade.'],soft:['Soft glow','The older, softer bloom.']}],
   sUi:['gfx','Menu style','How the menus are dressed.',{stage:['Smoked glass','Dark glass panels over the stage.'],poster:['Gig poster','Paper, ink and stencil type.'],metal:['Brushed metal','Steel panels with a red edge light.']}],
-  sFox:['gfx','Fox model','Which fox model plays on stage.',{on:['New model','The detailed new fox (test).'],off:['Classic','The original fox.']}],
+  sFox:['gfx','Character models','Detailed skins for animals that have one (fox and wolf so far). Classic shows the original built characters everywhere.',{on:['Skins','Detailed skin models.'],off:['Classic','The original built characters.']}],
   sVol:['audio','Master volume','Everything: songs, menu music and sound effects.'],
   sMus:['audio','Menu music','Music that plays on the menus.',{'0.7':['On','Normal level.'],'0.35':['Quiet','Half level.'],'1':['Loud','Full level.'],'0':['Off','No menu music.']}],
   sSfx:['audio','Sound effects','The sounds for hits, misses, Voltage and the menus.',{stage:['Stage and amps','Crowd, amps and stage sounds.'],mix:['Stage + electric','Stage sounds with an electric Voltage.'],volt:['Electric','Synth and electric sounds.'],off:['Off','No sound effects.']}],

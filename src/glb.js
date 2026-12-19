@@ -148,5 +148,6 @@ const GLBX=(()=>{
   return(p,clr=.012,r=.028)=>{const o=[0,Math.min(p[1],1.36),zc],d=[p[0]-o[0],p[1]-o[1],p[2]-o[2]],dl=Math.hypot(...d);if(dl<1e-4)return p;d[0]/=dl;d[1]/=dl;d[2]/=dl;let mx=-1;
    for(let t=0;t<=dl+.1;t+=C*.7){const q=[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t],cx=Math.floor(q[0]/C),cy=Math.floor(q[1]/C),cz=Math.floor(q[2]/C);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const B=G.get(k(cx+a,cy+b,cz+c));if(!B)continue;for(const v of B){const w=[v[0]-o[0],v[1]-o[1],v[2]-o[2]],s=w[0]*d[0]+w[1]*d[1]+w[2]*d[2];if(s<=mx)continue;const e=[w[0]-d[0]*s,w[1]-d[1]*s,w[2]-d[2]*s];if(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]<r*r)mx=s}}}
    const need=mx+clr;return need>dl?[o[0]+d[0]*need,o[1]+d[1]*need,o[2]+d[2]*need]:p}};
- probe('fox');
+ // every model set in the build (skins: <animal>_<skin>) is checked once at start, so dress() knows which ones this copy can reach
+ if(typeof GLB_FILES!=='undefined')for(const s of Object.keys(GLB_FILES))probe(s);
  return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,has:set=>!!ok[set+'!']}})();
