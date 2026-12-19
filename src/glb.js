@@ -47,6 +47,20 @@ const GLBX=(()=>{
     // only re-blend near the elbow: past the band keep the file's own weights
     const f=ss(-Wd,Wd,x),k_=ss(Wd*1.6,Wd,ax),fv=(t>1e-4?v/t:0)*(1-k_)+f*k_;W.set(U,t*(1-fv));W.set(F,t*fv);
     const top=[...W.entries()].sort((p,q)=>q[1]-p[1]).slice(0,4),sm=top.reduce((p,q)=>p+q[1],0)||1;for(let k=0;k<4;k++){m.jt[i*4+k]=top[k]?top[k][0]:0;m.wt[i*4+k]=top[k]?top[k][1]/sm:0}}}};
+ // shoulders: the jacket's shoulder cap is split between chest/shoulder and upper arm along a hard line, so when the arm swings forward
+ // (guitar, bass, mic) the cap folds into a lump on top and a dent in front. Blend chest+shoulder into upper arm over ~6 cm each side
+ // of the arm root, measured along the arm, so the cap rolls over like a real sleeve head.
+ const SHOULDER=(m,P)=>{const names=P.names,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return null;const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,
+  ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},SW=typeof location!=='undefined'&&/shw=([\d.]+)/.test(location.search)?+RegExp.$1:.06,SC=typeof location!=='undefined'&&/shc=(-?[\d.]+)/.test(location.search)?+RegExp.$1:.01;
+  for(const s of['L','R']){const U=names.indexOf('upper_arm.'+s),Sh=names.indexOf('shoulder.'+s),Ch=names.indexOf('chest'),u=hd('upper_arm.'+s),e=hd('forearm.'+s);if(U<0||Sh<0||Ch<0||!e)continue;
+   const L=Math.hypot(e[0]-u[0],e[1]-u[1],e[2]-u[2]),a=[(e[0]-u[0])/L,(e[1]-u[1])/L,(e[2]-u[2])/L];
+   for(let i=0;i<n;i++){const d=[m.pos[i*3]-u[0],m.pos[i*3+1]-u[1],m.pos[i*3+2]-u[2]],x=d[0]*a[0]+d[1]*a[1]+d[2]*a[2];if(x<-SW*1.8||x>SW*1.8)continue;const r=Math.hypot(d[0]-a[0]*x,d[1]-a[1]*x,d[2]-a[2]*x);if(r>.13)continue;
+    let up=0,tr=0;const W=new Map();for(let k=0;k<4;k++){const j=m.jt[i*4+k],w=m.wt[i*4+k];if(j===U)up+=w;else if(j===Sh||j===Ch)tr+=w;else if(w>0)W.set(j,(W.get(j)||0)+w)}const t=up+tr;if(t<.6)continue;
+    // only on this side's arm: the shoulder band, fading out away from the arm axis
+    const k_=ss(.13,.09,r)*ss(SW*1.8,SW*1.2,Math.abs(x)),fu=(up/t)*(1-k_)+ss(SC-SW,SC+SW,x)*k_,ft=1-fu;
+    let sh=0,ch=0;for(let k=0;k<4;k++){const j=m.jt[i*4+k],w=m.wt[i*4+k];if(j===Sh)sh+=w;else if(j===Ch)ch+=w}const st=sh+ch||1;
+    W.set(U,t*fu);W.set(Sh,t*ft*(sh+ch>1e-4?sh/st:1));W.set(Ch,t*ft*(sh+ch>1e-4?ch/st:0));
+    const top=[...W.entries()].sort((p,q)=>q[1]-p[1]).slice(0,4),sm=top.reduce((p,q)=>p+q[1],0)||1;for(let k=0;k<4;k++){m.jt[i*4+k]=top[k]?top[k][0]:0;m.wt[i*4+k]=top[k]?top[k][1]/sm:0}}}};
  // pants: Tripo weights the waistband and seat more than half to the thighs, so a wide stance drags the belt out of shape and
  // tears the centre-back seam open into flaps above the tail. The belt band rides the hips alone, thigh pull fades in below it,
  // and the left/right split across the seat is a smooth blend instead of a jagged line.
@@ -95,11 +109,11 @@ const GLBX=(()=>{
   // clothing never follows the tail: auto-weighting often binds the back hem to tail.0, which lifts it off the belt
   if(file!=='body'&&hp>=0)for(const m of Object.values(P.meshes))for(let i=0;i<m.jt.length;i++)if(tl.has(m.jt[i]))m.jt[i]=hp;
   if(file==='pants')for(const m of Object.values(P.meshes))SEAT(m,P);
-  if(file==='jacket')for(const m of Object.values(P.meshes))ELBOW(m,P);
+  if(file==='jacket')for(const m of Object.values(P.meshes)){ELBOW(m,P);if(!(typeof location!=='undefined'&&/shw=0/.test(location.search)))SHOULDER(m,P)}
   if(OV)for(const m of Object.values(P.meshes))tuck(m,P,OV);
   // torso surface points (model rest), so straps and other worn-over gear can be laid on top of the real clothes
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
-  const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss,LAYER[file]?.(m,P.names)),...T[m.mat],pri:1,lea:LEATHER.has(file)}));
+  const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names)),...T[m.mat],pri:1,lea:LEATHER.has(file)}));
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})();
  /* retarget: build the constant per-joint matrices for a skeleton */
  const fit=(names,rest,o={})=>{const K=KIN,{mm,tr,sc,orth,rinv,sub,len,nz,cr,basis,ap}=K,B=K.bind,ix=n=>names.indexOf(n),P=n=>rest[ix(n)],
