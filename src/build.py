@@ -16,7 +16,11 @@ MD='music';TR=[[os.path.splitext(f)[0].replace('_',' '),'data:audio/mpeg;base64,
 GD={d:{os.path.splitext(f)[0]:base64.b64encode(open(os.path.join('models',d,f),'rb').read()).decode() for f in sorted(os.listdir(os.path.join('models',d))) if f.endswith('.glb')} for d in sorted(os.listdir('models')) if os.path.isdir(os.path.join('models',d))} if os.path.isdir('models') else {}
 print('models:',{k:list(v) for k,v in GD.items()})
 print('menu tracks:',[t[0] for t in TR])
-rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+R('music.js')+R('vox.js')+"/* ---------- events -> playable chart ---------- */")
+# menu music that also ships as playable songs: charts/<same name as the mp3>.json, made by tools/charts
+CD='charts';OST={os.path.splitext(f)[0].replace('_',' '):json.load(open(os.path.join(CD,f))) for f in sorted(os.listdir(CD)) if f.endswith('.json')} if os.path.isdir(CD) else {}
+print('playable menu tracks:',list(OST))
+OSTJS='const OST='+json.dumps(OST,separators=(',',':'))+';\n'+R('ost.js')
+rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+OSTJS+R('music.js')+R('vox.js')+"/* ---------- events -> playable chart ---------- */")
 # --- state
 rep("PART={g:'Guitar',b:'Bass',d:'Drums'}","PART={g:'Lead guitar',r:'Rhythm guitar',b:'Bass',d:'Drums',v:'Vocals'}")
 rep("'Space','KeyL'],lay:","'Space','KeyL'],keys2:['Numpad4','Numpad5','Numpad6','NumpadAdd','Numpad0','NumpadEnter','NumpadDecimal','Numpad9'],gate:.012,lay:")
@@ -37,6 +41,7 @@ function chart(pl,part,df,six){""")
 rep("async function loadSong(id,say){if(cache.has(id))return cache.get(id);let r;","""async function loadSong(id,say,sings){const r=await loadBase(id,say);if(sings){if(r.stems&&!r.stems.v){say?.('Warming up the singer');await nap();r.stems.v=croon(r.plan.ev.v,r.stems.g.length)}
  else if(r.mix&&!r.plan.ev.v){r.plan.ev.v=await melody(r.mix,p=>say?.(`Finding the vocal line, ${Math.round(p*100)}%. This happens once per song.`));const m=mine.find(x=>x.id===id);if(m)tx('readwrite',s=>s.put(m)).catch(()=>{})}}return r}
 async function loadBase(id,say){if(cache.has(id))return cache.get(id);let r;""")
+rep("if(s)r=await render(s,say);else{","if(s?.an)r=await ostLoad(s,say);else if(s)r=await render(s,say);else{")
 # --- lineups in menus
 rep("""  <label>Instrument<select id="qPart"><option value="g">Guitar</option><option value="b">Bass</option><option value="d">Drums</option></select></label>
   <label>Difficulty<select id="qDiff"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option><option value="3">Expert</option><option value="4">HERO</option></select></label>

@@ -9,7 +9,7 @@ function parseLy(x){const L=[];let off=0,timed=false;for(let r of String(x||'').
  return{timed,lines:L}}
 const lrcOf=L=>L.map(l=>(l.t==null?'':stamp(l.t))+(l.w?l.w.map(a=>'<'+stamp(a.t).slice(1,-1)+'>'+a.w).join(' '):l.s)).join('\n');
 const syl=w=>Math.max(1,(w.toLowerCase().replace(/e\b/,'').match(/[aeiouy\u00c0-\u024f]+/g)||[]).length);
-function linesFor(id,pl){const h=SONGS.some(s=>s.id===id),out=[];
+function linesFor(id,pl){const h=SONGS.some(s=>s.id===id&&!s.an),out=[];
  if(h){let k=-1,l,open=false;for(const n of pl.ev.v){if(n.ph!==k){k=n.ph;l={t:n.t,e:0,w:[]};out.push(l);open=false}const y=n.w.replace(/-$/,'');if(open){const q=l.w.at(-1);q.w+=y;q.e=n.t+n.d}else l.w.push({t:n.t,e:n.t+n.d,w:y});open=n.w.endsWith('-');l.e=n.t+n.d}for(const l of out)l.s=l.w.map(a=>a.w).join(' ');return out}
  const m=mine.find(x=>x.id===id),P=m?.ly?parseLy(m.ly):null;if(!P?.timed)return out;const A=P.lines.filter(l=>l.t!=null).sort((a,b)=>a.t-b.t),V=pl.ev.v||[];
  A.forEach((l,i)=>{if(!l.s)return;const ws=l.s.split(/\s+/),sy=ws.map(syl),tot=sy.reduce((a,b)=>a+b,0),e=Math.min((A[i+1]?.t??1e9)-.05,l.t+Math.max(2,tot*.36+.8),pl.dur);if(e<=l.t)return;
