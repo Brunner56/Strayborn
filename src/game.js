@@ -21,10 +21,14 @@ const crewsDraw=()=>{for(const e of crews)if(e.isConnected)e.draw();else crews.d
 let G=null,raf=0;const LEAD=3,PC=['#ff8a4c','#57d0ff','#ffd24a','#e58bff'];
 async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,venue,title,done(result),quit()}
  audio();for(const s of document.querySelectorAll('main'))s.hidden=true;$('play').hidden=false;$('load').hidden=false;$('paused').hidden=true;$('loadT').textContent=info(o.song)?.t||'Song';$('loadP').textContent='Getting the song ready.';
- const token=G={o,loading:true},crew=o.crew,sings=crew.some(c=>c.part==='v'),stop=m=>{if(G!==token)return;G=null;$('play').hidden=true;o.quit();toast(m)};await nap();let sg;
+ const token=G={o,loading:true},mute=o.crew.some(c=>c.part==='v')&&!hasLy(o.song),stop=m=>{if(G!==token)return;G=null;$('play').hidden=true;o.quit();toast(m)};
+ // no lyrics: singers sit the song out and the microphone is never opened
+ if(mute){const c=o.crew.filter(c=>c.part!=='v');if(!c.length)return stop(NOLY);o.crew=c}
+ const crew=o.crew,sings=crew.some(c=>c.part==='v');await nap();let sg;
  const say=t=>$('loadP').textContent=t;
  try{if(sings&&!o.bot){say('Checking the microphone');await micOn()}sg=await loadSong(o.song,say,sings)}catch(e){return stop(e.message||"That file couldn't be played.")}
  if(G!==token)return;
+ if(mute)toast('No lyrics in this song, so the microphone stays off and vocals sit this one out.');
  const gear=o.gear||{},devs=assign(crew),P=[];
  for(let i=0;i<crew.length;i++){const c=crew[i],v=c.part==='v',ct=ctls.find(x=>x.key===devs[i]);if(!devs[i]&&!o.bot)return stop(`Player ${i+1} has nothing to play with. Connect another controller in Controls and sync.`);
   const six=FRET(c.part)&&c.lay==='six'&&ct?.type!=='five';let notes=v?chartV(sg.plan,c.diff):chart(sg.plan,c.part,c.diff,six);

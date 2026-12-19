@@ -42,6 +42,9 @@ async function melody(buf,say){const sr=22050,N=4096,H=512,oc=new OfflineAudioCo
  let ph=0,p0=0;const v=out.filter(n=>n.d>.12);v.forEach((n,i)=>{const q=v[i-1];if(q&&(n.t-q.t-q.d>.4||n.t-p0>7)){ph++;p0=n.t}n.ph=ph;n.t=Math.round(n.t*1e3)/1e3;n.d=Math.round(n.d*950)/1e3});return v}
 
 /* ---------- microphone ---------- */
+// a song has lyrics if it's a house song with words, or the player's own song has lyrics attached; without them the mic stays off
+const hasLy=id=>{if(VOX[id])return true;const m=info(id);return!!m?.ly&&parseLy(m.ly).lines.length>0};
+const NOLY="This song has no lyrics, so there's nothing to sing and the microphone stays off. Pick an instrument, or a song with words.";
 let mic=null;const micGone=()=>{try{const p=document.permissionsPolicy||document.featurePolicy;return!!p&&!p.allowsFeature('microphone')}catch(e){return false}};
 const NOMIC="This online page isn't allowed to use a microphone. Open the downloaded PC copy of the game in Chrome or Edge to sing.";
 async function micOn(){if(mic?.st.active)return mic;if(micGone()||!navigator.mediaDevices?.getUserMedia)throw Error(NOMIC);const s=S.set,want={echoCancellation:s.echo!==false,noiseSuppression:false,autoGainControl:false};let st;
