@@ -95,8 +95,9 @@ const GLBX=(()=>{
   // tail: game segments run along -z in tail space, each TL/3 long
   const TL=o.tl||.7,tj=[0,1,2,3].map(i=>P('tail.'+i));if(tj.every(Boolean))for(let i=0;i<4;i++){const a=tj[i],b=tj[Math.min(3,i+1)],dir=i<3?nz(sub(b,a)):nz(sub(a,tj[2])),z=dir.map(v=>-v),yy=nz(K.add([0,1,0],z,-z[1])),x=cr(yy,z),sl=i<3?len(sub(b,a)):len(sub(a,tj[2])),g=19+Math.min(i,2),off=-Math.min(i,3)*TL/3+(i===3?0:0);
    map('tail.'+i,g,mm(tr(0,0,i===3?-TL:off),sc(sx,sx,(TL/3)/sl),rinv(basis(a,x,yy,z))))}
-  // shoulders: the model is in T-pose and the game's arms hang lower, so a shoulder bone that only followed the chest left the shoulder caps stretched; let it share part of the upper arm's turn
-  const shk=o.shk??(typeof location!=='undefined'&&/shk=([\d.]+)/.test(location.search)?+RegExp.$1:.25);for(const[s,o_]of[['L',4],['R',7]]){const j=ix('shoulder.'+s),u=ix('upper_arm.'+s);if(j>=0&&u>=0&&shk>0){src[j]={a:1,Aa:T,b:o_,Ab:A[u],k:shk};A[j]=null}}
+  // shoulders: a shoulder bone that only followed the chest left the shoulder caps stretched; let it share part of the upper arm's turn away from the bind pose
+  // (both sides map the model's rest the same way, so this works for any rest arm angle: T-pose, 40° or 70° A-pose)
+  const shk=o.shk??(typeof location!=='undefined'&&/shk=([\d.]+)/.test(location.search)?+RegExp.$1:.25);for(const[s,o_]of[['L',4],['R',7]]){const j=ix('shoulder.'+s),u=ix('upper_arm.'+s);if(j>=0&&u>=0&&shk>0){src[j]={a:1,Aa:T,b:o_,Ab:T,k:shk};A[j]=null}}
   if(o.par)for(let j=0;j<names.length;j++)if(src[j]==null){let a=o.par[j];while(a>=0&&src[a]==null)a=o.par[a];if(a>=0){src[j]=src[a];A[j]=A[a]}else{src[j]=0;A[j]=T}}
   out.jaw=P('jaw')?ap(T,P('jaw')):[0,1.64,.02];out.ear=P('ear.L')?ap(T,P('ear.L')):[.1,1.78,0];out.lift=Math.max(0,sx*P('foot.L')[1]-B.AN[1]);return out};
  // skin matrices for one frame
