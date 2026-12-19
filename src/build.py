@@ -16,7 +16,11 @@ MD='music';TR=[[os.path.splitext(f)[0].replace('_',' '),'data:audio/mpeg;base64,
 GD={d:{os.path.splitext(f)[0]:base64.b64encode(open(os.path.join('models',d,f),'rb').read()).decode() for f in sorted(os.listdir(os.path.join('models',d))) if f.endswith('.glb')} for d in sorted(os.listdir('models')) if os.path.isdir(os.path.join('models',d))} if os.path.isdir('models') else {}
 print('models:',{k:list(v) for k,v in GD.items()})
 print('menu tracks:',[t[0] for t in TR])
-rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+R('music.js')+R('vox.js')+"/* ---------- events -> playable chart ---------- */")
+# menu music that also ships as playable songs: charts/<same name as the mp3>.json, made by tools/charts
+CD='charts';OST={os.path.splitext(f)[0].replace('_',' '):json.load(open(os.path.join(CD,f))) for f in sorted(os.listdir(CD)) if f.endswith('.json')} if os.path.isdir(CD) else {}
+print('playable menu tracks:',list(OST))
+OSTJS='const OST='+json.dumps(OST,separators=(',',':'))+';\n'+R('ost.js')
+rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+OSTJS+R('music.js')+R('vox.js')+"/* ---------- events -> playable chart ---------- */")
 # --- state
 rep("PART={g:'Guitar',b:'Bass',d:'Drums'}","PART={g:'Lead guitar',r:'Rhythm guitar',b:'Bass',d:'Drums',v:'Vocals'}")
 rep("'Space','KeyL'],lay:","'Space','KeyL'],keys2:['Numpad4','Numpad5','Numpad6','NumpadAdd','Numpad0','NumpadEnter','NumpadDecimal','Numpad9'],gate:.012,lay:")
@@ -37,6 +41,7 @@ function chart(pl,part,df,six){""")
 rep("async function loadSong(id,say){if(cache.has(id))return cache.get(id);let r;","""async function loadSong(id,say,sings){const r=await loadBase(id,say);if(sings){if(r.stems&&!r.stems.v){say?.('Warming up the singer');await nap();r.stems.v=croon(r.plan.ev.v,r.stems.g.length)}
  else if(r.mix&&!r.plan.ev.v){r.plan.ev.v=await melody(r.mix,p=>say?.(`Finding the vocal line, ${Math.round(p*100)}%. This happens once per song.`));const m=mine.find(x=>x.id===id);if(m)tx('readwrite',s=>s.put(m)).catch(()=>{})}}return r}
 async function loadBase(id,say){if(cache.has(id))return cache.get(id);let r;""")
+rep("if(s)r=await render(s,say);else{","if(s?.an)r=await ostLoad(s,say);else if(s)r=await render(s,say);else{")
 # --- lineups in menus
 rep("""  <label>Instrument<select id="qPart"><option value="g">Guitar</option><option value="b">Bass</option><option value="d">Drums</option></select></label>
   <label>Difficulty<select id="qDiff"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option><option value="3">Expert</option><option value="4">HERO</option></select></label>
@@ -70,6 +75,7 @@ rep("function setEnd(L,rs,part,diff){","function setEnd(L,rs,crew){")
 rep("${PART[part]}, ${DIFF[diff]}</p>","${crewTxt(crew)}</p>")
 rep("const tag=()=>S.set.lay==='six'&&S.set.part!=='d'?'x':'';\n","")
 rep("S.best[id+S.set.part+S.set.diff+tag()]","S.best[id+crewKey(line(S.set))]")
+rep("${mmss(x.dur)}</small></div><div>${bestOf(x.id)}","${mmss(x.dur)}${hasLy(x.id)?'':' · No lyrics, mic off'}</small></div><div>${bestOf(x.id)}")
 rep("$('qPart').value=s.part;$('qDiff').value=s.diff;$('qNofail')","lineup($('qCrew'),s,qRows);$('qNofail')")
 rep("\n const li=a=>a.map","qRows()}\nfunction qRows(){\n const li=a=>a.map")
 rep("for(const[i,k]of[['qPart','part'],['qDiff','diff']])$(i).onchange=e=>{S.set[k]=k==='diff'?+e.target.value:e.target.value;save();quick()};","")
@@ -236,13 +242,17 @@ rep("const say=t=>$('loadP').textContent=t;","const say=t=>prog(.06,t);")
 rep("async function start(o){","const TIPS=['Voltage banks when you hit every glowing note in a phrase. Two phrases is enough to fire it.','Strum early or late and your streak drops. Set your timing in Controls and sync.','Each new stop on the road unlocks another animal to play as.','Cheap gear looks cheap. Save up, because the expensive stuff catches fire.','Hold your notes to the end. Sustains keep paying while they ring.','Got four friends? Guitar, bass, drums and a real microphone can all play at once.','If a bandmate gets booed off, firing Voltage brings them back.','Tilt, shout or press the Voltage key. The crowd does not mind which.'];let tipI=0;const prog=(p,t)=>{$('loadB').style.width=Math.round(p*100)+'%';if(t)$('loadP').textContent=t+(p?'  '+Math.round(p*100)+'%':'')};\nasync function start(o){")
 rep(" // practice starts a couple"," G.loading=true;const g2=G;if(x3()){prog(.9,'Sound check');await new Promise(r=>setTimeout(r,40));try{await X3.warm(f=>prog(.9+f*.1,'Sound check'))}catch(e){console.error(e);S.set.gfx='classic'}if(G!==g2)return;X3.clear()}prog(1,'Ready');const hold=3200-(performance.now()-t0_);if(hold>0&&!o.bot)await new Promise(r=>setTimeout(r,hold));if(G!==g2)return;await ac.resume?.();G.loading=false;clearInterval(tipI);\n // practice starts a couple")
 rep(" $('load').hidden=true;X3?.clear();"," $('load').classList.add('off');setTimeout(()=>{if(G===g2)$('load').hidden=true},480);X3?.clear();")
+# desktop app: Quit button on the home menu (only shown inside the Windows app, which provides window.desktop)
+rep('<button data-go="setup">Controls and sync</button><i class="jewel"></i>','<button data-go="setup">Controls and sync</button><button id="bQuit" hidden>Quit</button><i class="jewel"></i>')
+i=s.rindex("show('home');"); s=s[:i]+"if(window.desktop?.quit){$('bQuit').hidden=false;$('bQuit').onclick=()=>desktop.quit();if(typeof MENU!=='undefined')MENU.unlock()}\n"+s[i:]
 s=s.replace('Backline','Strayborn')
-i=s.rindex("show('home');");s=s[:i]+R('ui.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('ui.js')+R('settings.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('practice.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('save.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('breakdown.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('tour.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('photo.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('touch.js')+s[i:]
 rep('<button class="q" id="quit">Quit</button></div>','<button id="photoB">Photo mode</button><button class="q" id="quit">Quit</button></div><div id="photoUI" hidden><p id="phHint">Drag to move around. Right-drag or Shift-drag to slide. Scroll or pinch to zoom.</p><div class="phBar"><button id="phBoard" aria-pressed="false">Note board</button><button id="phFreeze" aria-pressed="true">Freeze motion</button><label>Lens<input type="range" id="phLens" min="14" max="70" step="1"></label><button id="phReset">Reset view</button><button class="go" id="phSave">Save picture</button><button class="q" id="phDone">Done</button></div></div>')
 rep("if(VEN[v].rival)return{k:'acc',n:VEN[v].rival[1],t:`Beat ${VEN[v].rival[0]}: they hit ${VEN[v].rival[1]*100}% of their notes`};","")
 rep("goal=goalFor(v,c);\n","goal=goalFor(v,c),night=TOUR.night(v,c);\n")
@@ -257,7 +267,7 @@ rep(" just opened up.</b>':''}</p>${news}`"," just opened up.</b>':''}</p>${tw.h
 rep("<p>${esc(extra)}</p><p>${tip}</p>`,acts)}","${BRK.html(r,o)}<p>${esc(extra)}</p><p>${tip}</p>`,BRK.acts(r,o,acts))}")
 rep(' <div class="note"><h3>The rules</h3>',' <section class="note" id="svBox"><h3>Your save</h3><p>Keep a copy of your settings, best scores and career, or move them to the desktop app or another computer.</p><div class="tabs"><button id="svOut">Save to a file</button><button id="svIn">Load a save file</button></div><label class="c"><input type="checkbox" id="svSongs">Include my uploaded songs (a much bigger file)</label><input type="file" id="svFile" accept=".json,application/json" hidden></section>\n <div class="note"><h3>The rules</h3>')
 rep("function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);","function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);UI.paint();")
-i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+'</style>'+s[i:]
+i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+R('ui2.css')+'</style>'+s[i:]
 
 # page icon (stops a missing favicon request on every launch)
 rep('</title>','</title><link rel="icon" type="image/png" href="data:image/png;base64,'+base64.b64encode(open('../logo/icon.png','rb').read()).decode()+'">')

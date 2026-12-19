@@ -21,17 +21,21 @@ const crewsDraw=()=>{for(const e of crews)if(e.isConnected)e.draw();else crews.d
 let G=null,raf=0;const LEAD=3,PC=['#ff8a4c','#57d0ff','#ffd24a','#e58bff'];
 async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,venue,title,done(result),quit()}
  audio();for(const s of document.querySelectorAll('main'))s.hidden=true;$('play').hidden=false;$('load').hidden=false;$('paused').hidden=true;$('loadT').textContent=info(o.song)?.t||'Song';$('loadP').textContent='Getting the song ready.';
- const token=G={o,loading:true},crew=o.crew,sings=crew.some(c=>c.part==='v'),stop=m=>{if(G!==token)return;G=null;$('play').hidden=true;o.quit();toast(m)};await nap();let sg;
+ const token=G={o,loading:true},mute=o.crew.some(c=>c.part==='v')&&!hasLy(o.song),stop=m=>{if(G!==token)return;G=null;$('play').hidden=true;o.quit();toast(m)};
+ // no lyrics: singers sit the song out and the microphone is never opened
+ if(mute){const c=o.crew.filter(c=>c.part!=='v');if(!c.length)return stop(NOLY);o.crew=c}
+ const crew=o.crew,sings=crew.some(c=>c.part==='v');await nap();let sg;
  const say=t=>$('loadP').textContent=t;
  try{if(sings&&!o.bot){say('Checking the microphone');await micOn()}sg=await loadSong(o.song,say,sings)}catch(e){return stop(e.message||"That file couldn't be played.")}
  if(G!==token)return;
+ if(mute)toast('No lyrics in this song, so the microphone stays off and vocals sit this one out.');
  const gear=o.gear||{},devs=assign(crew),P=[];
  for(let i=0;i<crew.length;i++){const c=crew[i],v=c.part==='v',ct=ctls.find(x=>x.key===devs[i]);if(!devs[i]&&!o.bot)return stop(`Player ${i+1} has nothing to play with. Connect another controller in Controls and sync.`);
   const six=FRET(c.part)&&c.lay==='six'&&ct?.type!=='five';let notes=v?chartV(sg.plan,c.diff):chart(sg.plan,c.part,c.diff,six);
   if(FRET(c.part)&&!v)hopos(notes,sg.plan.bpm||120,c.diff);
   if(o.practice)notes=slice(notes,o.practice);
   if(!notes.length)return stop(o.practice?`${PART[c.part]} has no notes in that stretch. Pick a longer one or another instrument.`:v?'No singing was found in that song. Try another one.':`No playable ${PART[c.part].toLowerCase()} notes were found. Try another instrument or song.`);
-  P.push({i,part:c.part,diff:c.diff,vox:v,six,notes,dev:devs[i],strum:FRET(c.part)&&(ct?ct.type!=='pad'&&ct.type!=='drums':S.set.mode==='strum'),auto:v||ct?.kind==='midi',L:v?1:c.part==='d'?5:six?6:[3,4,5,5,5][c.diff],pend:0,idx:0,score:0,streak:0,max:0,hits:0,tot:notes.reduce((a,n)=>a+n.l.length,0),crowd:o.crowd0||.6,volt:0,on:false,out:false,fires:0,held:[0,0,0,0,0,0],fx:[],flash:[0,0,0,0,0,0],dt:0,dtn:0,win:.095+(gear.pick?.012:0),msg:'',msgT:-9999,m:null})}
+  P.push({i,part:c.part,diff:c.diff,vox:v,six,notes,dev:devs[i],strum:FRET(c.part)&&(ct?ct.type!=='pad'&&ct.type!=='drums':S.set.mode==='strum'&&!TOUCH),auto:v||ct?.kind==='midi',L:v?1:c.part==='d'?5:six?6:[3,4,5,5,5][c.diff],pend:0,idx:0,score:0,streak:0,max:0,hits:0,tot:notes.reduce((a,n)=>a+n.l.length,0),crowd:o.crowd0||.6,volt:0,on:false,out:false,fires:0,held:[0,0,0,0,0,0],fx:[],flash:[0,0,0,0,0,0],dt:0,dtn:0,win:.095+(gear.pick?.012:0),msg:'',msgT:-9999,m:null})}
  for(const p of P)if(p.part==='d')p.fills=fillsOf(o.song,o.practice);
  G={o,P,plan:sg.plan,rate:o.rate||1,gear,src:[],bi:0,ended:false,venue:o.venue??0,crowd:.6,shift:12*Math.log2(o.rate||1),pr:o.practice?{...o.practice,pass:0,log:[]}:null};
  const ins=P.filter(p=>!p.vox);G.ins=ins;G.vx=P.find(p=>p.vox)||null;G.all=ins.length===1&&(P.length===1||!crew[ins[0].i].dev||crew[ins[0].i].dev==='auto')?ins[0]:null;
@@ -121,6 +125,6 @@ addEventListener('keydown',e=>{if(grab!=null){e.preventDefault();if(e.code!=='Es
  if(p.strum&&(i===5||/Arrow(Up|Down)/.test(e.code)))strum(p);else if(i>=0&&i!==5)press(p,i===7?5:i)});
 addEventListener('keyup',e=>{if(!G||G.loading)return;const a=S.set.keys.indexOf(e.code),i=a>=0?a:S.set.keys2.indexOf(e.code);if(i>=0&&i<5||i===7){const p=who(a>=0?'kb1':'kb2');if(p)lift(p,i===7?5:i)}});
 const ptr=new Map();
-$('cv').addEventListener('pointerdown',e=>{if(!G||G.loading||G.o.bot)return;const x=e.clientX,y=e.clientY,q=G.ins[Math.min(G.ins.length-1,Math.floor(x/innerWidth*G.ins.length))];if(!q)return fire(G.vx);const g=geo(q);if(G.vx&&y<g.hy)return fire(G.vx);if(y<(g.hy+g.sy)/2)return fire(q);const n=lanes(q),l=Math.floor((x-(g.cx-g.hw))/(2*g.hw)*n);if(l<0||l>=n)return;const k=q.six?l+(y>g.sy?3:0):q.part==='d'&&y>g.sy+26?4:l;ptr.set(e.pointerId,[q,k]);press(q,k);if(q.strum)strum(q)});
+$('cv').addEventListener('pointerdown',e=>{if(!G||G.loading||G.o.bot)return;const x=e.clientX,y=e.clientY,q=G.ins[Math.min(G.ins.length-1,Math.floor(x/innerWidth*G.ins.length))];if(!q)return fire(G.vx);const g=geo(q);if(G.vx&&y<g.hy)return fire(G.vx);if(y<(g.hy+g.sy)/2)return fire(q);const n=lanes(q);let l=Math.floor((x-(g.cx-g.hw))/(2*g.hw)*n);if(TOUCH&&!G.ins[1])l=clamp(l,0,n-1);if(l<0||l>=n)return;const k=q.six?l+(y>g.sy?3:0):q.part==='d'&&y>g.sy+26?4:l;ptr.set(e.pointerId,[q,k]);press(q,k);if(q.strum)strum(q)});
 for(const v of['pointerup','pointercancel'])addEventListener(v,e=>{if(ptr.has(e.pointerId)){lift(...ptr.get(e.pointerId));ptr.delete(e.pointerId)}});
 
