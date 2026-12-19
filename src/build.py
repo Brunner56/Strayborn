@@ -240,7 +240,7 @@ rep(" $('load').hidden=true;X3?.clear();"," $('load').classList.add('off');setTi
 rep('<button data-go="setup">Controls and sync</button><i class="jewel"></i>','<button data-go="setup">Controls and sync</button><button id="bQuit" hidden>Quit</button><i class="jewel"></i>')
 i=s.rindex("show('home');"); s=s[:i]+"if(window.desktop?.quit){$('bQuit').hidden=false;$('bQuit').onclick=()=>desktop.quit();if(typeof MENU!=='undefined')MENU.unlock()}\n"+s[i:]
 s=s.replace('Backline','Strayborn')
-i=s.rindex("show('home');");s=s[:i]+R('ui.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('ui.js')+R('settings.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('practice.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('save.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('breakdown.js')+s[i:]
@@ -260,7 +260,7 @@ rep(" just opened up.</b>':''}</p>${news}`"," just opened up.</b>':''}</p>${tw.h
 rep("<p>${esc(extra)}</p><p>${tip}</p>`,acts)}","${BRK.html(r,o)}<p>${esc(extra)}</p><p>${tip}</p>`,BRK.acts(r,o,acts))}")
 rep(' <div class="note"><h3>The rules</h3>',' <section class="note" id="svBox"><h3>Your save</h3><p>Keep a copy of your settings, best scores and career, or move them to the desktop app or another computer.</p><div class="tabs"><button id="svOut">Save to a file</button><button id="svIn">Load a save file</button></div><label class="c"><input type="checkbox" id="svSongs">Include my uploaded songs (a much bigger file)</label><input type="file" id="svFile" accept=".json,application/json" hidden></section>\n <div class="note"><h3>The rules</h3>')
 rep("function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);","function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);UI.paint();")
-i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+'</style>'+s[i:]
+i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+R('ui2.css')+'</style>'+s[i:]
 
 # page icon (stops a missing favicon request on every launch)
 rep('</title>','</title><link rel="icon" type="image/png" href="data:image/png;base64,'+base64.b64encode(open('../logo/icon.png','rb').read()).decode()+'">')
