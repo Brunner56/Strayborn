@@ -1,7 +1,7 @@
 import bpy,numpy as np
 z=dict(np.load('heat.npz'));P=z['P'].astype(float);w=dict(np.load('wts.npz'));F=w['F'];tl=w['tl'];C=np.load('lo_c.npy')/255.
 bpy.ops.wm.open_mainfile(filepath='low.blend');me=bpy.data.meshes['low'];I=np.empty(len(me.loops),'i4');me.loops.foreach_get('vertex_index',I);I=I.reshape(-1,3)
-T=np.array([(0,-.05,.90),(0,-.02,.86),(-.06,.10,.75),(-.15,.18,.61),(-.215,.215,.49),(-.30,.225,.335)])
+T=np.array([(0,-.05,.90),(0,-.02,.86),(-.06,.10,.75),(-.15,.18,.61),(-.215,.215,.49),(-.325,.228,.285)])
 # smooth spine through the joints
 NR=145;s=np.linspace(0,1,NR);kn=np.r_[0,np.cumsum(np.linalg.norm(np.diff(T,axis=0),axis=1))];kn/=kn[-1]
 from scipy.interpolate import PchipInterpolator
@@ -17,7 +17,7 @@ for i in range(NR):
 from scipy import ndimage as nd
 bad=np.isnan(R);ix=nd.distance_transform_edt(np.c_[bad,bad,bad],return_distances=False,return_indices=True)[:,:,NA:2*NA];R=np.c_[R,R,R][ix[0],ix[1]];K=np.concatenate([K,K,K],1)[ix[0],ix[1]]
 R=nd.gaussian_filter(R,(6.6,2.2),mode=('nearest','wrap'));K=nd.gaussian_filter(K,(3,1.1,0),mode=('nearest','wrap','nearest'))
-cap=np.sqrt(np.clip(1-((s-.80)/.2).clip(0,1)**2,0,1));R*=(.12+.88*cap)[:,None];R*=np.minimum(1,.82+s*3)[:,None]
+cap=np.clip(1-((s-.46)/.54).clip(0,1)**1.7,0,1)**.95;R*=(.04+.96*cap)[:,None];R*=np.minimum(1,.82+s*3)[:,None]
 print('radius',R.mean(1)[::6].round(3))
 g=np.arange(NA)+.5;ang=g/NA*2*np.pi;V=X[:,None]+(a[:,None]*np.cos(ang)[None,:,None]+b[:,None]*np.sin(ang)[None,:,None])*R[...,None]
 k_=.02;ym=-.052;V[...,1]=ym+k_*np.logaddexp(0,(V[...,1]-ym)/k_)-.0*k_
@@ -36,34 +36,36 @@ if bx.any():
     q=np.nonzero(bx)[0];t=cKDTree(P[q][:,[0,2]]);
     fr=np.array([np.percentile(P[q][k,1],35) for k in t.query_ball_point(P[q][:,[0,2]],.012)]);thr=q[P[q,1]<fr-.0065];print('thread verts',len(thr));P[thr,1]=fr[np.isin(q,thr)]+.003
 # the belt and seat behind the tail came out torn: cut the shreds away, a clean panel takes their place below
-cl=C[:,0]*0+C.max(1)-C.min(1);cx=np.abs(P[:,0]-.003);cx=np.where(P[:,0]>.003,cx/1.18,cx);orange=(C[:,1]-C[:,2]>.09)&(C[:,0]>.35)&(C[:,0]-C[:,2]>.22)
-drop|=(cx<.088)&(P[:,1]>-.066)&(P[:,2]>.80)&(P[:,2]<.974)
+cl=C[:,0]*0+C.max(1)-C.min(1);cx=np.abs(P[:,0]-.003);cx=np.where(P[:,0]>.003,cx/1.20,cx/1.30);orange=(C[:,0]-C[:,1]>.2)&(C[:,1]-C[:,2]>.09)&(C[:,0]>.35)&(C[:,0]-C[:,2]>.22)
+drop|=(cx<.103)&(P[:,1]>-.066-22*np.clip(np.abs(P[:,0])-.1,0,1)**2-.01*(np.abs(P[:,0])>.1))&(P[:,2]>np.where(np.abs(P[:,0])>.105,.874,.80))&(P[:,2]<.974)
 drop|=(P[:,0]>-.235)&(P[:,0]<.15)&(P[:,1]>-.115)&(P[:,2]>.56)&(P[:,2]<.94)&orange
-keep=~drop[I].any(1);I2=I[keep];used=np.unique(I2);mp=np.full(len(P),-1);mp[used]=np.arange(len(used));n0=len(used)
+# the hip chains stay whole up to the belt
+gold=(C.max(1)>.36)&(C[:,0]-C[:,1]<.2)&(C[:,0]-C[:,2]<.4)&(np.abs(P[:,0])>.07)&(P[:,2]<.90)&(P[:,2]>.70)&(tl<.45);cht=gold.copy()
+for _ in range(2):
+    k_=cht[I].any(1);cht[I[k_].ravel()]=True
+red=(C[:,0]-C[:,1]>.10)&(C[:,1]-C[:,2]<.07)&(C[:,0]>1.7*C[:,1]);cht&=(tl<.45)&~orange&~red;drop|=red&(P[:,1]>-.105)&(P[:,2]>.83)&(P[:,2]<.974)&(P[:,0]>-.136)&(P[:,0]<.124);drop&=~cht
+# belt and what hangs on it at the back ride on the hips, not the thighs
+hb=(np.clip((P[:,2]-.855-.03*np.clip((-.08-P[:,1])/.06,0,1))/.035,0,1)*(np.abs(P[:,0])<.22)*np.clip((.995-P[:,2])/.03,0,1))[:,None]*(1-np.clip(tl*3,0,1))[:,None];hv=np.zeros(F.shape[1]);hv[list(w['names']).index('hips')]=1;F=F*(1-hb)+hv*hb
+keep=~drop[I].any(1);I2=I[keep]
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+_,lb=connected_components(coo_matrix((np.ones(2*len(I2)),(np.r_[I2[:,0],I2[:,1]],np.r_[I2[:,1],I2[:,2]])),shape=(len(P),len(P))),directed=False);nf_=np.bincount(lb[I2[:,0]],minlength=lb.max()+1);c3=P[I2].mean(1);scr=(nf_[lb[I2[:,0]]]<260)&(np.abs(c3[:,0])<.2)&(c3[:,1]>-.15)&(c3[:,2]>.80)&(c3[:,2]<1.0);print('scraps line',scr.sum());I2=I2[~scr];used=np.unique(I2);mp=np.full(len(P),-1);mp[used]=np.arange(len(used));n0=len(used)
 names=list(w['names']);ti=[names.index(f'tail.{i}') for i in range(4)];FT=np.zeros((len(V),F.shape[1]),'f4')
 u=np.r_[np.repeat(np.interp(s,kn[1:],np.arange(5)),NA),4,0];i=np.floor((u-.5).clip(0)).astype(int).clip(0,3);fr=np.clip(u-.5-i,0,1);k=np.arange(len(V));FT[k,np.array(ti)[i]]+=1-fr;FT[k,np.array(ti)[np.minimum(3,i+1)]]+=fr
 ro=np.clip(1-u/.45,0,1);ro=ro*ro*(3-2*ro)*.5;FT*=(1-ro)[:,None];FT[:,names.index('hips')]+=ro
 # seat panel: trousers, a belt over them with a row of studs, and a loop each side to cover where it meets the real belt
-gx=np.arange(-.113,.1341,.002);gz=np.arange(.990,.8339,-.002);X_,Z_=np.meshgrid(gx,gz);u_=np.where(X_>.003,(X_-.003)/1.18,.003-X_);S_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-box=lambda x,a,b,e:S_(a-e,a+e,x)*S_(b+e,b-e,x)
-Y_=-.047-100*u_**4-.026*S_(.90,.834,Z_)+.008*S_(.06,.1,u_)*(X_>0)-.012*S_(.978,.99,Z_)-.06*S_(.1005,.109,u_)
-zc=.918-.10*(X_-.003);be_=box(Z_-zc,-.0195,.0195,.0018)*S_(.108,.100,u_);lp=box(u_,.083,.101,.002)*box(Z_-zc,-.032,.045,.002)
-Y_+=be_*(.0125-.0025*((Z_-zc)/.0195)**2)+lp*np.where(be_>.5,.005,.0165)
-sx=((X_-.003)/.026+.5)%1-.5;sd=np.hypot(sx*.026,Z_-zc)/.0066;st_=np.sqrt(np.clip(1-sd**2,0,1))*(u_<.075);Y_+=st_*.004
-no=nd.gaussian_filter(np.random.default_rng(3).normal(size=X_.shape),2.5);no/=no.std()
-be2=np.maximum(be_,lp);edge=np.abs(nd.gaussian_filter(be2,1.2)-.5)<.33
-KP=np.array([.024,.0165,.0145])*(1-be2[...,None])+np.array([.0125,.0108,.0105])*be2[...,None];KP=KP*(1+.10*no[...,None]);KP=np.where(edge[...,None],KP*2.4,KP);KP=np.where((sd<1)[...,None]&(u_<.075)[...,None],np.array([.23,.222,.215])*(.55+.45*st_[...,None]),KP);ring=(sd>=1)&(sd<1.4)&(u_<.075);KP=np.where(ring[...,None],KP*.45,KP)
-RP=np.stack([0*X_+255,np.where(st_>0,95,np.where(be2>.5,118,190)),np.where(st_>0,225,0)],-1).reshape(-1,3)
-VP=np.stack([X_,Y_,Z_],-1).reshape(-1,3);h_,w_=X_.shape;a_=(np.arange(h_-1)[:,None]*w_+np.arange(w_-1)).ravel();fp=np.concatenate([np.c_[a_,a_+1,a_+w_],np.c_[a_+1,a_+w_+1,a_+w_]]);
-g_=np.cross(VP[fp[0,1]]-VP[fp[0,0]],VP[fp[0,2]]-VP[fp[0,0]]);fp=fp if g_[1]>0 else fp[:,::-1]
+import panel;VP,fp=panel.mesh();np_=len(VP);SV,SF=panel.studs();ci,_,ri=panel.paint();ci=nd.gaussian_filter(ci,(4,4,0));KP=np.concatenate([panel.at(ci,VP[:,0],VP[:,2]),np.tile([.17,.165,.16],(len(SV),1))]);RP=np.concatenate([np.tile([255,150,0],(np_,1)),np.tile([255,82,235],(len(SV),1))]);fp=np.concatenate([fp,SF+np_]);VP=np.concatenate([VP,SV])
 from scipy.spatial import cKDTree as KD
 bo=used[(P[used,1]>-.14)&(P[used,2]>.8)&(P[used,2]<1.0)];dd,jj=KD(P[bo]).query(VP,60);ww=1/(dd+.012)**2;FP=(F[bo][jj]*ww[...,None]).sum(1)
 for q in ti:FP[:,q]=0
-FP/=FP.sum(1,keepdims=True);nt=len(V);V=np.concatenate([V,VP]);f=np.concatenate([f,fp+nt]);KC=np.concatenate([KC,KP.reshape(-1,3)]);FT=np.concatenate([FT,FP]);RC=np.concatenate([np.tile([255,210,0],(nt,1)),RP])
+hb=np.clip((VP[:,2]-.845)/.035,0,1)[:,None];hv=np.zeros(FP.shape[1]);hv[names.index('hips')]=1;FP=FP/FP.sum(1,keepdims=True)*(1-hb)+hv*hb
+m_=len(SV)//len(panel.ST)   # each stud moves as one piece
+for k in range(len(panel.ST)):FP[np_+k*m_:np_+(k+1)*m_]=FP[np_+(k+1)*m_-1]
+FP/=FP.sum(1,keepdims=True);nt=len(V);V=np.concatenate([V,VP]);f=np.concatenate([f,fp+nt]);KC=np.concatenate([KC,KP]);FT=np.concatenate([FT,FP]);RC=np.concatenate([np.tile([255,210,0],(nt,1)),RP])
 P2=np.concatenate([P[used],V]);I3=np.concatenate([mp[I2],f+n0]);print('verts',len(P2),'faces',len(I3),'tail faces',len(f))
 z['P']=P2.astype('f4');z.pop('P0',None);np.savez('heat2.npz',**z)
 w['F']=np.concatenate([F[used],FT]);w['tl']=np.r_[tl[used],np.ones(nt),np.zeros(len(VP))];np.savez('wts2.npz',**w)
-np.savez('tailc.npz',n0=n0,col=KC,rm=RC,vc=np.concatenate([C[used],KC**(1/2.2)])*255)
+np.savez('tailc.npz',n0=n0,p0=n0+nt,p1=n0+nt+np_,col=KC,rm=RC,vc=np.concatenate([C[used],KC**(1/2.2)])*255)
 
 import bmesh
 me=bpy.data.meshes.new('low');me.from_pydata(P2.tolist(),[],I3.tolist())

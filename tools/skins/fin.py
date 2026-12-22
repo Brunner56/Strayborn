@@ -49,6 +49,16 @@ for tri,vi in zip(u['uv'][q],T[q]-n0):
     e=3/max(1,np.sqrt(abs(d)));inn=(a>-1e-3)&(b>-1e-3)&(c>-1e-3);near=(a>-e)&(b>-e)&(c>-e);sl=np.s_[lo[1]:hi[1]+1,lo[0]:hi[0]+1]
     m=inn|(near&~tm[sl]);v=(a[...,None]*col[vi[0]]+b[...,None]*col[vi[1]]+c[...,None]*col[vi[2]]).clip(0,255).astype('u1')
     bc[sl][m]=v[m];nm[sl][m]=(128,128,255);rm[sl][m]=(a[...,None]*RC[vi[0]]+b[...,None]*RC[vi[1]]+c[...,None]*RC[vi[2]]).clip(0,255)[m];tm[sl]|=inn
+# the belt panel gets its own surface: colour, stitching, grain and worn edges, with the matching normals
+import panel
+C_,H_,R_=panel.paint();Hz,Hx=np.gradient(H_,panel.R0);P_=np.load('heat2.npz')['P'];p0,p1=int(t['p0']),int(t['p1']);q=(T.min(1)>=p0)&(T.max(1)<p1);pm=np.zeros(bc.shape[:2],bool)
+for tri,vi in zip(u['uv'][q],T[q]):
+    p=tri*[4096,-4096]+[0,4096];lo=np.floor(p.min(0)-3).astype(int).clip(0);hi=np.ceil(p.max(0)+3).astype(int).clip(0,4095);X,Y=np.meshgrid(np.arange(lo[0],hi[0]+1)+.5,np.arange(lo[1],hi[1]+1)+.5);E=np.stack([p[1]-p[0],p[2]-p[0]],1);d=np.linalg.det(E)
+    if abs(d)<1e-6:continue
+    J=np.stack([P_[vi[1]]-P_[vi[0]],P_[vi[2]]-P_[vi[0]]],1)@np.linalg.inv(E);g=np.linalg.inv(E)@np.stack([X.ravel()-p[0,0],Y.ravel()-p[0,1]]);b,c=g;e=3/max(1,np.sqrt(abs(d)));inn=((b>-1e-3)&(c>-1e-3)&(b+c<1.001)).reshape(X.shape);near=((b>-e)&(c>-e)&(b+c<1+e)).reshape(X.shape);sl=np.s_[lo[1]:hi[1]+1,lo[0]:hi[0]+1];m=inn|(near&~pm[sl])
+    W=P_[vi[0]][:,None]+J@np.stack([X.ravel()-p[0,0],Y.ravel()-p[0,1]]);W=W.reshape(3,*X.shape)[:,m];lx,ly=np.linalg.norm(J,axis=0);hx,hz=panel.at(Hx,W[0],W[2]),panel.at(Hz,W[0],W[2])
+    n=np.stack([-(hx*J[0,0]+hz*J[2,0])/lx,(hx*J[0,1]+hz*J[2,1])/ly,np.ones(len(hx))],-1);n/=np.linalg.norm(n,axis=1,keepdims=True)
+    bc[sl][m]=(panel.at(C_,W[0],W[2])**(1/2.2)*255).clip(0,255);nm[sl][m]=(n*127.5+127.5).round();rr=np.stack([0*hx+255,panel.at(R_,W[0],W[2]),0*hx],-1);rm[sl][m]=rr;pm[sl]|=inn
 ao=np.asarray(Image.open('b_ao.png').convert('L').resize((4096,4096),3))
 np.save('bad.npy',bad)
 Image.fromarray(bc).save('c_basecolor.png',compress_level=1);Image.fromarray(nm).save('c_normal.png',compress_level=1)
