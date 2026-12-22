@@ -1,7 +1,7 @@
 {
   "name": "strayborn",
   "productName": "Strayborn",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Strayborn, the desktop game",
   "author": "Alex Brunner",
   "private": true,
@@ -19,9 +19,19 @@
   "build": {
     "appId": "com.brunner56.strayborn",
     "productName": "Strayborn",
-    "files": ["main.js", "preload.js", "app/**"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "icon": "build/icon.png", "signAndEditExecutable": true },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "signAndEditExecutable": true
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
@@ -29,6 +39,8 @@
       "shortcutName": "Strayborn",
       "artifactName": "Strayborn-Setup-${version}.exe"
     },
-    "portable": { "artifactName": "Strayborn-Portable-${version}.exe" }
+    "portable": {
+      "artifactName": "Strayborn-Portable-${version}.exe"
+    }
   }
 }
