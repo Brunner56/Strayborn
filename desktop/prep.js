@@ -13,4 +13,8 @@ if (fs.existsSync(src)) fs.cpSync(src, dst, { recursive: true, filter: f => fs.s
 const mus = path.join(__dirname, '..', 'src', 'music'), mdst = path.join(__dirname, 'app', 'music');
 fs.rmSync(mdst, { recursive: true, force: true });
 if (fs.existsSync(mus)) fs.cpSync(mus, mdst, { recursive: true, filter: f => fs.statSync(f).isDirectory() || f.toLowerCase().endsWith('.mp3') });
-console.log('Game, models and music copied to desktop/app/');
+// and so do the festival backdrops
+const bd = path.join(__dirname, '..', 'src', 'backdrops'), bdst = path.join(__dirname, 'app', 'backdrops');
+fs.rmSync(bdst, { recursive: true, force: true });
+if (fs.existsSync(bd)) fs.cpSync(bd, bdst, { recursive: true });
+console.log('Game, models, backdrops and music copied to desktop/app/');
