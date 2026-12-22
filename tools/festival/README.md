@@ -1,5 +1,10 @@
-# Festival backdrop
+# Festival backdrops
 `terrain.glsl` holds three ray-marched landscapes (1 canyon at dusk, 2 mountain lake under a full moon, 3 festival field above the city).
-`python3 render.py SCENE W H out.jpg [AZ,EL0,EL1]` renders one as a panorama (angles in radians; default is the 130 degree view behind the stage).
-In the game the sky pass (`PK` in gfx.js, venue kind 4) samples the panorama by view direction in place of the low-poly cliffs in `SETS[4]`.
-Only samples so far: once a look is picked, render that scene all the way round (AZ = 6.2832, EL1 = 1.57) and wire it in.
+
+The game's pictures in `src/backdrops/` were made with
+
+    python3 render.py SCENE 8192 1776 out.png 6.2831853,-.36,1.0
+
+(all the way round, from 21 degrees below the horizon to 57 above; about 10 minutes each without a graphics card), then saved as JPEG at quality 88.
+`E0`, `E1` in `land()` (src/gfx.js) must match the last two numbers. `src/fest.js` picks which one a show gets and tints the stage light to suit.
+For a quick look use a small size and a narrower view, such as `1400 500 out.jpg 1.6,-.36,.2`.

@@ -29,9 +29,9 @@ const float TS=8.,TH=6.;
 #if SCENE==2
 // mountain lake at blue hour: conifer slopes falling into still water
 const vec3 SUN=normalize(vec3(.38,.30,-.80)),SC=vec3(.62,.78,1.15)*1.7;
-float ground(vec2 p,int n){float r=length(p),a=atan(p.x,-p.y);float v=sst(520.,3600.,r+420.*sin(a*2.3+1.)*sst(200.,800.,r));
+float ground(vec2 p,int n){float r=length(p),a=atan(p.x,-p.y);float v=sst(520.,3600.,r+420.*sin(a*mix(2.3,2.,sst(1.2,2.4,abs(a)))+1.)*sst(200.,800.,r));
  float e=ero(p*.00062+vec2(1.3,4.6),n>5?10:6);float h=v*e*860.*(1.+.35*sst(.1,.9,abs(a+.12)))-34.+34.*sst(.0,.12,v);
- h+=sst(.62,1.15,abs(a))*sst(900.,240.,r)*(46.+30.*fb(p*.008,3))*sst(70.,170.,r);
+ h+=sst(1.2,1.8,abs(a))*sst(900.,240.,r)*(46.+30.*fb(p*.008,3))*sst(70.,170.,r);
  h+=(fb(p*.02,n>5?6:3)-.5)*14.*v;return h;}
 float trees(vec2 p){return sst(.22,.42,fb(p*.004,3)+.12)*sst(330.,200.,ground(p,4))*step(-23.,ground(p,4));}
 const float TS=9.5,TH=21.;
@@ -39,9 +39,9 @@ const float TS=9.5,TH=21.;
 #if SCENE==3
 // a hillside above the city at night
 const vec3 SUN=normalize(vec3(-.3,.42,-.7)),SC=vec3(.40,.50,.85)*.55;
-float ground(vec2 p,int n){float r=length(p),a=atan(p.x,-p.y);float h=-46.*sst(120.,620.,r);h+=sst(.55,1.05,abs(a+.05))*sst(120.,480.,r)*(74.+64.*fb(p*.0031+2.,4))*sst(3600.,1500.,r);
+float ground(vec2 p,int n){float r=length(p),a=atan(p.x,-p.y);float h=-46.*sst(120.,620.,r);h+=sst(1.15,1.65,abs(a+.05))*sst(120.,480.,r)*(74.+64.*fb(p*.0031+2.,4))*sst(3600.,1500.,r);
  h+=sst(5200.,7600.,r)*(ero(p*.00033+5.,n>5?9:5)*760.);h+=(fb(p*.016,n>5?5:3)-.5)*9.;return h;}
-float trees(vec2 p){float r=length(p),a=atan(p.x,-p.y);return sst(.38,.55,fb(p*.0075+4.,3)+.28*sst(.5,.9,abs(a+.05))-.05)*sst(2600.,1500.,r)*max(sst(.36,.6,abs(a+.05)),sst(230.,330.,r)*sst(700.,480.,r));}
+float trees(vec2 p){float r=length(p),a=atan(p.x,-p.y);return sst(.38,.55,fb(p*.0075+4.,3)+.28*sst(1.1,1.5,abs(a+.05))-.05)*sst(2600.,1500.,r)*sst(75.,120.,r)*max(sst(1.05,1.3,abs(a+.05)),sst(230.,330.,r)*sst(700.,480.,r));}
 const float TS=9.,TH=15.;
 #endif
 // one conifer per grid cell: a stack of drooping skirts, roughened so no two read alike. Returns distance and a shade id
@@ -84,14 +84,21 @@ vec3 city(vec3 ro,vec3 rd,float mx,out float T){T=-1.;const float C=62.;float t=
    if(lo>.03&&d<.0009*t){T=t;vec3 q=vec3(f.x,p.y+46.,f.y);bool top=q.y>H-.6;float side=abs(q.x)-b.x>abs(q.z)-b.y?q.z:q.x;float px=t*.0006;vec2 w=vec2(side/3.6,q.y/3.7),wi=floor(w),wf=fract(w);float on=step(mix(.42,.80,h1(g+13.)),h1(wi+g*3.7)),fl=step(.86,h1(vec2(wi.y,g.x+g.y*7.)));float win=sst(.10,.10+.25*px+.05,wf.x)*sst(.92,.86,wf.x)*sst(.22,.3,wf.y)*sst(.86,.8,wf.y);vec3 wc=mix(vec3(1.,.66,.32),mix(vec3(.72,.86,1.),vec3(1.,.82,.58),h1(wi+g)),step(.72,h1(g+21.)));vec3 c=vec3(.010,.011,.024)+vec3(.09,.045,.03)*exp(-q.y/26.);if(!top)c+=wc*win*max(on,fl*.8)*(.35+1.3*h1(wi+2.7+g))*1.5;if(top&&H>150.&&length(q.xz)<3.)c+=vec3(3.,.12,.1);return c;}
    t+=max(min(d*.8,min(e.x,e.y)+.4),.6);if(t>5200.||t>mx)break;}return vec3(0.);}
 #endif
+#if SCENE==1
+// desert floor: cracked, gravelly earth with sagebrush in loose drifts, each bush with its own shaded side
+vec3 flats(vec2 p,float t){float g=fb(p*.9,5),w=fb(p*.013+7.,5);vec3 c=mix(vec3(.17,.085,.055),vec3(.30,.165,.10),sst(.3,.7,w*.6+g*.4))*(.72+.56*g);c*=.86+.28*sst(.35,.65,fb(p*vec2(.10,.24),4));
+ float dn=sst(.40,.62,fb(p*.021+3.,4)),far=sst(260.,900.,t);
+ for(int k=0;k<2;k++){float z=k<1?3.4:1.5;vec2 q=p/z+float(k)*9.3,i=floor(q);for(int b=-1;b<2;b++)for(int a=-1;a<2;a++){vec2 g2=i+vec2(a,b),r=h2(g2+4.);if(h1(g2+11.)>dn*(k<1?.62:.5)+.05)continue;vec2 o=q-g2-.25-.5*r;float R=.20+.22*r.y,l=length(o)+.10*(n2(o*11.+g2*3.)-.5),m=sst(R,R*.72,l);c=mix(c,c*.45,sst(R*1.7,R*.6,length(o-normalize(SUN.xz)*-R*.55))*.75*(1.-far));c=mix(c,mix(vec3(.055,.060,.034),vec3(.17,.15,.085),clamp(.5+dot(o,normalize(SUN.xz))/R*.6+.5*(n2(o*17.)-.5),0.,1.)),m*(1.-far));}}
+ return mix(c,mix(vec3(.21,.115,.072),vec3(.115,.095,.055),dn*.7),far*.85);}
+#endif
 #if SCENE==3
 float tent(vec3 p,vec3 b,out float y){y=p.y/b.y;vec2 a=abs(p.xz);float w=mix(b.x,b.x*.86,clamp(p.y/(b.y*.42),0.,1.));float k=clamp((p.y-b.y*.42)/(b.y*.58),0.,1.);w=mix(w,.0,1.-pow(1.-k,1.55));w*=1.-.10*sin(k*PI);return max((max(a.x,a.y*b.x/b.z)-w)*.6,max(p.y-b.y,-p.y-3.));}
-vec4 field(vec3 ro,vec3 rd,float mx){vec4 o=vec4(0.,0.,0.,-1.);float bt=1e5;for(int i=0;i<16;i++){float f=float(i);vec2 r=h2(vec2(f,4.7));float a=-.62+1.22*(f+.5*r.x)/16.,d=190.+150.*r.y;vec2 c=vec2(sin(a),-cos(a))*d;float g=ground(c,9);vec3 b=vec3(7.+6.*h1(vec2(f,9.)),8.+6.*h1(vec2(f,2.)),7.+4.*r.x);float t=d-24.;for(int j=0;j<70;j++){vec3 p=ro+rd*t-vec3(c.x,g,c.y);float an=r.x*1.2;p.xz=mat2(cos(an),-sin(an),sin(an),cos(an))*p.xz;float y,q=tent(p,b,y);if(q<.03){if(t<bt&&t<mx+4.){bt=t;float st=step(.5,fract(atan(p.x,p.z)*2.55));vec3 cl=mix(vec3(1.,.93,.80),h1(vec2(f,6.))<.4?vec3(.95,.22,.12):h1(vec2(f,6.))<.7?vec3(1.,.62,.18):vec3(.25,.45,.85),st*.85);float gl=exp(-y*1.5)*(.8+.4*n3(p*.5));float door=sst(1.9,1.5,abs(p.x+(r.y-.5)*6.))*sst(3.6,3.2,p.y);o=vec4(cl*vec3(1.,.60,.30)*(.10+.85*gl)*.95+vec3(1.,.66,.32)*door*1.1,t);}break;}t+=max(q*.8,.02);if(t>d+30.)break;}}
+vec4 field(vec3 ro,vec3 rd,float mx){vec4 o=vec4(0.,0.,0.,-1.);float bt=1e5;for(int i=0;i<30;i++){float f=float(i);vec2 r=h2(vec2(f,4.7));float a=-1.12+2.2*(f+.5*r.x)/30.,d=190.+150.*r.y;vec2 c=vec2(sin(a),-cos(a))*d;float g=ground(c,9);vec3 b=vec3(7.+6.*h1(vec2(f,9.)),8.+6.*h1(vec2(f,2.)),7.+4.*r.x);float t=d-24.;for(int j=0;j<70;j++){vec3 p=ro+rd*t-vec3(c.x,g,c.y);float an=r.x*1.2;p.xz=mat2(cos(an),-sin(an),sin(an),cos(an))*p.xz;float y,q=tent(p,b,y);if(q<.03){if(t<bt&&t<mx+4.){bt=t;float st=step(.5,fract(atan(p.x,p.z)*2.55));vec3 cl=mix(vec3(1.,.93,.80),h1(vec2(f,6.))<.4?vec3(.95,.22,.12):h1(vec2(f,6.))<.7?vec3(1.,.62,.18):vec3(.25,.45,.85),st*.85);float gl=exp(-y*1.5)*(.8+.4*n3(p*.5));float door=sst(1.9,1.5,abs(p.x+(r.y-.5)*6.))*sst(3.6,3.2,p.y);o=vec4(cl*vec3(1.,.60,.30)*(.10+.85*gl)*.95+vec3(1.,.66,.32)*door*1.1,t);}break;}t+=max(q*.8,.02);if(t>d+30.)break;}}
  // wheel, standing among the tents
  vec3 wc=vec3(-150.,ground(vec2(-150.,-330.),9)+38.,-330.);vec3 fn=normalize(vec3(.35,0,1.));float tw=dot(wc-ro,fn)/dot(rd,fn);if(tw>0.&&tw<bt&&tw<mx+4.){vec3 p=ro+rd*tw-wc;vec2 q=vec2(dot(p,normalize(vec3(fn.z,0,-fn.x))),p.y);float l=length(q),a=atan(q.y,q.x),px=tw*.00055;vec3 e=vec3(0.);if(l<46.){float n=20.,s=(fract(a/(2.*PI)*n)-.5)/n*2.*PI*l;vec2 nb=vec2((fract(a/(2.*PI)*60.)-.5)/60.*2.*PI*34.,l-34.),nb2=vec2((fract(a/(2.*PI)*60.)-.5)/60.*2.*PI*31.,l-31.);e+=vec3(1.,.36,.55)*(exp(-dot(nb,nb)*2.4)*2.4+exp(-abs(l-34.)*.55)*.20);e+=vec3(.35,.75,1.)*(exp(-dot(nb2,nb2)*2.4)*2.);e+=vec3(1.,.78,.45)*sst(34.,33.,l)*(exp(-abs(s)*2.6)*(.16+.5*exp(-pow((fract(l/3.4)-.5)*3.4,2.)*2.)));vec2 cab=vec2((fract(a/(2.*PI)*n+.5)-.5)/n*2.*PI*36.,l-37.2);e+=mix(vec3(1.,.5,.2),vec3(.4,.8,1.),step(.5,fract(floor(a/(2.*PI)*n+.5)*.5)))*sst(1.7,1.4,length(cab))*.55;}
   float leg=min(abs(q.x-q.y*.42),abs(q.x+q.y*.42));if(q.y<0.&&q.y>-40.)e+=vec3(.10,.08,.09)*sst(.9,.5,leg);if(dot(e,e)>.0004)o.rgb+=e*(o.a<0.?1.:1.),o.a=o.a<0.?-2.:o.a;}
  // lamps on poles and strings of bulbs between the tents
- for(int i=0;i<26;i++){float f=float(i);vec2 r=h2(vec2(f,21.));float a=-.66+1.3*(f+r.x)/26.,d=150.+190.*r.y;vec3 c=vec3(sin(a)*d,0.,-cos(a)*d);c.y=ground(c.xz,9)+7.;vec3 w=c-ro;float t=dot(w,rd);if(t<mx&&t<bt){float e=length(cross(rd,w));o.rgb+=mix(vec3(1.,.66,.30),vec3(.75,.88,1.),step(.8,r.x))*(exp(-e*e*3.5)*2.4+.034/(e*e*.10+.35)*sst(26.,4.,e));if(o.a>-1.5&&o.a<0.)o.a=-2.;}}
+ for(int i=0;i<48;i++){float f=float(i);vec2 r=h2(vec2(f,21.));float a=-1.16+2.28*(f+r.x)/48.,d=150.+190.*r.y;vec3 c=vec3(sin(a)*d,0.,-cos(a)*d);c.y=ground(c.xz,9)+7.;vec3 w=c-ro;float t=dot(w,rd);if(t>0.&&t<mx&&t<bt){float e=length(cross(rd,w));o.rgb+=mix(vec3(1.,.66,.30),vec3(.75,.88,1.),step(.8,r.x))*(exp(-e*e*3.5)*2.4+.034/(e*e*.10+.35)*sst(26.,4.,e));if(o.a>-1.5&&o.a<0.)o.a=-2.;}}
  return o;}
 #endif
 vec3 col(vec3 ro,vec3 rd){float id,gh,t=hit(ro,rd,9000.,id,gh);vec3 c,W=vec3(0.);float wt=-1.;
@@ -106,7 +113,7 @@ vec3 col(vec3 ro,vec3 rd){float id,gh,t=hit(ro,rd,9000.,id,gh);vec3 c,W=vec3(0.)
   float ao=.55+.45*n.y;
 #if SCENE==1
   if(id>0.){float y=clamp((p.y-gh)/TH,0.,1.);n=normalize(mix(n,normalize(vec3(n3(p*1.7)-.5,.5,n3(p*1.7+9.)-.5)),.75));alb=mix(vec3(.040,.055,.030),vec3(.10,.095,.045),n3(p*.8))*(.35+.9*y);dif=max(dot(n,SUN),0.)*.7+.15;}
-  else{float s=p.y+6.*(fb(p.xz*.01,4)-.5),b=fb(vec2(s*.11,2.),4),b2=n2(vec2(s*.62,5.)),cr=fb3(p*vec3(.10,.045,.10),5);alb=mix(vec3(.46,.17,.085),vec3(.72,.38,.20),sst(.3,.68,b));alb=mix(alb,vec3(.34,.12,.08),sst(.6,.8,b2)*.6);alb*=.62+.75*cr;float fl=sst(.74,.93,n.y);alb=mix(alb,mix(vec3(.36,.20,.115),vec3(.17,.155,.075),sst(.42,.62,fb(p.xz*.05,5))),fl);ao*=.55+.6*sst(.25,.6,cr);n=normalize(n+(vec3(n3(p*.55),n3(p*.55+3.),n3(p*.55+8.))-.5)*.5*(1.-fl));dif=max(dot(n,SUN),0.);}
+  else{float s=p.y+6.*(fb(p.xz*.01,4)-.5),b=fb(vec2(s*.11,2.),4),b2=n2(vec2(s*.62,5.)),cr=fb3(p*vec3(.10,.045,.10),5);alb=mix(vec3(.46,.17,.085),vec3(.72,.38,.20),sst(.3,.68,b));alb=mix(alb,vec3(.34,.12,.08),sst(.6,.8,b2)*.6);alb*=.62+.75*cr;float fl=sst(.74,.93,n.y);alb=mix(alb,flats(p.xz,t),fl);ao*=.55+.6*sst(.25,.6,cr);n=normalize(n+(vec3(n3(p*.55),n3(p*.55+3.),n3(p*.55+8.))-.5)*.5*(1.-fl));dif=max(dot(n,SUN),0.);}
   c=alb*(SC*dif*sh+amb*ao*1.7+vec3(.50,.20,.12)*.32*max(-n.y*.3+.4,0.));
   float r=pow(max(dot(rd,SUN),0.),5.);c=mix(c,fogC(rd)*(1.+.5*r),1.-exp(-pow(t*.00026,1.25)*(1.+.8*r)));float vf=exp(-max(p.y+14.,0.)*.045)*(1.-exp(-t*.0011));c=mix(c,fogC(rd)*.95,vf*.6);
 #elif SCENE==2
@@ -127,7 +134,7 @@ vec3 col(vec3 ro,vec3 rd){float id,gh,t=hit(ro,rd,9000.,id,gh);vec3 c,W=vec3(0.)
 
 #if SCENE==3
  vec4 fl=field(ro,rd,t<0.?1e5:t);if(fl.a>0.)c=fl.rgb;else c+=fl.rgb;
- if(fl.a<0.&&t>0.&&t<420.){vec3 p=ro+rd*t;for(int i=0;i<16;i++){float f=float(i);vec2 r=h2(vec2(f,4.7));float a=-.62+1.22*(f+.5*r.x)/16.,d=190.+150.*r.y;vec2 q=vec2(sin(a),-cos(a))*d;c+=vec3(1.,.55,.24)*.05*exp(-length(p.xz-q)*.045);}}
+ if(fl.a<0.&&t>0.&&t<420.){vec3 p=ro+rd*t;for(int i=0;i<30;i++){float f=float(i);vec2 r=h2(vec2(f,4.7));float a=-1.12+2.2*(f+.5*r.x)/30.,d=190.+150.*r.y;vec2 q=vec2(sin(a),-cos(a))*d;c+=vec3(1.,.55,.24)*.05*exp(-length(p.xz-q)*.045);}}
 #endif
  return c;}
 void main(){vec2 F=gl_FragCoord.xy+off;vec3 s=vec3(0.);const int AA=2;for(int j=0;j<AA;j++)for(int i=0;i<AA;i++){vec2 u=(F+vec2(float(i)+.25,float(j)+.25)/float(AA)-.5+.0)/res;float az=(u.x-.5)*AZ,el=mix(EL0,EL1,u.y);vec3 rd=vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el));

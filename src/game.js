@@ -26,7 +26,7 @@ async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,ven
  if(mute){const c=o.crew.filter(c=>c.part!=='v');if(!c.length)return stop(NOLY);o.crew=c}
  const crew=o.crew,sings=crew.some(c=>c.part==='v');if(!sings||o.bot)micOff();X3?.retry();sfxPrep();await nap();let sg;
  const say=t=>$('loadP').textContent=t;
- try{if(sings&&!o.bot){say('Checking the microphone');await micOn()}sg=await loadSong(o.song,say,sings)}catch(e){return stop(e.message||"That file couldn't be played.")}
+ try{if(sings&&!o.bot){say('Checking the microphone');await micOn()}const s_=VEN[o.venue]?.kind===4&&x3()&&X3.site(FEST.pick(o));sg=await loadSong(o.song,say,sings);await s_}catch(e){return stop(e.message||"That file couldn't be played.")}
  if(G!==token)return;
  if(mute)toast('No lyrics in this song, so the microphone stays off and vocals sit this one out.');
  const gear=o.gear||{},devs=assign(crew),P=[];

@@ -21,7 +21,9 @@ print('menu tracks:',[t[0] for t in TR])
 CD='charts';OST={os.path.splitext(f)[0].replace('_',' '):json.load(open(os.path.join(CD,f))) for f in sorted(os.listdir(CD)) if f.endswith('.json')} if os.path.isdir(CD) else {}
 print('playable menu tracks:',list(OST))
 OSTJS='const OST='+json.dumps(OST,separators=(',',':'))+';\n'+R('ost.js')
-rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+OSTJS+R('music.js')+R('vox.js')+R('dsp.js')+"/* ---------- events -> playable chart ---------- */")
+# --- festival backdrops: packed inside the single HTML, shipped as files next to it in the desktop app
+BD='backdrops';BK=[BD+'/'+f if os.environ.get('MUSIC_FILES') else 'data:image/jpeg;base64,'+base64.b64encode(open(os.path.join(BD,f),'rb').read()).decode() for f in ('canyon.jpg','lake.jpg','city.jpg')]
+rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+OSTJS+R('music.js')+R('vox.js')+R('dsp.js')+'const BACKDROPS='+json.dumps(BK)+';\n'+R('fest.js')+"/* ---------- events -> playable chart ---------- */")
 # --- state
 rep("PART={g:'Guitar',b:'Bass',d:'Drums'}","PART={g:'Lead guitar',r:'Rhythm guitar',b:'Bass',d:'Drums',v:'Vocals'}")
 rep("'Space','KeyL'],lay:","'Space','KeyL'],keys2:['Numpad4','Numpad5','Numpad6','NumpadAdd','Numpad0','NumpadEnter','NumpadDecimal','Numpad9'],gate:.012,lay:")
@@ -175,7 +177,7 @@ rep("$('sMode').onchange=","$('sLyr').onchange=e=>{S.set.lyr=e.target.checked;sa
 # ===== 3D =====
 rep("let W=0,Hh=0,bgc=null,bgv=-1;","let W=0,Hh=0,bgc=null,bgv=-1;const K=5;")
 rep("const K=5;const prj=","const prj=")
-rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+(';const GLB_URLS='+os.environ['MODEL_URLS'] if os.environ.get('MODEL_URLS') else '')+';\n'+R('glb.js')+R('gfx2.js')+"function frame(){if(!G")
+rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+(';const GLB_URLS='+os.environ['MODEL_URLS'] if os.environ.get('MODEL_URLS') else '')+';\n'+R('groom.js')+R('glb.js')+R('gfx2.js')+"function frame(){if(!G")
 rep("p.streak%50===0)shout(p,p.streak+' in a row');","p.streak%50===0){shout(p,p.streak+' in a row');FX('streak',p);X3?.mile(p)}X3?.hit(p,n,l);")
 rep("p.streak=0;p.crowd-=[","X3?.miss(p);p.streak=0;p.crowd-=[")
 rep("p.fires++;shout(p,'Voltage!');","p.fires++;shout(p,'Voltage!');X3?.volt(p);")
@@ -210,7 +212,7 @@ rep(".plate button{background:var(--ink);color:var(--bone);",".plate button{back
 rep("0 3px 0 #a8330c,0 6px 0 #7a1f0c,0 9px 0 #4a121c,0 16px 34px #0009","0 0 34px #19a0ffaa,0 4px 0 #1b2c66,0 12px 30px #000c")
 rep("background:#2b0a12cc;padding:10px 14px","background:#0b0c14b8;padding:10px 14px")
 rep("linear-gradient(#0000,#1a060bee 62%)","linear-gradient(#0000,#0a0b12f2 66%)")
-rep("c:'Sunset slot on the second stage'","c:'Dusk slot in the canyon, with real fire'")
+rep("c:'Sunset slot on the second stage'","c:'A different field every night, with real fire'")
 rep("sky:['#ff9a4d','#a3324a'],kind:4","sky:['#7b4fa8','#16306b'],kind:4")
 rep("around oxblood guitar-amp menus.","with an animal rock band, in dark concert-night menus.")
 rep("background:#1a060bcc;color:var(--bone)","background:#0b0c14cc;color:var(--bone)")
@@ -270,7 +272,8 @@ rep("goal=goalFor(v,c);\n","goal=goalFor(v,c),night=TOUR.night(v,c);\n")
 rep(" for an extra $${Math.round(V.pay*.5).toLocaleString()}.</p></div>`"," for an extra $${Math.round(V.pay*.5).toLocaleString()}.</p></div>${TOUR.card(v,c,night)}`")
 rep("gig(v,c.sets[v],goalFor(v,c))","gig(v,c.sets[v],goalFor(v,c),night)")
 rep("function gig(v,set,goal){","function gig(v,set,goal,night){")
-rep("const o={song:set[i],crew,venue:v,gear:c.gear,","const o={song:set[i],crew,venue:v,gear:c.gear,crowd0:night==='rowdy'?.8:0,")
+rep("const o={song:set[i],crew,venue:v,gear:c.gear,","const o={song:set[i],crew,venue:v,gear:c.gear,crowd0:night==='rowdy'?.8:0,back:FEST.of(c),")
+rep("${V.c}. Pays up to","${V.c}.${V.kind===4?` Tonight: ${FEST.places[FEST.of(c)]}.`:''} Pays up to")
 rep("const cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)),fans=Math.round(V.fans*q*(c.gear.van?1.25:1));","const tw=TOUR.after(v,c,rs,night),cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)*tw.cm),fans=Math.round(V.fans*q*(c.gear.van?1.25:1)*tw.fm)+tw.fa;")
 rep("Your bandmates are dressing better too.</p>","${TOUR.story[r1]}</p>")
 rep(" just opened up.</b>':''}</p>${news}`"," just opened up.</b>':''}</p>${tw.html}${news}`")
