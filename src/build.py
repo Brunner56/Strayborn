@@ -31,6 +31,12 @@ rep("'Space','KeyL'],lay:","'Space','KeyL'],keys2:['Numpad4','Numpad5','Numpad6'
 rep("return{ev,beats,dur:T+16*st+1.2,bpm:s.bpm}}","return{id:s.id,ev,beats,dur:T+16*st+1.2,bpm:s.bpm}}")
 rep("ev={g:[],b:[],d:[],r:[]},beats=[];let bar=0;","ev={g:[],b:[],d:[],r:[],v:[]},beats=[];let bar=0,vi=0,vp=0;")
 rep("for(const[n,bars,ch,g,l,b,d]of s.sec){for(let k=0;","for(const[n,bars,ch,g,l,b,d]of s.sec){const vl=VOX[s.id]?.[n];if(vl)for(let j=0;j<bars/2;j++)sing(s,n,vl[(n==='Verse'?vi++:j)%vl.length],bar+2*j,ch[2*j%ch.length],ch[(2*j+1)%ch.length],st,ev.v,vp++,j%2);\n  for(let k=0;")
+# --- bass lines written for each house song (bass.js) in place of one pattern a section
+rep("const SONGS=[\n",R('bass.js')+"const SONGS=[\n")
+rep("const pent=s.sc?[0,2,4,7,9]:[0,3,5,7,10];\n const len=","const pent=s.sc?[0,2,4,7,9]:[0,3,5,7,10],low=c=>c>7?c-12:c,CH=s.sec.flatMap(([,n,c])=>Array.from({length:n},(_,k)=>c[k%c.length])),seen={};\n const len=")
+rep("for(let k=0;k<bars;k++,bar++){","seen[n]=(seen[n]||0)+1;const BL=B[s.id][n+' '+seen[n]]||B[s.id][n];for(let k=0;k<bars;k++,bar++){")
+rep("bp=B[b];","bp=BL[k%BL.length],maj=(s.sc?[0,5,7]:[1,3,8,10]).includes(c),nx=CH[bar+1]??0,into=nx===c?7:low(nx)-low(c)===1||s.root+low(nx)<37?low(nx)-low(c)+2:low(nx)-low(c)-1,deg={o:0,3:maj?4:3,4:s.sc&&c===5?6:5,5:7,6:maj?9:10,8:12,a:into};")
+rep("if(/[o58]/.test(bp[i]))ev.b.push({t,p:s.root-12+(c>7?c-12:c)+(bp[i]==='5'?7:bp[i]==='8'?12:0),","if(bp[i]!=='-')ev.b.push({t,p:s.root-12+low(c)+deg[bp[i]],")
 # VOX must exist before SONGS durations are planned: move words+sing up
 i=s.index("/* ---------- vocals: words"); j=s.index("function croon("); blk=s[i:j]; s=s[:i]+"/* ---------- vocals: the robot singer ---------- */\n"+s[j:]
 rep("/* ---------- built-in songs:",blk+"\n/* ---------- built-in songs:")

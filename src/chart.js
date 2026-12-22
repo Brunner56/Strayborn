@@ -78,25 +78,28 @@ const CHART=(()=>{
   for(const e of base)room.set(e.bar,(room.get(e.bar)||0)-1);return sift(E.filter(e=>!gone.has(e)||base.includes(e)),base,gap,room,e=>even.has(e)?MET[e.q]:e.w+(df>1?e.u:0))})}
 
  // --- chords: every chord of the song has its own shape
- const SH5=[[[0,1],0],[[1,2],1],[[2,3],2],[[3,4],3],[[2,4],4],[[0,2],0],[[1,3],1]],SH4=[[[0,1],0],[[1,2],1],[[2,3],2],[[1,3],3],[[0,2],0]],SH6=[[[0,3],0],[[1,4],1],[[2,5],2],[[3,4],3],[[4,5],4],[[3,5],5]];
- const BIG5={'0,1':[0,1,2],'1,2':[1,2,3],'2,3':[0,2,3],'3,4':[1,3,4],'2,4':[2,3,4],'0,2':[0,2,4],'1,3':[0,1,3]},BIG6={'0,3':[0,1,3],'1,4':[1,2,4],'2,5':[1,2,5],'3,4':[3,4,5],'4,5':[1,4,5],'3,5':[0,3,5]};
+ const SH5=[[[0,1],0],[[1,2],1],[[2,3],2],[[3,4],3],[[2,4],4],[[0,2],0],[[1,3],1]],SH4=[[[0,1],0],[[1,2],1],[[2,3],2],[[1,3],3],[[0,2],0]],SH6=[[[0,3],0],[[1,4],1],[[2,5],2],[[3,4],3],[[4,5],4]],
+  NECK=[0,3,1,4,2,5]; // six frets from the headstock down: black 1, white 1, black 2, white 2, black 3, white 3.
+ const spot=(l,six)=>six?[0,2,4,1,3,5][l]:l;
+ const BIG5={'0,1':[0,1,2],'1,2':[1,2,3],'2,3':[0,2,3],'3,4':[1,3,4],'2,4':[2,3,4],'0,2':[0,2,4],'1,3':[0,1,3]},BIG6={'0,3':[0,1,3],'1,4':[1,2,4],'2,5':[1,2,5],'3,4':[3,4,5],'4,5':[1,4,5]};
  // give n things ordered low to high a place among L so that changes between them are felt: moves[i][j] = how often i goes to j
- function place(n,L,mv){if(n<=1)return[0];const cap=n>6?6:n,cur=[],T=[];let best=1e9,out=null;for(let i=0;i<cap;i++)for(let j=0;j<cap;j++)if(mv[i]?.[j]&&i!==j)T.push([i,j,mv[i][j]]);const tot=sum(T.map(t=>t[2]))||1;
-  const go=i=>{if(i===cap){let c=0;for(const[a,b,k]of T){const d=cur[b]-cur[a];c+=k*(d===0?3:Math.sign(d)!==Math.sign(b-a)?1.3:0)}c/=tot;for(let k=0;k<cap;k++)c+=.12*Math.abs(cur[k]-k*Math.min(L-1,cap*1.0-1)/(cap-1));if(c<best){best=c;out=[...cur]}return}for(let l=0;l<L;l++){cur[i]=l;go(i+1)}};go(0);while(out.length<n)out.push(out.at(-1));return out}
+ function place(n,L,mv,back){if(n<=1)return[0];const cap=n>6?6:n,cur=[],T=[];let best=1e9,out=null;for(let i=0;i<cap;i++)for(let j=0;j<cap;j++)if(mv[i]?.[j]&&i!==j)T.push([i,j,mv[i][j]]);const tot=sum(T.map(t=>t[2]))||1;
+  const go=i=>{if(i===cap){let c=0;for(const[a,b,k]of T){const d=cur[b]-cur[a];c+=k*(d===0?3:Math.sign(d)!==Math.sign(b-a)?back:0)}c/=tot;for(let k=0;k<cap;k++)c+=.12*Math.abs(cur[k]-k*Math.min(L-1,cap*1.0-1)/(cap-1));if(c<best){best=c;out=[...cur]}return}for(let l=0;l<L;l++){cur[i]=l;go(i+1)}};go(0);while(out.length<n)out.push(out.at(-1));return out}
  function chords(pl,part,E,L,six){return memo(pl,'c'+part+L+six,()=>{const C=new Map(),X=E.filter(isCh(part,pl));for(const e of X){const k=mod(e.p,12);if(!C.has(k))C.set(k,{k,n:0,p:[]});const o=C.get(k);o.n++;o.p.push(e.p)}
-  const lim=six?6:L>4?7:5;let A=[...C.values()].sort((a,b)=>b.n-a.n);const main=A.slice(0,lim).filter((o,i)=>i<2||o.n>=X.length*.025);for(const o of A)o.m=med(o.p);main.sort((a,b)=>a.m-b.m);
+  const lim=six&&L>3?5:L>4?7:5;let A=[...C.values()].sort((a,b)=>b.n-a.n);const main=A.slice(0,lim).filter((o,i)=>i<2||o.n>=X.length*.025);for(const o of A)o.m=med(o.p);main.sort((a,b)=>a.m-b.m);
   // rare chords borrow the shape of the nearest one
   const ix=new Map();for(const o of A){let b=0;main.forEach((q,i)=>{if(Math.abs(q.m-o.m)<Math.abs(main[b].m-o.m))b=i});ix.set(o.k,main.includes(o)?main.indexOf(o):b)}
   const mv=[];let p=-1;for(const e of X){const i=ix.get(mod(e.p,12));if(p>=0&&p!==i)(mv[p]??=[])[i]=(mv[p][i]||0)+1;p=i}
-  const n=main.length,LD=six?SH6:L>4?SH5:SH4,pick=LD.slice(0,n).sort((a,b)=>a[1]-b[1]||a[0][1]-b[0][1]);
-  return{ix,shape:main.map((_,i)=>pick[Math.min(i,pick.length-1)]),lone:L<4||!six&&n>LD.length-1||L===3?place(n,L,mv):null}})}
+  const n=main.length,LD=six?SH6:L>4?SH5:SH4,pick=LD.slice(0,n).sort((a,b)=>spot(a[1],six)-spot(b[1],six)||a[0][1]-b[0][1]);
+  return{ix,shape:main.map((_,i)=>pick[Math.min(i,pick.length-1)]),lone:L<4||!six&&n>LD.length-1||L===3?place(n,L,mv,part==='g'?3.6:1.3):null}})}
  const isCh=(part,pl)=>part==='r'?()=>true:part==='b'?()=>false:e=>!e.lead&&(e.c||e.m||pl.up);
 
- // --- melodies: a hand following the tune. Up goes up, down goes down, bigger jumps reach further, a held note stays put
+ // --- melodies: a hand following the tune. Up goes up, down goes down, bigger jumps reach further, a held note stays put.
+ //     Low notes live by the headstock (fret 1) and high notes by the body, on the lead most of all
  function tune(pl,part,all,N,L,six){if(!N.length)return[];const H=memo(pl,'h'+part,()=>{const c={};for(const e of all)c[e.p]=(c[e.p]||0)+1;const T=all.length,P=Object.keys(c).map(Number).sort((a,b)=>a-b).filter(p=>c[p]>=T*.012),lo=P[0],hi=P.at(-1);return p=>{if(P.length<2||hi===lo)return .3;const q=clamp(p,lo,hi);let i=0;while(i<P.length-1&&P[i+1]<=q)i++;return .5*(q-lo)/(hi-lo)+.5*i/(P.length-1)}});
-  const want=d=>d<3?1:d<6?1.7:d<10?2.4:d<13?3.2:4,hw=part==='b'?.55:.42;let c=null;const bk=[];
-  N.forEach((e,i)=>{const h=H(e.p)*(L-1),n=[],k=[],a=N[i-1],d=a?e.p-a.p:0,z=a?(e.b-a.b>1.6?.45:1):0,quick=a&&e.t-a.t<.2;for(let f=0;f<L;f++){let b=1e9,w=0;if(!c)b=0;else for(let g=0;g<L;g++){const s=f-g;let v=d===0?(s?4:0):s===0?3.2:Math.sign(s)!==Math.sign(d)?3.6+Math.abs(s)*.2:.55*Math.abs(Math.abs(s)-Math.min(L-1,want(Math.abs(d))));v*=z;if(six&&L>3&&(f>2)!==(g>2))v+=quick?.9:.25;v+=c[g];if(v<b){b=v;w=g}}n[f]=b+hw*Math.abs(f-h);k[f]=w}bk.push(k);c=n});
-  let s=c.indexOf(Math.min(...c));const out=[];for(let i=N.length-1;i>=0;i--){out[i]=s;s=bk[i][s]}return out}
+  const want=d=>d<3?1:d<6?1.7:d<10?2.4:d<13?3.2:4,hw=part==='b'?2:.95;let c=null;const bk=[];
+  N.forEach((e,i)=>{const h=H(e.p)*(L-1),n=[],k=[],a=N[i-1],d=a?e.p-a.p:0,z=a?(e.b-a.b>1.6?.45:1):0,quick=a&&e.t-a.t<.2;for(let f=0;f<L;f++){let b=1e9,w=0;if(!c)b=0;else for(let g=0;g<L;g++){const s=f-g;let v=d===0?(s?4:0):s===0?3.2:Math.sign(s)!==Math.sign(d)?3.6+Math.abs(s)*.2:.55*Math.abs(Math.abs(s)-Math.min(L-1,want(Math.abs(d))));v*=z;if(six&&L>3&&f!==g){const a=NECK[f],b=NECK[g];if((a>2)!==(b>2))v+=quick?(a%3===b%3?2.4:2):.12}v+=c[g];if(v<b){b=v;w=g}}n[f]=b+hw*(part==='g'&&quick?.4:1)*Math.abs(f-h);k[f]=w}bk.push(k);c=n});
+  let s=c.indexOf(Math.min(...c));const out=[];for(let i=N.length-1;i>=0;i--){out[i]=six&&L>3?NECK[s]:s;s=bk[i][s]}return out}
 
  function strings(pl,part,df,six){const all=read(pl,part),N=thin(pl,part,df),L=six?(df<1?3:6):[3,4,5,5,5][df],F=feel(pl),spb=60/pl.bpm,ch=isCh(part,pl),out=[];
   const T=N.filter(e=>!ch(e)),fr=tune(pl,part,all.filter(e=>!ch(e)),T,L,six),K=N.some(ch)?chords(pl,part,all,L,six):null;let ti=0;
