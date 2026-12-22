@@ -139,6 +139,9 @@ addEventListener('keydown',e=>{down.add(e.code);if(grab!=null){e.preventDefault(
  if(p.strum&&(i===5||/Arrow(Up|Down)/.test(e.code)))strum(p);else if(i>=0&&i!==5)press(p,i===7?5:i)});
 addEventListener('keyup',e=>{down.delete(e.code);if(!G||G.loading)return;const a=S.set.keys.indexOf(e.code),i=a>=0?a:S.set.keys2.indexOf(e.code);if(i>=0&&i<5||i===7){const p=who(a>=0?'kb1':'kb2');if(p)lift(p,i===7?5:i)}});
 const ptr=new Map();
-$('cv').addEventListener('pointerdown',e=>{if(!G||G.loading||G.o.bot)return;const x=e.clientX,y=e.clientY,q=G.ins[Math.min(G.ins.length-1,Math.floor(x/innerWidth*G.ins.length))];if(!q)return fire(G.vx);const g=geo(q);if(G.vx&&y<g.hy)return fire(G.vx);if(y<(g.hy+g.sy)/2)return fire(q);const n=lanes(q);let l=Math.floor((x-(g.cx-g.hw))/(2*g.hw)*n);if(TOUCH&&!G.ins[1])l=clamp(l,0,n-1);if(l<0||l>=n)return;const k=q.six?l+(y>g.sy?3:0):q.part==='d'&&y>g.sy+26?4:l;ptr.set(e.pointerId,[q,k]);press(q,k);if(q.strum)strum(q)});
+$('cv').addEventListener('pointerdown',e=>{if(!G||G.loading||G.o.bot)return;const x=e.clientX,y=e.clientY,q=G.ins[Math.min(G.ins.length-1,Math.floor(x/innerWidth*G.ins.length))];if(!q)return fire(G.vx);const g=geo(q);if(G.vx&&y<g.hy)return fire(G.vx);
+ // the 3D drum boards aren't straight lanes: the nearest pad takes the tap, well above it fires Voltage and below it kicks
+ if(q.part==='d'&&x3()){const A=[0,1,2,3].map(l=>X3.spot(q,l)),l=A.reduce((b,a,i)=>Math.abs(a[0]-x)<Math.abs(A[b][0]-x)?i:b,0),r=g.hw*.3;if(y<A[l][1]-r)return fire(q);if(Math.abs(A[l][0]-x)>r*(TOUCH?3:1.2))return;const k=y>A[l][1]+Math.max(26,g.hw*.13)?4:l;ptr.set(e.pointerId,[q,k]);return press(q,k)}
+ if(y<(g.hy+g.sy)/2)return fire(q);const n=lanes(q);let l=Math.floor((x-(g.cx-g.hw))/(2*g.hw)*n);if(TOUCH&&!G.ins[1])l=clamp(l,0,n-1);if(l<0||l>=n)return;const k=q.six?l+(y>g.sy?3:0):q.part==='d'&&y>g.sy+26?4:l;ptr.set(e.pointerId,[q,k]);press(q,k);if(q.strum)strum(q)});
 for(const v of['pointerup','pointercancel'])addEventListener(v,e=>{if(ptr.has(e.pointerId)){lift(...ptr.get(e.pointerId));ptr.delete(e.pointerId)}});
 
