@@ -12,31 +12,55 @@ between('/* ---------- guitar controller ---------- */','/* ---------- career --
 between("const geo=()=>","function scene(",R('geo.js'))
 between("function frame(){","function rr(c",R('draw.js'))
 import os,base64,json
-MD='music';TR=[[os.path.splitext(f)[0].replace('_',' '),'data:audio/mpeg;base64,'+base64.b64encode(open(os.path.join(MD,f),'rb').read()).decode()] for f in sorted(os.listdir(MD)) if f.lower().endswith('.mp3')] if os.path.isdir(MD) else []
+# the single HTML carries its music inside; the desktop app sets MUSIC_FILES=1 and ships the MP3s next to it
+MD='music';TR=[[os.path.splitext(f)[0].replace('_',' '),'music/'+f if os.environ.get('MUSIC_FILES') else 'data:audio/mpeg;base64,'+base64.b64encode(open(os.path.join(MD,f),'rb').read()).decode()] for f in sorted(os.listdir(MD)) if f.lower().endswith('.mp3')] if os.path.isdir(MD) else []
 GD={d:{os.path.splitext(f)[0]:base64.b64encode(open(os.path.join('models',d,f),'rb').read()).decode() for f in sorted(os.listdir(os.path.join('models',d))) if f.endswith('.glb')} for d in sorted(os.listdir('models')) if os.path.isdir(os.path.join('models',d))} if os.path.isdir('models') else {}
 print('models:',{k:list(v) for k,v in GD.items()})
 print('menu tracks:',[t[0] for t in TR])
-rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+R('music.js')+R('vox.js')+"/* ---------- events -> playable chart ---------- */")
+# menu music that also ships as playable songs: charts/<same name as the mp3>.json, made by tools/charts
+CD='charts';OST={os.path.splitext(f)[0].replace('_',' '):json.load(open(os.path.join(CD,f))) for f in sorted(os.listdir(CD)) if f.endswith('.json')} if os.path.isdir(CD) else {}
+print('playable menu tracks:',list(OST))
+OSTJS='const OST='+json.dumps(OST,separators=(',',':'))+';\n'+R('ost.js')
+# --- festival backdrops: packed inside the single HTML, shipped as files next to it in the desktop app
+BD='backdrops';BK=[BD+'/'+f if os.environ.get('MUSIC_FILES') else 'data:image/jpeg;base64,'+base64.b64encode(open(os.path.join(BD,f),'rb').read()).decode() for f in ('canyon.jpg','lake.jpg','city.jpg')]
+rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MUSIC='+json.dumps(TR)+';\n'+OSTJS+R('music.js')+R('vox.js')+R('dsp.js')+'const BACKDROPS='+json.dumps(BK)+';\n'+R('fest.js')+"/* ---------- events -> playable chart ---------- */")
 # --- state
 rep("PART={g:'Guitar',b:'Bass',d:'Drums'}","PART={g:'Lead guitar',r:'Rhythm guitar',b:'Bass',d:'Drums',v:'Vocals'}")
 rep("'Space','KeyL'],lay:","'Space','KeyL'],keys2:['Numpad4','Numpad5','Numpad6','NumpadAdd','Numpad0','NumpadEnter','NumpadDecimal','Numpad9'],gate:.012,lay:")
 # --- plan: vocals
+rep("return{ev,beats,dur:T+16*st+1.2,bpm:s.bpm}}","return{id:s.id,ev,beats,dur:T+16*st+1.2,bpm:s.bpm}}")
 rep("ev={g:[],b:[],d:[],r:[]},beats=[];let bar=0;","ev={g:[],b:[],d:[],r:[],v:[]},beats=[];let bar=0,vi=0,vp=0;")
 rep("for(const[n,bars,ch,g,l,b,d]of s.sec){for(let k=0;","for(const[n,bars,ch,g,l,b,d]of s.sec){const vl=VOX[s.id]?.[n];if(vl)for(let j=0;j<bars/2;j++)sing(s,n,vl[(n==='Verse'?vi++:j)%vl.length],bar+2*j,ch[2*j%ch.length],ch[(2*j+1)%ch.length],st,ev.v,vp++,j%2);\n  for(let k=0;")
+# --- bass lines written for each house song (bass.js) in place of one pattern a section
+rep("const SONGS=[\n",R('bass.js')+"const SONGS=[\n")
+rep("const pent=s.sc?[0,2,4,7,9]:[0,3,5,7,10];\n const len=","const pent=s.sc?[0,2,4,7,9]:[0,3,5,7,10],low=c=>c>7?c-12:c,CH=s.sec.flatMap(([,n,c])=>Array.from({length:n},(_,k)=>c[k%c.length])),seen={};\n const len=")
+rep("for(let k=0;k<bars;k++,bar++){","seen[n]=(seen[n]||0)+1;const BL=B[s.id][n+' '+seen[n]]||B[s.id][n];for(let k=0;k<bars;k++,bar++){")
+rep("bp=B[b];","bp=BL[k%BL.length],maj=(s.sc?[0,5,7]:[1,3,8,10]).includes(c),nx=CH[bar+1]??0,into=nx===c?7:low(nx)-low(c)===1||s.root+low(nx)<37?low(nx)-low(c)+2:low(nx)-low(c)-1,deg={o:0,3:maj?4:3,4:s.sc&&c===5?6:5,5:7,6:maj?9:10,8:12,a:into};")
+rep("if(/[o58]/.test(bp[i]))ev.b.push({t,p:s.root-12+(c>7?c-12:c)+(bp[i]==='5'?7:bp[i]==='8'?12:0),","if(bp[i]!=='-')ev.b.push({t,p:s.root-12+low(c)+deg[bp[i]],")
 # VOX must exist before SONGS durations are planned: move words+sing up
 i=s.index("/* ---------- vocals: words"); j=s.index("function croon("); blk=s[i:j]; s=s[:i]+"/* ---------- vocals: the robot singer ---------- */\n"+s[j:]
 rep("/* ---------- built-in songs:",blk+"\n/* ---------- built-in songs:")
 # --- charts
-rep("else src=pl.ev[part].map(e=>({...e}));","else src=(part==='r'?rhythm(pl):pl.ev[part]).map(e=>({...e}));")
-rep("function chart(pl,part,df,six){","""// rhythm guitar: the house band has its own part; for other songs it's the steady chords that sit on the beat, moving with the bass
-function rhythm(pl){const E=pl.ev;if(E.r?.length)return[...E.r,...E.g.filter(e=>!e.lead)].sort((a,b)=>a.t-b.t);const B=pl.beats;let i=0,j=0;const out=[];
- for(const e of E.g){while(i<B.length-2&&B[i+1]<=e.t)i++;while(j<E.b.length-1&&E.b[j+1].t<=e.t+.04)j++;const f=(e.t-B[i])/(B[i+1]-B[i]||.5),q=Math.min(Math.abs(f),Math.abs(f-.5),Math.abs(f-1));if(q<.13)out.push({...e,p:E.b[j]?.p??e.p,c:e.s>.35?1:0,s:Math.min(1,e.s+.2)})}return out.length>20?out:E.g}
-function chartV(pl,df){const V=pl.ev.v||[],out=V.map((e,i)=>({t:e.t,d:e.d,p:e.p,w:e.w,w0:!V[i-1]?.w?.endsWith('-'),l:[0],hit:0,st:0,c:0,ph:e.ph}));let g=null,k=-1;for(const n of out)if(n.ph%4===2){if(n.ph!==k){k=n.ph;g={n:0,h:0,dead:false}}n.v=g;g.n++}return out}
-function chart(pl,part,df,six){""")
+between("function chart(pl,part,df,six){","/* ---------- audio ---------- */",R('chart.js')+"""function chartV(pl,df){const V=pl.ev.v||[],out=V.map((e,i)=>({t:e.t,d:e.d,p:e.p,w:e.w,w0:!V[i-1]?.w?.endsWith('-'),l:[0],hit:0,st:0,c:0,ph:e.ph}));let g=null,k=-1;for(const n of out)if(n.ph%4===2){if(n.ph!==k){k=n.ph;g={n:0,h:0,dead:false}}n.v=g;g.n++}return out}
+
+""")
 # --- loading
-rep("async function loadSong(id,say){if(cache.has(id))return cache.get(id);let r;","""async function loadSong(id,say,sings){const r=await loadBase(id,say);if(sings){if(r.stems&&!r.stems.v){say?.('Warming up the singer');await nap();r.stems.v=croon(r.plan.ev.v,r.stems.g.length)}
+rep("async function loadSong(id,say){if(cache.has(id))return cache.get(id);let r;","""async function loadSong(id,say,sings){const r=await loadBase(id,say);if(sings){if(r.stems&&!r.stems.v){say?.('Warming up the singer');r.stems.v=await DSP.run('croon',[r.plan.ev.v,r.stems.g.length])}
  else if(r.mix&&!r.plan.ev.v){r.plan.ev.v=await melody(r.mix,p=>say?.(`Finding the vocal line, ${Math.round(p*100)}%. This happens once per song.`));const m=mine.find(x=>x.id===id);if(m)tx('readwrite',s=>s.put(m)).catch(()=>{})}}return r}
 async function loadBase(id,say){if(cache.has(id))return cache.get(id);let r;""")
+# songs added before that existed are listened to again once
+rep("r={mix:b,plan:m.an}}","if(!m.an.tn)try{say?.('Listening again for the guitar and bass notes. This happens once per song.');const oc=new OfflineAudioContext(1,Math.ceil(b.duration*22050),22050),sc=oc.createBufferSource();sc.buffer=b;sc.connect(oc.destination);sc.start();m.an=await DSP.run('tones',[(await oc.startRendering()).getChannelData(0).slice(),m.an]);tx('readwrite',s=>s.put(m)).catch(()=>{})}catch(e){console.error(e)}\n  r={mix:b,plan:m.an}}")
+rep("if(s)r=await render(s,say);else{","if(s?.an)r=await ostLoad(s,say);else if(s)r=await DSP.run('render',[s],say);else{")
+# listening to an upload: the browser resamples it, the worker does the rest
+i=s.index("async function analyse(buf,say){");j=s.index("const LAG=-0.005;");A=s[i:j]
+h=" const sr=22050,N=1024,H=256,oc=new OfflineAudioContext(1,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();\n const x=(await oc.startRendering()).getChannelData(0),F="
+assert A.count(h)==1
+A=A.replace(h," const sr=22050,oc=new OfflineAudioContext(1,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();\n return DSP.run('analyseX',[(await oc.startRendering()).getChannelData(0).slice(),buf.duration],say)}\nasync function analyseX(x,dur,say){\n const sr=22050,N=1024,H=256,F=").replace("beats.at(-1)<buf.duration","beats.at(-1)<dur").replace("dur:buf.duration,ev","dur,ev")
+# then work out which notes the guitar and bass were on
+rA=lambda a,b_:A.replace(a,b_) if A.count(a)==1 else 1/0
+A=rA("return{bpm:Math.round(60/sp)","return tones(x,{bpm:Math.round(60/sp)");A=rA("ev:{g:cut(g),b:cut(b),d:cut(d)}}}","ev:{g:cut(g),b:cut(b),d:cut(d)}})}\n"+R('listen.js'))
+assert A.count("buf.duration")==2
+s=s[:i]+A+s[j:]
 # --- lineups in menus
 rep("""  <label>Instrument<select id="qPart"><option value="g">Guitar</option><option value="b">Bass</option><option value="d">Drums</option></select></label>
   <label>Difficulty<select id="qDiff"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option><option value="3">Expert</option><option value="4">HERO</option></select></label>
@@ -70,6 +94,7 @@ rep("function setEnd(L,rs,part,diff){","function setEnd(L,rs,crew){")
 rep("${PART[part]}, ${DIFF[diff]}</p>","${crewTxt(crew)}</p>")
 rep("const tag=()=>S.set.lay==='six'&&S.set.part!=='d'?'x':'';\n","")
 rep("S.best[id+S.set.part+S.set.diff+tag()]","S.best[id+crewKey(line(S.set))]")
+rep("${mmss(x.dur)}</small></div><div>${bestOf(x.id)}","${mmss(x.dur)}${hasLy(x.id)?'':' · No lyrics, mic off'}</small></div><div>${bestOf(x.id)}")
 rep("$('qPart').value=s.part;$('qDiff').value=s.diff;$('qNofail')","lineup($('qCrew'),s,qRows);$('qNofail')")
 rep("\n const li=a=>a.map","qRows()}\nfunction qRows(){\n const li=a=>a.map")
 rep("for(const[i,k]of[['qPart','part'],['qDiff','diff']])$(i).onchange=e=>{S.set[k]=k==='diff'?+e.target.value:e.target.value;save();quick()};","")
@@ -158,16 +183,16 @@ rep("$('sMode').onchange=","$('sLyr').onchange=e=>{S.set.lyr=e.target.checked;sa
 # ===== 3D =====
 rep("let W=0,Hh=0,bgc=null,bgv=-1;","let W=0,Hh=0,bgc=null,bgv=-1;const K=5;")
 rep("const K=5;const prj=","const prj=")
-rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+(';const GLB_URLS='+os.environ['MODEL_URLS'] if os.environ.get('MODEL_URLS') else '')+';\n'+R('glb.js')+R('gfx2.js')+"function frame(){if(!G")
+rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+(';const GLB_URLS='+os.environ['MODEL_URLS'] if os.environ.get('MODEL_URLS') else '')+';\n'+R('groom.js')+R('glb.js')+R('drumboard.js')+R('gfx2.js')+"function frame(){if(!G")
 rep("p.streak%50===0)shout(p,p.streak+' in a row');","p.streak%50===0){shout(p,p.streak+' in a row');FX('streak',p);X3?.mile(p)}X3?.hit(p,n,l);")
 rep("p.streak=0;p.crowd-=[","X3?.miss(p);p.streak=0;p.crowd-=[")
 rep("p.fires++;shout(p,'Voltage!');","p.fires++;shout(p,'Voltage!');X3?.volt(p);")
 rep("$('load').hidden=true;bg(G.venue);","$('load').hidden=true;X3?.clear();bg(G.venue);")
-rep("function scene(c,w,h,v){const V=","function scene(c,w,h,v){if(x3())try{return X3.still(c,w,h,v)}catch(e){console.error(e);S.set.gfx='classic'}const V=")
+rep("function scene(c,w,h,v){const V=","function scene(c,w,h,v){if(x3())try{return X3.still(c,w,h,v)}catch(e){console.error(e);X3.trip()}const V=")
 rep("scene(x,1120,420,0);player(x,430,350,1.5,1,.2,0);player(x,690,350,1.5,-1,.7,1);","scene(x,1120,420,0);if(!x3()){player(x,430,350,1.5,1,.2,0);player(x,690,350,1.5,-1,.7,1)}")
 rep("#cv{width:100%;height:100%;display:block}","#cv{position:absolute;inset:0;width:100%;height:100%;display:block}#gl{position:absolute;inset:0;width:100%;height:100%;display:block}")
 # home becomes the live stage
-rep("function home(){","let hRaf=0;function hLoop(){hRaf=0;if(cur!=='home'||G)return;const ok=x3();$('home').classList.toggle('live',ok);if(!ok)return;try{X3.home($('hGl'))}catch(e){console.error(e);S.set.gfx='classic'}hRaf=requestAnimationFrame(hLoop)}\nfunction home(){if(!hRaf)hRaf=requestAnimationFrame(hLoop);")
+rep("function home(){","let hRaf=0;function hLoop(){hRaf=0;if(cur!=='home'||G)return;const ok=x3();$('home').classList.toggle('live',ok);if(!ok)return;try{X3.home($('hGl'))}catch(e){console.error(e);X3.trip()}hRaf=requestAnimationFrame(hLoop)}\nfunction home(){if(!hRaf)hRaf=requestAnimationFrame(hLoop);")
 rep('<main id="home" class="scr">','<main id="home" class="scr"><div id="hGl" aria-hidden="true"></div>')
 rep(".grille svg{position:absolute;inset:0;width:100%;height:100%}",""".grille svg{position:absolute;inset:0;width:100%;height:100%}
 #hGl{display:none}#home.live{position:relative;min-height:max(100%,600px);height:100%;background:#1b0a14;overflow:hidden}.live #hGl{display:block;position:absolute;inset:0;isolation:isolate;will-change:transform}.live .grille{display:none}.live .head{position:relative;z-index:1;flex:1;align-items:flex-start;align-content:flex-start;pointer-events:none}.live .head h1{font-size:clamp(60px,10vw,132px);text-shadow:0 3px 0 #a8330c,0 6px 0 #7a1f0c,0 9px 0 #4a121c,0 16px 34px #0009;animation:drop .7s cubic-bezier(.2,1.4,.4,1) both}.live .head p{color:#fff3da;background:#2b0a12cc;padding:10px 14px;border-radius:10px;margin-top:14px}.live .plate{background:#f4e3c3f5;position:relative;z-index:1;animation:rise .5s .15s ease-out both}
@@ -175,12 +200,12 @@ rep(".grille svg{position:absolute;inset:0;width:100%;height:100%}",""".grille s
 .scr:not(#home)>.in{animation:rise .3s ease-out both}button{transition:transform .12s,background .15s,box-shadow .15s}button:not(:disabled):hover{transform:translateY(-2px)}button:not(:disabled):active{transform:translateY(1px) scale(.98)}
 .big .stars svg{animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}.big .stars svg:nth-child(2){animation-delay:.15s}.big .stars svg:nth-child(3){animation-delay:.3s}.big .stars svg:nth-child(4){animation-delay:.45s}.big .stars svg:nth-child(5){animation-delay:.6s}
 .ven{min-height:230px;transition:transform .2s}.ven:not(.lock):hover{transform:scale(1.012)}""")
-rep('<label class="c"><input type="checkbox" id="sLyr">','<label>Graphics<select id="sGfx"><option value="high">Full 3D</option><option value="low">Light 3D, for slower computers</option><option value="classic">Classic 2D</option></select></label>\n  <label>Camera<select id="sCam"><option value="cine">Cinematic, cuts between band angles</option><option value="me">Follow my character</option><option value="fixed">Fixed stage view</option></select></label>\n  <label>Look<select id="sLook"><option value="crisp">Crisp</option><option value="punchy">Punchy</option><option value="film">Gritty film</option><option value="soft">Soft glow (old look)</option></select></label>\n  <label>Menu style<select id="sUi"><option value="stage">Smoked glass</option><option value="poster">Gig poster</option><option value="metal">Brushed metal</option></select></label>\n  <label>Note board<select id="sBoard"><option value="fang">Fang</option><option value="hex">Hex core</option><option value="pulse">Pulse</option><option value="classic">Classic buttons</option></select></label>\n  <label>Sound effects<select id="sSfx"><option value="stage">Stage and amps</option><option value="mix">Stage, electric Voltage</option><option value="volt">Electric</option><option value="off">Off</option></select></label>\n  <label>Menu music<select id="sMus"><option value="0.7">On</option><option value="0.35">Quiet</option><option value="1">Loud</option><option value="0">Off</option></select></label>\n  <label>Fox model<select id="sFox"><option value="on">New model (test)</option><option value="off">Classic</option></select></label>\n  <label class="c"><input type="checkbox" id="sLyr">')
-rep("$('sLyr').checked=S.set.lyr!==false;","$('sLyr').checked=S.set.lyr!==false;$('sGfx').value=S.set.gfx||'high';$('sGfx').disabled=!X3;$('sCam').value=S.set.cam||'cine';$('sCam').disabled=!X3;$('sLook').value=S.set.look||'crisp';$('sUi').value=S.set.ui||'stage';$('sLook').disabled=!X3;$('sBoard').value=S.set.board||'fang';$('sBoard').disabled=!X3;$('sSfx').value=S.set.sfx||'stage';$('sMus').value=String(S.set.mus??0.7);$('sFox').value=S.set.modfox||'on';")
-rep("$('sLyr').onchange=","$('sGfx').onchange=e=>{S.set.gfx=e.target.value;save()};$('sCam').onchange=e=>{S.set.cam=e.target.value;save()};$('sLook').onchange=e=>{S.set.look=e.target.value;save()};$('sUi').onchange=e=>{S.set.ui=e.target.value;save();UI.style()};$('sBoard').onchange=e=>{S.set.board=e.target.value;save()};$('sSfx').onchange=e=>{S.set.sfx=e.target.value;save();FX('voltage')};$('sMus').onchange=e=>{S.set.mus=+e.target.value;save()};$('sFox').onchange=e=>{S.set.modfox=e.target.value;save()};$('sLyr').onchange=")
+rep('<label class="c"><input type="checkbox" id="sLyr">','<label>Graphics<select id="sGfx"><option value="high">Full 3D</option><option value="low">Light 3D, for slower computers</option><option value="classic">Classic 2D</option></select></label>\n  <label>Camera<select id="sCam"><option value="cine">Cinematic, cuts between band angles</option><option value="me">Follow my character</option><option value="fixed">Fixed stage view</option></select></label>\n  <label>Look<select id="sLook"><option value="crisp">Crisp</option><option value="punchy">Punchy</option><option value="film">Gritty film</option><option value="soft">Soft glow (old look)</option></select></label>\n  <label>Menu style<select id="sUi"><option value="stage">Smoked glass</option><option value="poster">Gig poster</option><option value="metal">Brushed metal</option></select></label>\n  <label>Note board<select id="sBoard"><option value="fang">Fang</option><option value="hex">Hex core</option><option value="pulse">Pulse</option><option value="classic">Classic buttons</option></select></label>\n  <label>Drum board<select id="sDrum"><option value="shell">Drum shell</option><option value="deck">Kit deck</option></select></label>\n  <label>Sound effects<select id="sSfx"><option value="stage">Stage and amps</option><option value="mix">Stage, electric Voltage</option><option value="volt">Electric</option><option value="off">Off</option></select></label>\n  <label>Menu music<select id="sMus"><option value="0.7">On</option><option value="0.35">Quiet</option><option value="1">Loud</option><option value="0">Off</option></select></label>\n  <label>Character models<select id="sFox"><option value="on">Skins</option><option value="off">Classic</option></select></label>\n  <label class="c"><input type="checkbox" id="sLyr">')
+rep("$('sLyr').checked=S.set.lyr!==false;","$('sLyr').checked=S.set.lyr!==false;$('sGfx').value=S.set.gfx||'high';$('sGfx').disabled=!X3;$('sCam').value=S.set.cam||'cine';$('sCam').disabled=!X3;$('sLook').value=S.set.look||'crisp';$('sUi').value=S.set.ui||'stage';$('sLook').disabled=!X3;$('sBoard').value=S.set.board||'fang';$('sBoard').disabled=!X3;$('sDrum').value=S.set.drumBoard==='deck'?'deck':'shell';$('sDrum').disabled=!X3;$('sSfx').value=S.set.sfx||'stage';$('sMus').value=String(S.set.mus??0.7);$('sFox').value=S.set.modfox||'on';")
+rep("$('sLyr').onchange=","$('sGfx').onchange=e=>{S.set.gfx=e.target.value;save()};$('sCam').onchange=e=>{S.set.cam=e.target.value;save()};$('sLook').onchange=e=>{S.set.look=e.target.value;save()};$('sUi').onchange=e=>{S.set.ui=e.target.value;save();UI.style()};$('sBoard').onchange=e=>{S.set.board=e.target.value;save()};$('sDrum').onchange=e=>{S.set.drumBoard=e.target.value;save()};$('sSfx').onchange=e=>{S.set.sfx=e.target.value;save();FX('voltage')};$('sMus').onchange=e=>{S.set.mus=+e.target.value;save()};$('sFox').onchange=e=>{S.set.modfox=e.target.value;save()};$('sLyr').onchange=")
 rep("It looks like a vintage oxblood guitar amp with painted stages.","It has animated 3D stages, band members, crowds and note highways around oxblood guitar-amp menus.")
 
-rep("LC=['#ff5a4e','#ffc233','#2fc9a7','#57b4ff','#e58bff']","LC=['#22cc33','#f5222a','#ffcf14','#2478ff','#ff9212'],LCD=['#f5222a','#ffcf14','#2478ff','#22cc33','#ff9212']")
+rep("LC=['#ff5a4e','#ffc233','#2fc9a7','#57b4ff','#e58bff']","LC=['#22cc33','#f5222a','#ffcf14','#2478ff','#ff9212'],LCD=['#f5222a','#ffcf14','#2478ff','#22cc33','#ff4d00']")
 rep("bgv=-1;const K=5;","bgv=-1;const K=1.7;")
 rep("--ox:#4a121c;--deep:#2b0a12;--bone:#f4e3c3;--ink:#2a0d12;--tang:#ff6b2c;--teal:#11595a;--mut:#d9b9a0","--ox:#0f1019;--deep:#1a1c2a;--bone:#e9ecf5;--ink:#0b0c14;--tang:#ffa01e;--teal:#1d2745;--mut:#aab2cc")
 rep("family=Barlow:wght@400;500;600;700&family=Shrikhand&display=swap","family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@1,800&display=swap")
@@ -193,7 +218,7 @@ rep(".plate button{background:var(--ink);color:var(--bone);",".plate button{back
 rep("0 3px 0 #a8330c,0 6px 0 #7a1f0c,0 9px 0 #4a121c,0 16px 34px #0009","0 0 34px #19a0ffaa,0 4px 0 #1b2c66,0 12px 30px #000c")
 rep("background:#2b0a12cc;padding:10px 14px","background:#0b0c14b8;padding:10px 14px")
 rep("linear-gradient(#0000,#1a060bee 62%)","linear-gradient(#0000,#0a0b12f2 66%)")
-rep("c:'Sunset slot on the second stage'","c:'Dusk slot in the canyon, with real fire'")
+rep("c:'Sunset slot on the second stage'","c:'A different field every night, with real fire'")
 rep("sky:['#ff9a4d','#a3324a'],kind:4","sky:['#7b4fa8','#16306b'],kind:4")
 rep("around oxblood guitar-amp menus.","with an animal rock band, in dark concert-night menus.")
 rep("background:#1a060bcc;color:var(--bone)","background:#0b0c14cc;color:var(--bone)")
@@ -234,31 +259,40 @@ rep('</head>','<style>.lg{width:min(760px,88vw);line-height:0;filter:drop-shadow
 rep("$('loadP').textContent='Getting the song ready.';","prog(0,'Getting the song ready');$('load').classList.remove('off');$('loadV').textContent=VEN[o.venue??0]?.n||'';$('loadGo').hidden=true;const t0_=performance.now(),tip_=()=>$('loadH').textContent=TIPS[Math.random()*TIPS.length|0];tip_();clearInterval(tipI);tipI=setInterval(tip_,6500);let go_=0;$('loadGo').onclick=()=>go_=1;$('loadNo').onclick=()=>{if(!G?.loading)return;clearInterval(tipI);G=null;ac.resume();$('play').hidden=true;o.quit()};setTimeout(()=>{if(G?.loading&&G.o===o)$('loadGo').hidden=false},15000);")
 rep("const say=t=>$('loadP').textContent=t;","const say=t=>prog(.06,t);")
 rep("async function start(o){","const TIPS=['Voltage banks when you hit every glowing note in a phrase. Two phrases is enough to fire it.','Strum early or late and your streak drops. Set your timing in Controls and sync.','Each new stop on the road unlocks another animal to play as.','Cheap gear looks cheap. Save up, because the expensive stuff catches fire.','Hold your notes to the end. Sustains keep paying while they ring.','Got four friends? Guitar, bass, drums and a real microphone can all play at once.','If a bandmate gets booed off, firing Voltage brings them back.','Tilt, shout or press the Voltage key. The crowd does not mind which.'];let tipI=0;const prog=(p,t)=>{$('loadB').style.width=Math.round(p*100)+'%';if(t)$('loadP').textContent=t+(p?'  '+Math.round(p*100)+'%':'')};\nasync function start(o){")
-rep(" // practice starts a couple"," G.loading=true;const g2=G;if(x3()){prog(.9,'Sound check');await new Promise(r=>setTimeout(r,40));try{await X3.warm(f=>prog(.9+f*.1,'Sound check'))}catch(e){console.error(e);S.set.gfx='classic'}if(G!==g2)return;X3.clear()}prog(1,'Ready');const hold=3200-(performance.now()-t0_);if(hold>0&&!o.bot)await new Promise(r=>setTimeout(r,hold));if(G!==g2)return;await ac.resume?.();G.loading=false;clearInterval(tipI);\n // practice starts a couple")
+rep(" // practice starts a couple"," G.loading=true;const g2=G;if(x3()){prog(.9,'Sound check');await new Promise(r=>setTimeout(r,40));try{await X3.warm(f=>prog(.9+f*.1,'Sound check'))}catch(e){console.error(e);X3.trip()}if(G!==g2)return;X3.clear()}prog(1,'Ready');const hold=3200-(performance.now()-t0_);if(hold>0&&!o.bot)await new Promise(r=>setTimeout(r,hold));if(G!==g2)return;await ac.resume?.();G.loading=false;clearInterval(tipI);\n // practice starts a couple")
 rep(" $('load').hidden=true;X3?.clear();"," $('load').classList.add('off');setTimeout(()=>{if(G===g2)$('load').hidden=true},480);X3?.clear();")
+# desktop app: Quit button on the home menu (only shown inside the Windows app, which provides window.desktop)
+rep('<button data-go="setup">Controls and sync</button><i class="jewel"></i>','<button data-go="setup">Controls and sync</button><button id="bQuit" hidden>Quit</button><i class="jewel"></i>')
+i=s.rindex("show('home');"); s=s[:i]+"if(window.desktop?.quit){$('bQuit').hidden=false;$('bQuit').onclick=()=>desktop.quit();if(typeof MENU!=='undefined')MENU.unlock()}\n"+s[i:]
 s=s.replace('Backline','Strayborn')
-i=s.rindex("show('home');");s=s[:i]+R('ui.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('ui.js')+R('settings.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('practice.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('save.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('breakdown.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('tour.js')+s[i:]
 i=s.rindex("show('home');");s=s[:i]+R('photo.js')+s[i:]
+i=s.rindex("show('home');");s=s[:i]+R('touch.js')+s[i:]
 rep('<button class="q" id="quit">Quit</button></div>','<button id="photoB">Photo mode</button><button class="q" id="quit">Quit</button></div><div id="photoUI" hidden><p id="phHint">Drag to move around. Right-drag or Shift-drag to slide. Scroll or pinch to zoom.</p><div class="phBar"><button id="phBoard" aria-pressed="false">Note board</button><button id="phFreeze" aria-pressed="true">Freeze motion</button><label>Lens<input type="range" id="phLens" min="14" max="70" step="1"></label><button id="phReset">Reset view</button><button class="go" id="phSave">Save picture</button><button class="q" id="phDone">Done</button></div></div>')
 rep("if(VEN[v].rival)return{k:'acc',n:VEN[v].rival[1],t:`Beat ${VEN[v].rival[0]}: they hit ${VEN[v].rival[1]*100}% of their notes`};","")
 rep("goal=goalFor(v,c);\n","goal=goalFor(v,c),night=TOUR.night(v,c);\n")
 rep(" for an extra $${Math.round(V.pay*.5).toLocaleString()}.</p></div>`"," for an extra $${Math.round(V.pay*.5).toLocaleString()}.</p></div>${TOUR.card(v,c,night)}`")
 rep("gig(v,c.sets[v],goalFor(v,c))","gig(v,c.sets[v],goalFor(v,c),night)")
 rep("function gig(v,set,goal){","function gig(v,set,goal,night){")
-rep("const o={song:set[i],crew,venue:v,gear:c.gear,","const o={song:set[i],crew,venue:v,gear:c.gear,crowd0:night==='rowdy'?.8:0,")
+rep("const o={song:set[i],crew,venue:v,gear:c.gear,","const o={song:set[i],crew,venue:v,gear:c.gear,crowd0:night==='rowdy'?.8:0,back:FEST.of(c),")
+rep("${V.c}. Pays up to","${V.c}.${V.kind===4?` Tonight: ${FEST.places[FEST.of(c)]}.`:''} Pays up to")
 rep("const cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)),fans=Math.round(V.fans*q*(c.gear.van?1.25:1));","const tw=TOUR.after(v,c,rs,night),cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)*tw.cm),fans=Math.round(V.fans*q*(c.gear.van?1.25:1)*tw.fm)+tw.fa;")
 rep("Your bandmates are dressing better too.</p>","${TOUR.story[r1]}</p>")
 rep(" just opened up.</b>':''}</p>${news}`"," just opened up.</b>':''}</p>${tw.html}${news}`")
 
 rep("<p>${esc(extra)}</p><p>${tip}</p>`,acts)}","${BRK.html(r,o)}<p>${esc(extra)}</p><p>${tip}</p>`,BRK.acts(r,o,acts))}")
 rep(' <div class="note"><h3>The rules</h3>',' <section class="note" id="svBox"><h3>Your save</h3><p>Keep a copy of your settings, best scores and career, or move them to the desktop app or another computer.</p><div class="tabs"><button id="svOut">Save to a file</button><button id="svIn">Load a save file</button></div><label class="c"><input type="checkbox" id="svSongs">Include my uploaded songs (a much bigger file)</label><input type="file" id="svFile" accept=".json,application/json" hidden></section>\n <div class="note"><h3>The rules</h3>')
-rep("function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);","function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);UI.paint();")
-i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+'</style>'+s[i:]
+rep("function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);","function show(n){cur=n;if(!G){if(n!=='setup')micOff();X3?.retry()}for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);UI.paint();")
+i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+R('ui2.css')+'</style>'+s[i:]
 
+# fonts travel inside the page, so the game looks the same offline (Barlow, SIL Open Font License: fonts/OFL.txt)
+i=s.index('<link rel="stylesheet" href="https://fonts.googleapis.com');j=s.index('>',i)+1
+face=lambda fam,w,st,f:"@font-face{font-family:'%s';font-weight:%s;font-style:%s;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}"%(fam,w,st,base64.b64encode(open('fonts/'+f,'rb').read()).decode())
+s=s[:i]+'<style>'+''.join(face('Barlow',w,'normal','barlow-%d.woff2'%w) for w in(400,500,600,700))+face('Barlow Condensed',800,'italic','barlowcondensed-800i.woff2')+'</style>'+s[j:]
 # page icon (stops a missing favicon request on every launch)
 rep('</title>','</title><link rel="icon" type="image/png" href="data:image/png;base64,'+base64.b64encode(open('../logo/icon.png','rb').read()).decode()+'">')
 open('index.html','w',encoding='utf8').write(s)

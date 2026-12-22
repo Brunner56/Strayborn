@@ -54,11 +54,18 @@ const SFXK=(()=>{
   back_(c,o,t,st){const x=nz(c,t,.06,1200,2),g=c.createGain();env(g,t,.0005,.004,.02,.5);x.out.connect(g).connect(o);const s=osc(c,t,.15,'sine',st==='volt'?520:140),sg=c.createGain();s.frequency.exponentialRampToValueAtTime(st==='volt'?260:60,t+.1);env(sg,t,.001,.02,.03,.3);s.connect(sg).connect(o)}};
  const VOL={voltage:.5,tick:3.5,miss:.75,ghost:.75};
  const WET={voltage:.25,applause:.2,streak:.2,lost:.2,out:.2,ready:.15,phrase:.2,back:.12,miss:.06,ghost:.05,missD:.06,tick:0,pick:.04,back_:.04};
- return{S,WET,play(c,dest,name,st='stage',t=c.currentTime,v=1){const f=S[name];if(!f)return;f(c,bus(c,dest,WET[name]??.1,v*(VOL[name]??1)),t,st)}}})();
+ const play=(c,dest,name,st='stage',t=c.currentTime,v=1)=>{const f=S[name];if(!f)return;f(c,bus(c,dest,WET[name]??.1,v*(VOL[name]??1)),t,st)};
+ // the big crowd and Voltage sounds are hundreds of audio nodes each, so two takes of each are recorded up front and played back during a song
+ const LONG={voltage:5.5,streak:4.5,lost:4,out:4.5,back:2.6,applause:6.5,phrase:2.6,ready:2.8},takes={};
+ const prep=st=>{if(takes[st])return;const T=takes[st]={};(async()=>{for(let k=0;k<2;k++)for(const n in LONG)try{const o=new OfflineAudioContext(2,Math.ceil(LONG[n]*44100),44100);play(o,o.destination,n,st,0);(T[n]??=[]).push(await o.startRendering())}catch(e){return}})()};
+ const fast=(c,dest,name,st)=>{const L=takes[st]?.[name];if(!L)return play(c,dest,name,st);const s=c.createBufferSource();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=.97+Math.random()*.06;s.connect(dest);s.start()};
+ return{S,WET,play,prep,fast}})();
 // style: 'stage' (default, Alex's pick), 'volt', or 'mix' (stage sounds with electric Voltage)
 const FXV={voltage:1,ready:1,phrase:1};let fxLast={};
 function FX(name,p){if(!ac||S.set.sfx==='off'||G?.o?.bot)return;const n=performance.now(),k=name+(p?.i??'');if(n-(fxLast[k]||0)<70)return;fxLast[k]=n;const sx=S.set.sfx||'stage',st=sx==='mix'?(FXV[name]?'volt':'stage'):sx;
- if(!FX.g){FX.g=ac.createGain();FX.g.connect(master)}FX.g.gain.value=(S.set.fxv??.8)*(G&&G.P.length>1?.75:1);try{SFXK.play(ac,FX.g,name,st)}catch(e){}}
+ if(!FX.g){FX.g=ac.createGain();FX.g.connect(master)}FX.g.gain.value=(S.set.fxv??.8)*(G&&G.P.length>1?.75:1);try{SFXK.fast(ac,FX.g,name,st)}catch(e){}}
+// record the takes for the chosen style (all of them for 'mix')
+const sfxPrep=()=>{const s=S.set.sfx||'stage';if(s==='off')return;for(const st of s==='mix'?['stage','volt']:[s])SFXK.prep(st)};
 // menus: a tick as focus moves, a click to pick, a lower click to go back
 addEventListener('focusin',e=>{if(!G&&ac&&e.target.matches?.('button,select'))FX('tick')});
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||G&&!b.closest('#paused'))return;audio();FX(/^\s*(back|quit|cancel|close|leave)/i.test(b.textContent)?'back_':'pick')},true);

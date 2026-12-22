@@ -8,9 +8,9 @@ const TOUR={
  night(v,c){const r=rng(v*131+c.gigs*17+7)();return r<.5?TOUR.nights[Math.floor(r*8)%4][0]:null},
  card(v,c,n){const R=TOUR.rivals[v],a=TOUR.rivalAcc(v,c),N=TOUR.nights.find(x=>x[0]===n),b=c.rivals?.[v]||0;
   return`<div class="note tourR"><h3>Tonight's rival: ${esc(R[0])}</h3><p>${esc(R[1])}. They average ${Math.round(a*100)}% of their notes${b?`, and they've been practising since you beat them${b>1?` ${b} times`:''}`:''}. Beat that across the set for extra fans.</p></div>${N?`<div class="note tourN"><h3>${N[1]}</h3><p>${N[2]}</p></div>`:''}`},
- after(v,c,rs,n){const acc=rs.reduce((a,r)=>a+r.acc,0)/rs.length,st=rs.map(r=>r.stars),avg=st.reduce((a,b)=>a+b,0)/st.length,R=TOUR.rivals[v],ra=TOUR.rivalAcc(v,c),won=acc>=ra,o={cm:1,fm:1,fa:0,html:''},L=[];
-  if(won){c.rivals={...c.rivals,[v]:(c.rivals?.[v]||0)+1};o.fa=Math.round(VEN[v].fans*.25);L.push(`<b>You outplayed ${esc(R[0])}</b>: ${Math.round(acc*100)}% to their ${Math.round(ra*100)}%. ${o.fa.toLocaleString()} of their fans switch sides.`)}
-  else L.push(`${esc(R[0])} edged it tonight, ${Math.round(ra*100)}% to your ${Math.round(acc*100)}%. They'll be back here next time.`);
+ after(v,c,rs,n){const acc=rs.reduce((a,r)=>a+r.acc,0)/rs.length,st=rs.map(r=>r.stars),avg=st.reduce((a,b)=>a+b,0)/st.length,R=TOUR.rivals[v],ra=TOUR.rivalAcc(v,c),won=acc>=ra,o={cm:1,fm:1,fa:0,html:''},L=[],pc=v=>{const d=[0,1,2].find(d=>(ra*100).toFixed(d)!==(acc*100).toFixed(d))??0;return(v*100).toFixed(d)+'%'}; // a near tie shows enough decimals to tell who won
+  if(won){c.rivals={...c.rivals,[v]:(c.rivals?.[v]||0)+1};o.fa=Math.round(VEN[v].fans*.25);L.push(`<b>You outplayed ${esc(R[0])}</b>: ${pc(acc)} to their ${pc(ra)}. ${o.fa.toLocaleString()} of their fans switch sides.`)}
+  else L.push(`${esc(R[0])} edged it tonight, ${pc(ra)} to your ${pc(acc)}. They'll be back here next time.`);
   if(n==='scout'){if(avg>=4){o.fm*=2;L.push('The label scout leaves a business card. New fans doubled.')}else L.push('The scout left early.')}
   if(n==='radio'){if(acc>=.85){o.cm*=1.5;L.push('The radio station loved it: 50% more cash.')}else L.push('The radio host talks over your outro.')}
   if(n==='critic'){if(st.every(s=>s>=4)){o.fm*=1.4;L.push('The review calls you "dangerously tight". 40% more fans.')}else if(st.some(s=>s<3)){o.fm*=.9;L.push('The review uses the word "earnest". 10% fewer new fans.')}else L.push('The review is fair. Nobody frames it.')}
