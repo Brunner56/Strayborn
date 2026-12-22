@@ -16,6 +16,6 @@ async def main():
       for x in range(0,W,256):
         u=await pg.evaluate("([x,y])=>{const{gl,p,c,W,H,T}=R;gl.viewport(0,0,T,T);gl.uniform2f(gl.getUniformLocation(p,'res'),W,H);gl.uniform2f(gl.getUniformLocation(p,'off'),x,y);gl.drawArrays(gl.TRIANGLES,0,3);return c.toDataURL('image/png')}",[x,y])
         t=Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB');im.paste(t,(x,H-y-256))
-    im.save(out,quality=92);print(out,round(time.time()-t0),'s')
+    im.save(out,quality=94);print(out,round(time.time()-t0),'s')
     await b.close()
 asyncio.run(main())
