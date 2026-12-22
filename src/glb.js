@@ -18,10 +18,10 @@ const GLBX=(()=>{
   return{names,par,ibm,meshes,mats}};
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  // one interleaved buffer in the layout the skinned shader reads (see skinVao): p n c m i0(uv,0,1) joints weights
- const upload=(m,gloss,lay,zone)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
-  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:zone?-zone[i*2]:0;if(zone)F[f+9]=zone[i*2+1];F[f+15]=1;
+ const upload=(m,gloss,lay,zone,gr)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
+  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];if(gr){F[f+6]=gr.col[i*3];F[f+7]=gr.col[i*3+1];F[f+8]=gr.col[i*3+2]}else F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:zone?-zone[i*2]:0;if(zone)F[f+9]=zone[i*2+1];F[f+15]=1;
    const w=[0,1,2,3].map(k=>m.wt[i*4+k]),s=w.reduce((a,b)=>a+b,0)||1,q=w.map(x=>Math.round(x/s*255));q[q.indexOf(Math.max(...q))]+=255-q.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){U[i*72+64+k]=m.jt[i*4+k];U[i*72+68+k]=q[k]}}
-  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);return{...skinVao(vb,m.idx),vb,ready:1}};
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);const V=skinVao(vb,m.idx);if(!gr)return{...V,vb,ready:1};const kb=gl.createBuffer();gl.bindVertexArray(V.vao);gl.bindBuffer(gl.ARRAY_BUFFER,kb);gl.bufferData(gl.ARRAY_BUFFER,gr.k,gl.STATIC_DRAW);gl.enableVertexAttribArray(8);gl.vertexAttribPointer(8,4,gl.UNSIGNED_BYTE,true,0,0);gl.bindVertexArray(null);return{...V,vb,kb,h:hairVao(gr.hair),ready:1}};
  // characters cut from the same sheet carry identical images: each picture is uploaded once and shared (4K maps are ~85 MB apiece on the card)
  const TX=new Map(),hash=async b=>{const a=new Uint8Array(await b.arrayBuffer()),u=new Uint32Array(a.buffer,0,a.length>>2);let h=2166136261,g=5381;for(let i=0;i<u.length;i++){h=Math.imul(h^u[i],16777619);g=(Math.imul(g,33)+u[i])|0}for(let i=u.length*4;i<a.length;i++)h=Math.imul(h^a[i],16777619);return a.length+'_'+(h>>>0)+'_'+(g>>>0)};
  const texture=async blob=>{const k=await hash(blob);let e=TX.get(k);if(!e){e={k,n:0,p:texUp(blob)};TX.set(k,e);e.p.then(t=>e.t=t,()=>TX.delete(k))}e.n++;return e.p};
@@ -46,6 +46,14 @@ const GLBX=(()=>{
   for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
    const tail=Math.min(1,w[2]+(w[5]+w[0])*sst(hp[2]-.11,hp[2]-.15,z)*sst(hp[1]+.1,hp[1]+.04,y)*.85),A=arm[x*(arm[0].e[0]||1)>0?0:1],t=(x-A.e[0])*A.d[0]+(y-A.e[1])*A.d[1]+(z-A.e[2])*A.d[2];
    o[i*2]=Math.min(1,w[1]+tail+(w[3]+w[0]+(w[4]+w[5])*sst(hp[2]-.03,hp[2]-.07,z)*sst(hp[1]+.24,hp[1]+.18,y))*.5);o[i*2+1]=(w[3]*sst(.42,.28,t)+w[4]+w[5]*sst(hp[1]+.07,hp[1]+.1,y))*(1-tail)*(z>hp[2]&&w[3]<.5?sst(open-.012,open+.012,Math.abs(x-hp[0])):1)}return o};
+ // replace one forearm and hand with a mirror image of the other, laid along the arm it replaces
+ const MIRROR=(m,P,{from,top,cut})=>{const{rinv,sub,nz,cr,basis,add,dot,mm,ap}=KIN,to=from==='R'?'L':'R',J=n=>P.names.indexOf(n),hd=n=>{const w=rinv(Array.from(P.ibm.slice(J(n)*16,J(n)*16+16)));return[w[12],w[13],w[14]]},
+  // the same hand frame fit() uses, so the copy sits on the instrument exactly as the good hand does
+  fr=s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),q=s==='L'?1:-1,y=nz(sub(h,e)),hz=[q,0,0],ax=cr(hz,y),sa=Math.hypot(...ax),ca=dot(hz,y),v=[0,-1,0],k=ax.map(x=>x/(sa||1)),kv=cr(k,v),kd=dot(k,v),z0=v.map((x,i)=>x*ca+kv[i]*sa+k[i]*kd*(1-ca)),z=nz(add(z0,y,-dot(z0,y)));return basis(h,cr(y,z),y,z)},A=rinv(fr(from)),B=fr(to),n=m.pos.length/3,
+  arm=s=>{const S=new Set(['upper_arm.','forearm.','hand.'].map(x=>J(x+s)));return i=>{let w=0;for(let k=0;k<4;k++)if(S.has(m.jt[i*4+k]))w+=m.wt[i*4+k];return w>.5}},good=arm(from),bad=arm(to),swap=P.names.map((x,i)=>{const e=x.endsWith('.L')?x.slice(0,-1)+'R':x.endsWith('.R')?x.slice(0,-1)+'L':x;return Math.max(0,J(e))}),ix=[],nw=new Map(),o={pos:[],nrm:[],uv:[],jt:[],wt:[]},
+  add_=i=>{let j=nw.get(i);if(j!==undefined)return j;j=n+nw.size;nw.set(i,j);const p=ap(A,[m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2]]),q=ap(B,[-p[0],p[1],p[2]]),d=[m.nrm[i*3],m.nrm[i*3+1],m.nrm[i*3+2]],dr=M=>v=>[M[0]*v[0]+M[4]*v[1]+M[8]*v[2],M[1]*v[0]+M[5]*v[1]+M[9]*v[2],M[2]*v[0]+M[6]*v[1]+M[10]*v[2]],a=dr(A)(d);o.pos.push(...q);o.nrm.push(...dr(B)([-a[0],a[1],a[2]]));o.uv.push(m.uv[i*2],m.uv[i*2+1]);for(let k=0;k<4;k++){o.jt.push(swap[m.jt[i*4+k]]);o.wt.push(m.wt[i*4+k])}return j},T=m.idx;
+  for(let t=0;t<T.length;t+=3){const a=T[t],b=T[t+1],c=T[t+2],hi=Math.max(m.pos[a*3+1],m.pos[b*3+1],m.pos[c*3+1]);if(!(hi<cut&&bad(a)&&bad(b)&&bad(c)))ix.push(a,b,c);if(hi<top&&good(a)&&good(b)&&good(c))ix.push(add_(a),add_(c),add_(b))}
+  for(const k in o){const f=new Float32Array(m[k].length+o[k].length);f.set(m[k]);f.set(o[k],m[k].length);m[k]=f}m.idx=Uint32Array.from(ix)};
  const LAYER={jacket:(m,names)=>{const ua=new Set(['upper_arm.L','upper_arm.R'].map(n=>names.indexOf(n))),n=m.pos.length/3,o=new Float32Array(n);
   for(let i=0;i<n;i++){let w=0;for(let k=0;k<4;k++)if(ua.has(m.jt[i*4+k]))w+=m.wt[i*4+k];o[i]=sst(.45,.9,w)}return o}};
  // elbows: Tripo binds the sleeve with a narrow upper-arm/forearm seam, so a hard bend (singing) folds the sleeve into itself and
@@ -128,12 +136,14 @@ const GLBX=(()=>{
   if(OV)for(const m of Object.values(P.meshes))tuck(m,P,OV);
   // torso surface points (model rest), so straps and other worn-over gear can be laid on top of the real clothes
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
-  const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),file==='body'?ZONE(m,P,OPEN[set]||0):null),...T[m.mat],pri:1,lea:LEATHER.has(file)}));
-  const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
+  const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),G=file==='body'&&GROOMS[set],pieces=[];
+  for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0):null,gr=null;if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
+   pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}
+return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
  // a set whose file turned out broken or unreachable: the animal goes back to its built character
  const fail=set=>{ok[set+'!']=false};
  // give back the graphics memory of every set not in keep
- const free=keep=>{for(const k in cache){if([...keep].some(s=>k.startsWith(s)))continue;const p=cache[k];delete cache[k];p.then(o=>{for(const q of o.pieces){gl.deleteVertexArray(q.vao);gl.deleteBuffer(q.vb);gl.deleteBuffer(q.ib);for(const t of[q.tex,q.nrm,q.orm])if(t)drop(t)}},()=>{})}};
+ const free=keep=>{for(const k in cache){if([...keep].some(s=>k.startsWith(s)))continue;const p=cache[k];delete cache[k];p.then(o=>{for(const q of o.pieces){gl.deleteVertexArray(q.vao);gl.deleteBuffer(q.vb);gl.deleteBuffer(q.ib);if(q.kb)gl.deleteBuffer(q.kb);if(q.h){gl.deleteVertexArray(q.h.vao);gl.deleteBuffer(q.h.vb)}for(const t of[q.tex,q.nrm,q.orm])if(t)drop(t)}},()=>{})}};
  /* retarget: build the constant per-joint matrices for a skeleton */
  const fit=(names,rest,o={})=>{const K=KIN,{mm,tr,sc,orth,rinv,sub,len,nz,cr,basis,ap}=K,B=K.bind,ix=n=>names.indexOf(n),P=n=>rest[ix(n)],
   // torso, neck, head, shoulders, jaw and ears: one shared map from the model's rest into game bind space
