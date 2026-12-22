@@ -1,8 +1,9 @@
 /* ---------- 3D: a small WebGL2 renderer, every model built in code ---------- */
-const X3=(()=>{try{return(()=>{
+const makeX3=()=>{try{return(()=>{
 const cv=document.createElement('canvas');cv.id='gl';cv.setAttribute('aria-hidden','true');const gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!gl)return null;
 const HF=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float');
-let dead=false;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true});
+let dead=false;// the graphics driver can restart mid-game (a driver update, sleep, a crash): pause, then build a fresh renderer once it's back
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(dead)return;dead=true;lost3d(cv)});
 /* --- maths --- */
 const PI=Math.PI,sin=Math.sin,cos=Math.cos,I=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o},mm=(...m)=>m.reduce(mul);
 const tr=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],sc=(x,y=x,z=x)=>[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1],rx=a=>[1,0,0,0,0,cos(a),sin(a),0,0,-sin(a),cos(a),0,0,0,0,1],ry=a=>[cos(a),0,-sin(a),0,0,1,0,0,sin(a),0,cos(a),0,0,0,0,1],rz=a=>[cos(a),sin(a),0,0,-sin(a),cos(a),0,0,0,0,1,0,0,0,0,1];

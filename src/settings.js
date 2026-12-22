@@ -104,13 +104,13 @@ const SETS=(()=>{
  function vals(){for(const id of Object.keys(V)){const o=$(id+'V');if(o)o.textContent=V[id]($(id).value)}}
  // Save and Reset: hold writes while on this screen; controller setups still save right away
  const realSave=save;let snap=null,hold=false;
- const clone=o=>JSON.parse(JSON.stringify(o)),key=o=>JSON.stringify(Object.keys(o).filter(k=>k!=='maps'&&o[k]!==undefined).sort().map(k=>[k,o[k]])),same=()=>key(S.set)===key(snap);
- save=function(){if(!hold||cur!=='setup')return realSave();const live=S.set;snap.maps=live.maps;S.set={...snap};try{realSave()}finally{S.set=live}mark()};
+ const clone=o=>JSON.parse(JSON.stringify(o)),key=o=>JSON.stringify(Object.keys(o).filter(k=>k!=='maps'&&k!=='kinds'&&o[k]!==undefined).sort().map(k=>[k,o[k]])),same=()=>key(S.set)===key(snap);
+ save=function(){if(!hold||cur!=='setup')return realSave();const live=S.set;for(const k of['maps','kinds'])if(live[k]!==undefined)snap[k]=live[k];S.set={...snap};try{realSave()}finally{S.set=live}mark()};
  for(const el of document.querySelectorAll('input,select'))if(el.onchange===realSave||el.oninput===realSave){if(el.onchange===realSave)el.onchange=()=>save();if(el.oninput===realSave)el.oninput=()=>save()}
  const mark=()=>{const d=hold&&!same();$('setSave').disabled=!d;scr.classList.toggle('dirty',d);$('setState').textContent=d?'Unsaved changes':''};
  const apply=()=>{try{UI.style()}catch(e){}if(typeof master!=='undefined'&&master)master.gain.value=S.set.vol;setup();vals();mark()};
  const commit=()=>{snap=clone(S.set);realSave();mark();$('setState').textContent='Saved';scr.classList.remove('saved');void scr.offsetWidth;scr.classList.add('saved')};
- const revert=()=>{const m=S.set.maps;for(const k of Object.keys(S.set))delete S.set[k];Object.assign(S.set,clone(snap));if(m!==undefined)S.set.maps=m;else delete S.set.maps;apply()};
+ const revert=()=>{const m=S.set.maps,kd=S.set.kinds;for(const k of Object.keys(S.set))delete S.set[k];Object.assign(S.set,clone(snap));if(m!==undefined)S.set.maps=m;else delete S.set.maps;if(kd!==undefined)S.set.kinds=kd;apply()};
  $('setSave').onclick=commit;
  function dlg(h,p,acts){const d=document.createElement('div');d.id='sDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML=`<div class="sdl"><h3>${h}</h3><p>${p}</p><div class="tabs">${acts.map((a,i)=>`<button data-i="${i}" class="${a[2]||''}">${a[0]}</button>`).join('')}</div></div>`;
   const close=()=>{d.remove();removeEventListener('keydown',k,true)},k=e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}};addEventListener('keydown',k,true);
@@ -125,7 +125,7 @@ const SETS=(()=>{
  const _setup=setup;setup=function(){_setup();if(cur==='setup'&&!hold){hold=true;snap=clone(S.set)}vals();mark();requestAnimationFrame(moveInk)};
  const _show=show;show=function(n){if(n!=='setup'&&hold&&cur==='setup'&&!same())revert();if(n!=='setup')hold=false;return _show(n)};
  info('sLay');vals();
- return{get snap(){return snap},go,get tab(){return tab},get dirty(){return hold&&!same()},leave,DEF}})();
+ return{get snap(){return snap},go,get tab(){return tab},pin(k){if(hold)snap[k]=S.set[k]},get dirty(){return hold&&!same()},leave,DEF}})();
 
 /* ---------- home and screen headers: icons on the main buttons, a small kicker over each title ---------- */
 {const ic={career:'star',quick:'go',setlist:'list',songs:'note',setup:'set'};

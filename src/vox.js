@@ -27,7 +27,8 @@ function croon(ev,L){ // sawtooth through three moving resonances
 
 /* ---------- finding the sung tune in an uploaded song: what's loudest, pitched and dead centre ---------- */
 const MP={side:1.2,pw:.8,piv:400,H:5,dec:.6,sub:.8,th:.42};
-async function melody(buf,say){const sr=22050,N=4096,H=512,oc=new OfflineAudioContext(2,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();const rb=await oc.startRendering(),x=rb.getChannelData(0),z=rb.getChannelData(1),F=Math.max(0,Math.floor((x.length-N)/H));
+async function melody(buf,say){const sr=22050,oc=new OfflineAudioContext(2,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();const rb=await oc.startRendering();return DSP.run('melodyX',[rb.getChannelData(0).slice(),rb.getChannelData(1).slice()],say)}
+async function melodyX(x,z,say){const sr=22050,N=4096,H=512,F=Math.max(0,Math.floor((x.length-N)/H));
  const cs=new Float32Array(N/2),sn=new Float32Array(N/2),rv=new Uint16Array(N),win=new Float32Array(N),re=new Float32Array(N),im=new Float32Array(N),m=new Float32Array(1100),LO=48,S=32,sal=new Float32Array(F*S),top=new Float32Array(F);
  for(let i=0;i<N/2;i++){cs[i]=Math.cos(6.283185*i/N);sn[i]=-Math.sin(6.283185*i/N)}for(let i=0;i<N;i++){let r=0;for(let b=0;b<12;b++)if(i>>b&1)r|=1<<11-b;rv[i]=r;win[i]=.5-.5*Math.cos(6.283185*i/N)}
  const at=b=>{const i=b|0,f=b-i;return i<1098?m[i]*(1-f)+m[i+1]*f:0};

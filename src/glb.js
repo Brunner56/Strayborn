@@ -21,8 +21,12 @@ const GLBX=(()=>{
  const upload=(m,gloss,lay)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
   for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:0;F[f+15]=1;
    const w=[0,1,2,3].map(k=>m.wt[i*4+k]),s=w.reduce((a,b)=>a+b,0)||1,q=w.map(x=>Math.round(x/s*255));q[q.indexOf(Math.max(...q))]+=255-q.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){U[i*72+64+k]=m.jt[i*4+k];U[i*72+68+k]=q[k]}}
-  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);return{...skinVao(vb,m.idx),ready:1}};
- const texture=async blob=>{let bm=await createImageBitmap(blob);const mx=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192);if(bm.width>mx||bm.height>mx){const k=mx/Math.max(bm.width,bm.height);bm=await createImageBitmap(blob,{resizeWidth:Math.floor(bm.width*k),resizeHeight:Math.floor(bm.height*k),resizeQuality:'high'})}const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bm);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);return{...skinVao(vb,m.idx),vb,ready:1}};
+ // characters cut from the same sheet carry identical images: each picture is uploaded once and shared (4K maps are ~85 MB apiece on the card)
+ const TX=new Map(),hash=async b=>{const a=new Uint8Array(await b.arrayBuffer()),u=new Uint32Array(a.buffer,0,a.length>>2);let h=2166136261,g=5381;for(let i=0;i<u.length;i++){h=Math.imul(h^u[i],16777619);g=(Math.imul(g,33)+u[i])|0}for(let i=u.length*4;i<a.length;i++)h=Math.imul(h^a[i],16777619);return a.length+'_'+(h>>>0)+'_'+(g>>>0)};
+ const texture=async blob=>{const k=await hash(blob);let e=TX.get(k);if(!e){e={k,n:0,p:texUp(blob)};TX.set(k,e);e.p.then(t=>e.t=t,()=>TX.delete(k))}e.n++;return e.p};
+ const drop=t=>{for(const[k,e]of TX)if(e.t===t&&--e.n<=0){gl.deleteTexture(t);TX.delete(k)}};
+ const texUp=async blob=>{let bm=await createImageBitmap(blob);const mx=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192);if(bm.width>mx||bm.height>mx){const k=mx/Math.max(bm.width,bm.height);bm=await createImageBitmap(blob,{resizeWidth:Math.floor(bm.width*k),resizeHeight:Math.floor(bm.height*k),resizeQuality:'high'})}const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bm);bm.close?.();gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
  const cache={};
  /* Layering, so clothes never show through each other in game poses.
     LAYER: per-vertex draw priority. A sleeve meets the jacket's own side panel in the armpit when the arm hangs
@@ -102,10 +106,12 @@ const GLBX=(()=>{
   // what the outer garment hides completely is not drawn at all, so it can't poke through in any pose
   const keep=[];for(let t=0;t<m.idx.length;t+=3)if(!(cov[m.idx[t]]&&cov[m.idx[t+1]]&&cov[m.idx[t+2]]))keep.push(m.idx[t],m.idx[t+1],m.idx[t+2]);culled+=(m.idx.length-keep.length)/3;m.idx=Uint32Array.from(keep)};
  // load one file of a model set (embedded as base64 in GLB_DATA) once; resolves to {names, rest positions, pieces:[{name, vao, n, tex}]}
- const gc={},get=(set,file)=>gc[set+file]??=(async()=>{const e=typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?.[file];if(e)return b64(e);const r=await fetch(typeof GLB_URLS!=='undefined'&&GLB_URLS[set]?.[file]||`models/${set}/${file}.glb`);if(!r.ok)throw Error(file+' '+r.status);return r.arrayBuffer()})();
+ const gc={},get=(set,file)=>gc[set+file]??=(async()=>{const e=typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?.[file];if(e)return b64(e);const r=await fetch(typeof GLB_URLS!=='undefined'&&GLB_URLS[set]?.[file]||`models/${set}/${file}.glb`);if(!r.ok)throw Error(file+' '+r.status);return r.arrayBuffer()})().catch(e=>{delete gc[set+file];throw e});
  // can this copy of the game reach the model files? (a downloaded single HTML can't, and keeps the classic characters)
- const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):get(set,'body').then(()=>true,()=>false)).then(v=>(ok[set+'!']=v,v));
- const raw={},geo=(set,file)=>raw[set+file]??=get(set,file).then(parse),piece=(set,file,gloss,under)=>cache[set+file+(under?'~'+under:'')]??=(async()=>{const OV=under?await geo(set,under):null,P=under?parse(await get(set,file)):await geo(set,file);const T=await Promise.all(P.mats.map(async m=>{const[tex,nrm,orm]=await Promise.all([m.img,m.nrm,m.orm].map(b=>b?texture(b):null));return{tex,nrm,orm,ao:m.ao}})),hp=P.names.indexOf('hips'),tl=new Set(P.names.map((n,i)=>/^tail/.test(n)?i:-1));
+ // only the reply's headers are read; the 25 MB file itself is fetched when someone wears it
+ const reach=async set=>{const c=new AbortController();try{const r=await fetch(typeof GLB_URLS!=='undefined'&&GLB_URLS[set]?.body||`models/${set}/body.glb`,{signal:c.signal});return r.ok}catch(e){return false}finally{c.abort()}};
+ const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?Promise.resolve(true):reach(set)).then(v=>(ok[set+'!']=v,v));
+ const raw={},geo=(set,file)=>raw[set+file]??=get(set,file).then(parse),piece=(set,file,gloss,under)=>cache[set+file+(under?'~'+under:'')]??=(async()=>{const OV=under?await geo(set,under):null,P=under?parse(await get(set,file)):await geo(set,file);if(!OV){delete gc[set+file];delete raw[set+file]}const T=await Promise.all(P.mats.map(async m=>{const[tex,nrm,orm]=await Promise.all([m.img,m.nrm,m.orm].map(b=>b?texture(b):null));return{tex,nrm,orm,ao:m.ao}})),hp=P.names.indexOf('hips'),tl=new Set(P.names.map((n,i)=>/^tail/.test(n)?i:-1));
   // clothing never follows the tail: auto-weighting often binds the back hem to tail.0, which lifts it off the belt
   if(file!=='body'&&hp>=0)for(const m of Object.values(P.meshes))for(let i=0;i<m.jt.length;i++)if(tl.has(m.jt[i]))m.jt[i]=hp;
   if(file==='pants')for(const m of Object.values(P.meshes))SEAT(m,P);
@@ -114,7 +120,11 @@ const GLBX=(()=>{
   // torso surface points (model rest), so straps and other worn-over gear can be laid on top of the real clothes
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
   const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names)),...T[m.mat],pri:1,lea:LEATHER.has(file)}));
-  const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})();
+  const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
+ // a set whose file turned out broken or unreachable: the animal goes back to its built character
+ const fail=set=>{ok[set+'!']=false};
+ // give back the graphics memory of every set not in keep
+ const free=keep=>{for(const k in cache){if([...keep].some(s=>k.startsWith(s)))continue;const p=cache[k];delete cache[k];p.then(o=>{for(const q of o.pieces){gl.deleteVertexArray(q.vao);gl.deleteBuffer(q.vb);gl.deleteBuffer(q.ib);for(const t of[q.tex,q.nrm,q.orm])if(t)drop(t)}},()=>{})}};
  /* retarget: build the constant per-joint matrices for a skeleton */
  const fit=(names,rest,o={})=>{const K=KIN,{mm,tr,sc,orth,rinv,sub,len,nz,cr,basis,ap}=K,B=K.bind,ix=n=>names.indexOf(n),P=n=>rest[ix(n)],
   // torso, neck, head, shoulders, jaw and ears: one shared map from the model's rest into game bind space
@@ -150,4 +160,4 @@ const GLBX=(()=>{
    const need=mx+clr;return need>dl?[o[0]+d[0]*need,o[1]+d[1]*need,o[2]+d[2]*need]:p}};
  // every model set in the build (skins: <animal>_<skin>) is checked once at start, so dress() knows which ones this copy can reach
  if(typeof GLB_FILES!=='undefined')for(const s of Object.keys(GLB_FILES))probe(s);
- return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,has:set=>!!ok[set+'!']}})();
+ return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,fail,free,get shared(){return[TX.size,[...TX.values()].reduce((a,e)=>a+e.n,0)]},get sets(){return Object.keys(cache).length},has:set=>!!ok[set+'!']}})();
