@@ -1,7 +1,7 @@
 // Strayborn desktop app: runs the same single-file game inside Electron's Chrome,
 // with the USB guitar (WebHID), MIDI drums, gamepads and microphone allowed,
 // and saves kept on this PC.
-const { app, BrowserWindow, session, protocol, net, Menu, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, session, protocol, net, Menu, shell, ipcMain, dialog } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -17,7 +17,11 @@ protocol.registerSchemesAsPrivileged([{
 const GHL = d => d.vendorId === 0x1430 && d.productId === 0x07bb;
 const ALLOWED = new Set(['hid', 'media', 'midi', 'midiSysex', 'fullscreen', 'pointerLock', 'clipboard-sanitized-write']);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// A second copy hands over to the one already running and stops right here (app.quit() alone would still open a window first)
+if (!app.requestSingleInstanceLock()) app.exit(0);
+
+// On laptops with two graphics chips, run on the fast one
+app.commandLine.appendSwitch('force_high_performance_gpu');
 
 let win = null;
 
@@ -63,6 +67,19 @@ function createWindow() {
     else if (i.key === 'F11' || (i.alt && i.key === 'Enter')) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
     else if (i.key === 'F12' && i.control && i.shift) win.webContents.toggleDevTools();
   });
+  // If the page dies (out of memory, a driver crash), start it again. Saves are already on disk.
+  // More than three times in five minutes means something is really wrong, so say so instead of looping.
+  const falls = [];
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (d.reason === 'clean-exit' || !win || win.isDestroyed()) return;
+    const t = Date.now();
+    while (falls.length && t - falls[0] > 3e5) falls.shift();
+    falls.push(t);
+    if (falls.length <= 3) return win.loadURL('strayborn://game/index.html');
+    dialog.showErrorBox('Strayborn', 'The game keeps stopping unexpectedly. Updating your graphics driver usually fixes this. Your save is safe.');
+    app.quit();
+  });
+  win.on('closed', () => { win = null; });
   win.loadURL('strayborn://game/index.html');
 }
 

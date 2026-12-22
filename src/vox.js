@@ -27,7 +27,8 @@ function croon(ev,L){ // sawtooth through three moving resonances
 
 /* ---------- finding the sung tune in an uploaded song: what's loudest, pitched and dead centre ---------- */
 const MP={side:1.2,pw:.8,piv:400,H:5,dec:.6,sub:.8,th:.42};
-async function melody(buf,say){const sr=22050,N=4096,H=512,oc=new OfflineAudioContext(2,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();const rb=await oc.startRendering(),x=rb.getChannelData(0),z=rb.getChannelData(1),F=Math.max(0,Math.floor((x.length-N)/H));
+async function melody(buf,say){const sr=22050,oc=new OfflineAudioContext(2,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();const rb=await oc.startRendering();return DSP.run('melodyX',[rb.getChannelData(0).slice(),rb.getChannelData(1).slice()],say)}
+async function melodyX(x,z,say){const sr=22050,N=4096,H=512,F=Math.max(0,Math.floor((x.length-N)/H));
  const cs=new Float32Array(N/2),sn=new Float32Array(N/2),rv=new Uint16Array(N),win=new Float32Array(N),re=new Float32Array(N),im=new Float32Array(N),m=new Float32Array(1100),LO=48,S=32,sal=new Float32Array(F*S),top=new Float32Array(F);
  for(let i=0;i<N/2;i++){cs[i]=Math.cos(6.283185*i/N);sn[i]=-Math.sin(6.283185*i/N)}for(let i=0;i<N;i++){let r=0;for(let b=0;b<12;b++)if(i>>b&1)r|=1<<11-b;rv[i]=r;win[i]=.5-.5*Math.cos(6.283185*i/N)}
  const at=b=>{const i=b|0,f=b-i;return i<1098?m[i]*(1-f)+m[i+1]*f:0};
@@ -42,6 +43,9 @@ async function melody(buf,say){const sr=22050,N=4096,H=512,oc=new OfflineAudioCo
  let ph=0,p0=0;const v=out.filter(n=>n.d>.12);v.forEach((n,i)=>{const q=v[i-1];if(q&&(n.t-q.t-q.d>.4||n.t-p0>7)){ph++;p0=n.t}n.ph=ph;n.t=Math.round(n.t*1e3)/1e3;n.d=Math.round(n.d*950)/1e3});return v}
 
 /* ---------- microphone ---------- */
+// a song has lyrics if it's a house song with words, or the player's own song has lyrics attached; without them the mic stays off
+const hasLy=id=>{if(VOX[id])return true;const m=info(id);return!!m?.ly&&parseLy(m.ly).lines.length>0};
+const NOLY="This song has no lyrics, so there's nothing to sing and the microphone stays off. Pick an instrument, or a song with words.";
 let mic=null;const micGone=()=>{try{const p=document.permissionsPolicy||document.featurePolicy;return!!p&&!p.allowsFeature('microphone')}catch(e){return false}};
 const NOMIC="This online page isn't allowed to use a microphone. Open the downloaded PC copy of the game in Chrome or Edge to sing.";
 async function micOn(){if(mic?.st.active)return mic;if(micGone()||!navigator.mediaDevices?.getUserMedia)throw Error(NOMIC);const s=S.set,want={echoCancellation:s.echo!==false,noiseSuppression:false,autoGainControl:false};let st;

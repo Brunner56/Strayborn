@@ -30,7 +30,7 @@ async def main():
     M=json.loads(m);assert M['tilt']['b']==21 and M['wham']['b']==3,M
     print('row after',await E("document.querySelector('#gList .row small').textContent"))
     # in a song: tilt fires Voltage
-    await E("T.ev(\"S.set.n=1;S.set.crew=null;crewOf(S.set);start({song:'s2',crew:line(S.set),venue:0,quit(){},done(){}})\")")
+    await E("T.ev(\"S.set.n=1;S.set.crew=null;crewOf(S.set);start({song:'s2',crew:line(S.set),nofail:true,venue:0,quit(){},done(){}})\")")
     await pg.wait_for_function("T.G&&!T.G.loading",timeout=300000)
     await E("T.G.P[0].volt=.6");await send(rep(tilt=1));await pg.wait_for_timeout(100)
     on=await E("T.G.P[0].on");print('tilt fired',on);assert on

@@ -10,7 +10,7 @@ async def main():
     await E("document.querySelector('#qList [data-play=\"s4\"]').click()")
     await pg.wait_for_function("T.G&&!T.G.loading",timeout=300000)
     # a made-up run: strong verses, a shaky solo, hits a little late
-    await E("""T.ev(`{const p=G.P[0],L=secsOf('s4');let k=0;for(const n of p.notes){const s=L.find(s=>n.t>=s.a&&n.t<s.b),solo=s.n==='Solo',miss=solo?(k++%5<2):(k++%13===0);if(!miss){good(p,n,n.l[0],(.018+Math.sin(k*1.7)*.022)*G.rate);for(const l of n.l.slice(1))good(p,n,l,0);}else n.st=2}finish(false)}`)""")
+    await E("""T.ev(`{const p=G.P[0],L=secsOf('s4');let k=0;for(const n of p.notes){const s=L.find(s=>n.t>=s.a&&n.t<s.b),solo=s.n==='Solo',miss=solo?(k++%5<2):(k++%13===0);if(!miss){for(const l of n.l)good(p,n,l,(.018+Math.sin(k*1.7)*.022)*G.rate);}else n.st=2}finish(false)}`)""")
     await pg.wait_for_timeout(400)
     t=await E("document.getElementById('pBody').innerText");print(t.replace('\n',' | ')[:700])
     assert 'Section by section' in t and 'Timing' in t and 'Practice the solo' in t and 'ms late' in t
