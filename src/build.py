@@ -26,28 +26,31 @@ rep("/* ---------- events -> playable chart ---------- */",R('sfx.js')+'const MU
 rep("PART={g:'Guitar',b:'Bass',d:'Drums'}","PART={g:'Lead guitar',r:'Rhythm guitar',b:'Bass',d:'Drums',v:'Vocals'}")
 rep("'Space','KeyL'],lay:","'Space','KeyL'],keys2:['Numpad4','Numpad5','Numpad6','NumpadAdd','Numpad0','NumpadEnter','NumpadDecimal','Numpad9'],gate:.012,lay:")
 # --- plan: vocals
+rep("return{ev,beats,dur:T+16*st+1.2,bpm:s.bpm}}","return{id:s.id,ev,beats,dur:T+16*st+1.2,bpm:s.bpm}}")
 rep("ev={g:[],b:[],d:[],r:[]},beats=[];let bar=0;","ev={g:[],b:[],d:[],r:[],v:[]},beats=[];let bar=0,vi=0,vp=0;")
 rep("for(const[n,bars,ch,g,l,b,d]of s.sec){for(let k=0;","for(const[n,bars,ch,g,l,b,d]of s.sec){const vl=VOX[s.id]?.[n];if(vl)for(let j=0;j<bars/2;j++)sing(s,n,vl[(n==='Verse'?vi++:j)%vl.length],bar+2*j,ch[2*j%ch.length],ch[(2*j+1)%ch.length],st,ev.v,vp++,j%2);\n  for(let k=0;")
 # VOX must exist before SONGS durations are planned: move words+sing up
 i=s.index("/* ---------- vocals: words"); j=s.index("function croon("); blk=s[i:j]; s=s[:i]+"/* ---------- vocals: the robot singer ---------- */\n"+s[j:]
 rep("/* ---------- built-in songs:",blk+"\n/* ---------- built-in songs:")
 # --- charts
-rep("else src=pl.ev[part].map(e=>({...e}));","else src=(part==='r'?rhythm(pl):pl.ev[part]).map(e=>({...e}));")
-rep("function chart(pl,part,df,six){","""// rhythm guitar: the house band has its own part; for other songs it's the steady chords that sit on the beat, moving with the bass
-function rhythm(pl){const E=pl.ev;if(E.r?.length)return[...E.r,...E.g.filter(e=>!e.lead)].sort((a,b)=>a.t-b.t);const B=pl.beats;let i=0,j=0;const out=[];
- for(const e of E.g){while(i<B.length-2&&B[i+1]<=e.t)i++;while(j<E.b.length-1&&E.b[j+1].t<=e.t+.04)j++;const f=(e.t-B[i])/(B[i+1]-B[i]||.5),q=Math.min(Math.abs(f),Math.abs(f-.5),Math.abs(f-1));if(q<.13)out.push({...e,p:E.b[j]?.p??e.p,c:e.s>.35?1:0,s:Math.min(1,e.s+.2)})}return out.length>20?out:E.g}
-function chartV(pl,df){const V=pl.ev.v||[],out=V.map((e,i)=>({t:e.t,d:e.d,p:e.p,w:e.w,w0:!V[i-1]?.w?.endsWith('-'),l:[0],hit:0,st:0,c:0,ph:e.ph}));let g=null,k=-1;for(const n of out)if(n.ph%4===2){if(n.ph!==k){k=n.ph;g={n:0,h:0,dead:false}}n.v=g;g.n++}return out}
-function chart(pl,part,df,six){""")
+between("function chart(pl,part,df,six){","/* ---------- audio ---------- */",R('chart.js')+"""function chartV(pl,df){const V=pl.ev.v||[],out=V.map((e,i)=>({t:e.t,d:e.d,p:e.p,w:e.w,w0:!V[i-1]?.w?.endsWith('-'),l:[0],hit:0,st:0,c:0,ph:e.ph}));let g=null,k=-1;for(const n of out)if(n.ph%4===2){if(n.ph!==k){k=n.ph;g={n:0,h:0,dead:false}}n.v=g;g.n++}return out}
+
+""")
 # --- loading
 rep("async function loadSong(id,say){if(cache.has(id))return cache.get(id);let r;","""async function loadSong(id,say,sings){const r=await loadBase(id,say);if(sings){if(r.stems&&!r.stems.v){say?.('Warming up the singer');r.stems.v=await DSP.run('croon',[r.plan.ev.v,r.stems.g.length])}
  else if(r.mix&&!r.plan.ev.v){r.plan.ev.v=await melody(r.mix,p=>say?.(`Finding the vocal line, ${Math.round(p*100)}%. This happens once per song.`));const m=mine.find(x=>x.id===id);if(m)tx('readwrite',s=>s.put(m)).catch(()=>{})}}return r}
 async function loadBase(id,say){if(cache.has(id))return cache.get(id);let r;""")
+# songs added before that existed are listened to again once
+rep("r={mix:b,plan:m.an}}","if(!m.an.tn)try{say?.('Listening again for the guitar and bass notes. This happens once per song.');const oc=new OfflineAudioContext(1,Math.ceil(b.duration*22050),22050),sc=oc.createBufferSource();sc.buffer=b;sc.connect(oc.destination);sc.start();m.an=await DSP.run('tones',[(await oc.startRendering()).getChannelData(0).slice(),m.an]);tx('readwrite',s=>s.put(m)).catch(()=>{})}catch(e){console.error(e)}\n  r={mix:b,plan:m.an}}")
 rep("if(s)r=await render(s,say);else{","if(s?.an)r=await ostLoad(s,say);else if(s)r=await DSP.run('render',[s],say);else{")
 # listening to an upload: the browser resamples it, the worker does the rest
 i=s.index("async function analyse(buf,say){");j=s.index("const LAG=-0.005;");A=s[i:j]
 h=" const sr=22050,N=1024,H=256,oc=new OfflineAudioContext(1,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();\n const x=(await oc.startRendering()).getChannelData(0),F="
 assert A.count(h)==1
 A=A.replace(h," const sr=22050,oc=new OfflineAudioContext(1,Math.ceil(buf.duration*sr),sr),sc=oc.createBufferSource();sc.buffer=buf;sc.connect(oc.destination);sc.start();\n return DSP.run('analyseX',[(await oc.startRendering()).getChannelData(0).slice(),buf.duration],say)}\nasync function analyseX(x,dur,say){\n const sr=22050,N=1024,H=256,F=").replace("beats.at(-1)<buf.duration","beats.at(-1)<dur").replace("dur:buf.duration,ev","dur,ev")
+# then work out which notes the guitar and bass were on
+rA=lambda a,b_:A.replace(a,b_) if A.count(a)==1 else 1/0
+A=rA("return{bpm:Math.round(60/sp)","return tones(x,{bpm:Math.round(60/sp)");A=rA("ev:{g:cut(g),b:cut(b),d:cut(d)}}}","ev:{g:cut(g),b:cut(b),d:cut(d)}})}\n"+R('listen.js'))
 assert A.count("buf.duration")==2
 s=s[:i]+A+s[j:]
 # --- lineups in menus

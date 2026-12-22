@@ -51,7 +51,7 @@ async function start(o){ // {song,crew:[{part,diff,dev,lay}],rate,nofail,bot,ven
 let lc=0,lp=0;
 function now(){const c=ac.currentTime,p=performance.now();if(c!==lc){lc=c;lp=p}const x=ac.state==='running'?Math.min(.03,(p-lp)/1e3):0;return(c+x-G.t0-(ac.outputLatency||0)-S.set.off/1e3)*G.rate}
 // hammer-ons and pull-offs: a single note on a different fret, close behind the note before it (a third of a beat or less), can be played by fretting alone while the streak is alive. Easy has none
-function hopos(N,bpm,df){if(df<1)return;const gap=60/bpm/3+.012;for(let i=1;i<N.length;i++){const a=N[i-1],b=N[i];if(b.l.length===1&&b.t-a.t<=gap&&b.t-a.t>.02&&!(a.l.length===1&&a.l[0]===b.l[0])&&!a.l.includes(b.l[0]))b.hp=1}}
+function hopos(N,bpm,df){if(df<1)return;const gap=60/bpm/3+.012;for(let i=1;i<N.length;i++){const a=N[i-1],b=N[i];if(!b.pk&&b.l.length===1&&b.t-a.t<=gap&&b.t-a.t>.02&&!(a.l.length===1&&a.l[0]===b.l[0])&&!a.l.includes(b.l[0]))b.hp=1}}
 function tryHopo(p){if(!p.strum||p.out||p.vox||!live()||counting())return false;const t=now(),w=p.win*G.rate,h=[0,1,2,3,4,5].filter(i=>p.held[i]);if(!h.length)return false;for(let i=p.idx;i<p.notes.length;i++){const n=p.notes[i];if(n.t>t+w)break;if(n.st||n.t<t-w)continue;if(!n.hp)return false;const pr=p.notes[i-1];if(!pr||pr.st!==1||!p.streak)return false;if(fits(p,n,h)){for(const l of n.l)good(p,n,l,t-n.t);p.hoT=performance.now();return true}return false}return false}
 const mult=p=>Math.min(4,1+Math.floor(p.streak/10))*(p.on?2:1);
 function mute(p,bad){if(p.duck)p.duck.gain.setTargetAtTime(bad?.08:1,ac.currentTime,.012);else if(p.eq)p.eq.gain.setTargetAtTime(bad?-16:0,ac.currentTime,.015)}
