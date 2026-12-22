@@ -197,6 +197,8 @@ function pace(T){const d=T-lastT;if(lock||d>.2||d<=0)return;acc+=d;if(++cnt>=50)
 const MEM={g:[-2.55,0,.2,.3,2.02],b:[3.15,0,.3,-.34,2.02],v:[.78,0,.95,-.02,2.2],d:[0,.25,-2.5,0,1.62]};
 const hsh=n=>{n=Math.imul(n^n>>>16,0x45d9f3b)>>>0;n=Math.imul(n^n>>>16,0x45d9f3b)>>>0;return((n^n>>>16)>>>0)/4294967296};
 const CUTS={cine:['wide','mid','close','crane','low','hands','wide','side','crowd','over','mid','close'],me:['mid','close','low','hands','side','crowd','close','mid']};
+// how far to the side each framing sets its subject (0 centre, 1 screen edge), so the note board runs beside them instead of across them
+const ASIDE={close:.56,mid:.52,low:.54,hands:.52,side:.52,crowd:.47};
 function shot(mode,mine,bt,bpm,A,f0,vx){const len=60/bpm*8>=3.4?8:16,k=Math.floor(bt/len),u=bt/len-k,L=CUTS[mode],pick=j=>L[Math.floor(hsh(j*7+3)*L.length)];let ty=pick(k);if(ty===pick(k-1))ty=L[(L.indexOf(ty)+1)%L.length];
  const all=['g','b','d','v'],who=mode==='me'||mine.length&&hsh(k*13+5)<.45?mine[((k%mine.length)+mine.length)%mine.length]:all[Math.floor(hsh(k*11+1)*4)],[x,y0,z,yw,hh]=MEM[who],s=hsh(k*5+2)<.5?-1:1,e=u*u*(3-2*u),mv=calm?0:1,fw=a=>[sin(a),0,cos(a)];
  if(who==='v'&&ty==='hands')ty='close';if((who==='d'||who==='v')&&ty==='low')ty='mid';
@@ -206,14 +208,14 @@ function shot(mode,mine,bt,bpm,A,f0,vx){const len=60/bpm*8>=3.4?8:16,k=Math.floo
  else if(ty==='over'){E=[s*(.9-1.8*e*mv),4.05,-3.45];T=[0,.6,2.6];f=60;frame=0}
  else if(ty==='mid'&&who==='d'){E=[x+s*(2.1-.4*e*mv),y0+3.1,z+1.5];T=[x,y0+hh-.1,z];f=42;frame=0}
  else if(ty==='mid'){E=at(yw+s*.38+(e-.5)*.3*s*mv,3.5-.7*e*mv,y0+hh-(who==='d'?-1.15:.3));T=[x,y0+hh-(who==='d'?.35:.55),z];f=42;vo=.12}
- else if(ty==='close'){E=at(yw+s*.28+(e-.5)*.34*mv,1.7-.2*e*mv,y0+hh+.06);T=[x,y0+hh+.02,z];f=36;vo=.38}
+ else if(ty==='close'){E=at(yw+s*.28+(e-.5)*.34*mv,2.05-.22*e*mv,y0+hh+.06);T=[x,y0+hh+.02,z];f=36;vo=.38}
  else if(ty==='low'){const q=fw(yw+s*.3),d=Math.min(2.6,(2.3-z)/Math.max(.2,q[2]))-.25*e*mv;E=[x+q[0]*d,y0+.75,z+q[2]*d];T=[x,y0+hh-.45,z];f=66;vo=0}
  else if(ty==='hands'){if(who==='d'){E=[x+s*.7,y0+4.5,z+1.9-.25*e*mv];T=[x,y0+1.1,z+.1];f=44;frame=0}else{E=at(yw+s*.55,2.9-.35*e*mv,y0+hh-.25);T=[x,y0+hh-.8,z];f=40;vo=.1}}
  else if(ty==='side'){const sx=who==='v'||who==='d'?s:Math.sign(x);E=[x+sx*2.7,y0+hh-.15+.35*e*mv,z+2.1];T=[x,y0+hh-.5,z];f=38;side=-sx}
  else if(ty==='crowd'){E=[x*.4+s*1.6,1.55+.25*e*mv,9.3];T=[x,y0+hh-.45,z];f=23-3*e*mv}
  if(E[2]>1.6&&ty!=='low')E[1]=Math.max(E[1],1.15);
  f*=PI/180;if(vx)vo=-.15;if(frame&&A>1){// put the subject off to their side of the screen and up, clear of the note boards
-  const dx=T[0]-E[0],dz=T[2]-E[2],D=Math.hypot(dx,dz),hf=Math.atan(Math.tan(f/2)*A),a=-side*Math.atan(.42*Math.tan(hf)),c=Math.cos(a),sn=Math.sin(a);T=[E[0]+dx*c-dz*sn,T[1]-Math.hypot(D,T[1]-E[1])*vo*Math.tan(f/2),E[2]+dx*sn+dz*c]}
+  const dx=T[0]-E[0],dz=T[2]-E[2],D=Math.hypot(dx,dz),hf=Math.atan(Math.tan(f/2)*A),a=-side*Math.atan((ASIDE[ty]||.42)*(.62+.38*Math.min(1,1.78/A))*Math.tan(hf)),c=Math.cos(a),sn=Math.sin(a);T=[E[0]+dx*c-dz*sn,T[1]-Math.hypot(D,T[1]-E[1])*vo*Math.tan(f/2),E[2]+dx*sn+dz*c]}
  return{e:E,a:T,f,ty,who}}
 function game(t,bt){const ph_=G.photo,fz=ph_?.freeze,T=fz?ph_.T:performance.now()/1e3,dt=fz?0:clamp(T-lastT,0,lock?.6:.05);if(ph_)scale=1;else pace(T);lastT=performance.now()/1e3;const w=W,h=Hh;host($('play'),w,h);const P=G.P,by=k=>P.find(p=>p.part===k)||(k==='g'?P.find(p=>p.part==='r'):null),outs={},flub={};for(const k of'gbdv'){const p=by(k);if(p){outs[k]=p.out;flub[k]=!p.vox&&performance.now()-(p.mT||-9e3)<450}}const vo=P.some(p=>p.on),top=Math.max(...P.map(p=>p.streak));
  const s0=stage({v:G.venue,t,T,bt,E:evs(G.plan),cast:G.cast||={...cast3(P)},tier:tierOf(S.car),hype:clamp(G.crowd*.75+Math.min(1,top/50)*.35,0,1),on:vo,outs,flub,dt,vx:undefined});s0.on=vo;shake=Math.max(0,shake-dt*2.6);const sk=ph_?0:shake*shake*.09,inn=sm(-3,.2,t/G.rate),A=w/h,bz=calm?0:Math.pow(1-(bt-Math.floor(bt)),3)*.05*hypeS;

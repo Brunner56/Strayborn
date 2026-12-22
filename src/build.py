@@ -277,6 +277,10 @@ rep(' <div class="note"><h3>The rules</h3>',' <section class="note" id="svBox"><
 rep("function show(n){cur=n;for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);","function show(n){cur=n;if(!G){if(n!=='setup')micOff();X3?.retry()}for(const s of document.querySelectorAll('main'))s.hidden=s.id!==n;scrollTo(0,0);UI.paint();")
 i=s.index('</head>');s=s[:i]+'<style>'+R('ui.css')+R('ui2.css')+'</style>'+s[i:]
 
+# fonts travel inside the page, so the game looks the same offline (Barlow, SIL Open Font License: fonts/OFL.txt)
+i=s.index('<link rel="stylesheet" href="https://fonts.googleapis.com');j=s.index('>',i)+1
+face=lambda fam,w,st,f:"@font-face{font-family:'%s';font-weight:%s;font-style:%s;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}"%(fam,w,st,base64.b64encode(open('fonts/'+f,'rb').read()).decode())
+s=s[:i]+'<style>'+''.join(face('Barlow',w,'normal','barlow-%d.woff2'%w) for w in(400,500,600,700))+face('Barlow Condensed',800,'italic','barlowcondensed-800i.woff2')+'</style>'+s[j:]
 # page icon (stops a missing favicon request on every launch)
 rep('</title>','</title><link rel="icon" type="image/png" href="data:image/png;base64,'+base64.b64encode(open('../logo/icon.png','rb').read()).decode()+'">')
 open('index.html','w',encoding='utf8').write(s)
