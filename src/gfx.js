@@ -156,7 +156,7 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  float fur=K.x,cav=K.z,ed=K.w,l=dot(tx,vec3(.3,.59,.11));vec3 raw=a;a=mix(a,C.rgb,fur*.95);
  if(far<.99){vec3 d1=dFdx(W),d2=dFdy(W),p2=cross(d2,n),p1=cross(n,d1);vec2 u1=dFdx(Z.xy),u2=dFdy(Z.xy);vec3 tg=p2*u1.x+p1*u2.x,bt_=p2*u1.y+p1*u2.y;float iv=inversesqrt(max(max(dot(tg,tg),dot(bt_,bt_)),1e-20));vec3 tn=textureLod(gn,Z.xy,clamp(ml-.4,0.,2.)).rgb*2.-1.;tn.y=-tn.y;tn.xy*=(1.-far)*(1.-fur)*1.15;n=normalize(mat3(tg*iv,bt_*iv,n)*tn);if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);}
  float mx=max(raw.r,max(raw.g,raw.b))+1e-4,st=(mx-min(raw.r,min(raw.g,raw.b)))/mx,lea=K.y*(1.-fur),clo=(1.-K.y)*(1.-fur),met=lea*smoothstep(.24,.42,l)*(1.-far)*smoothstep(.9,.5,st)*smoothstep(.55,.85,ed)*.8;
- if(fdy.a>0.&&fur>.4)a=mix(a,dye(a,max(Z.z,.6),0.),smoothstep(.4,.6,fur));
+ if(fdy.a>0.&&fur>.4)a=mix(a,dye(a,max(Z.z,.9),0.),smoothstep(.4,.6,fur));
  // a dyed jacket takes the colour everywhere it is leather (red patches and metal keep theirs); the painted-on highlights are pressed flat first so they don't show as bare blotches
  if(hdy.a>0.){float ly=dot(a,vec3(.3,.59,.11)),pt=smoothstep(.68,.8,1.-max(raw.g,raw.b)/mx)*smoothstep(.03,.07,ly);a=mix(a,tone(hdy.rgb,(.34+.62*pow(ly/(ly+.09),.8))*(.55+.45*cav)),smoothstep(.3,.7,C.a)*lea*(1.-met)*(1.-pt));}
  // what the scan painted as bright chips on leather are studs, zips and buckles; warm ones are brass
