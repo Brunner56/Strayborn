@@ -18,8 +18,8 @@ const GLBX=(()=>{
   return{names,par,ibm,meshes,mats}};
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  // one interleaved buffer in the layout the skinned shader reads (see skinVao): p n c m i0(uv,0,1) joints weights
- const upload=(m,gloss,lay)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
-  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:0;F[f+15]=1;
+ const upload=(m,gloss,lay,zone)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
+  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:zone?-zone[i*2]:0;if(zone)F[f+9]=zone[i*2+1];F[f+15]=1;
    const w=[0,1,2,3].map(k=>m.wt[i*4+k]),s=w.reduce((a,b)=>a+b,0)||1,q=w.map(x=>Math.round(x/s*255));q[q.indexOf(Math.max(...q))]+=255-q.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){U[i*72+64+k]=m.jt[i*4+k];U[i*72+68+k]=q[k]}}
   const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);return{...skinVao(vb,m.idx),vb,ready:1}};
  // characters cut from the same sheet carry identical images: each picture is uploaded once and shared (4K maps are ~85 MB apiece on the card)
@@ -37,6 +37,15 @@ const GLBX=(()=>{
  const sst=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
  // leather pieces: soft, broad sheen broken up by a fine grain, blurred reflections (sharp lobes made the jacket read as vinyl)
  const LEATHER=new Set(['jacket']);
+ // which part of a skin a vertex belongs to, for the locker's colour jobs: [coat, jacket] weights per vertex.
+ // coat 1 = head and tail (all fur), .5 = arms (fur only where the texture is warm: gloves and bracers share those bones); jacket ends at the rolled-up cuffs and above the belt
+ // open = half the width of the shirt showing between the lapels, which keeps its own colour
+ const OPEN={fox_punk:.062,wolf_punk:.095};
+ const ZONE=(m,P,open)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
+  arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
+  for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
+   const tail=Math.min(1,w[2]+(w[5]+w[0])*sst(hp[2]-.11,hp[2]-.15,z)*sst(hp[1]+.1,hp[1]+.04,y)*.85),A=arm[x*(arm[0].e[0]||1)>0?0:1],t=(x-A.e[0])*A.d[0]+(y-A.e[1])*A.d[1]+(z-A.e[2])*A.d[2];
+   o[i*2]=Math.min(1,w[1]+tail+(w[3]+w[0]+(w[4]+w[5])*sst(hp[2]-.03,hp[2]-.07,z)*sst(hp[1]+.24,hp[1]+.18,y))*.5);o[i*2+1]=(w[3]*sst(.42,.28,t)+w[4]+w[5]*sst(hp[1]+.07,hp[1]+.1,y))*(1-tail)*(z>hp[2]&&w[3]<.5?sst(open-.012,open+.012,Math.abs(x-hp[0])):1)}return o};
  const LAYER={jacket:(m,names)=>{const ua=new Set(['upper_arm.L','upper_arm.R'].map(n=>names.indexOf(n))),n=m.pos.length/3,o=new Float32Array(n);
   for(let i=0;i<n;i++){let w=0;for(let k=0;k<4;k++)if(ua.has(m.jt[i*4+k]))w+=m.wt[i*4+k];o[i]=sst(.45,.9,w)}return o}};
  // elbows: Tripo binds the sleeve with a narrow upper-arm/forearm seam, so a hard bend (singing) folds the sleeve into itself and
@@ -119,7 +128,7 @@ const GLBX=(()=>{
   if(OV)for(const m of Object.values(P.meshes))tuck(m,P,OV);
   // torso surface points (model rest), so straps and other worn-over gear can be laid on top of the real clothes
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
-  const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names)),...T[m.mat],pri:1,lea:LEATHER.has(file)}));
+  const pieces=Object.entries(P.meshes).map(([name,m])=>({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),file==='body'?ZONE(m,P,OPEN[set]||0):null),...T[m.mat],pri:1,lea:LEATHER.has(file)}));
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]});return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
  // a set whose file turned out broken or unreachable: the animal goes back to its built character
  const fail=set=>{ok[set+'!']=false};
