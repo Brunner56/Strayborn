@@ -29,18 +29,22 @@ const GROOM=()=>{
   for(let j=0;j<M;j++){const i=rep[j];for(let k=0;k<4;k++)W[j*7+kind[jt[i*4+k]]]+=wt[i*4+k];zc[j]=zone[i*2];zj[j]=zone[i*2+1]}
   const seg=(p,a,b)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1,t=((p[0]-a[0])*d[0]+(p[1]-a[1])*d[1]+(p[2]-a[2])*d[2])/l;return[t,nz(d)]};
   const head=hd('head'),neck=hd('neck'),nose=c.nose,arm=['L','R'].map(s=>[hd('forearm.'+s),hd('hand.'+s)]),TJ=[0,1,2,3].map(i=>hd('tail.'+i));let F=new Float32Array(M);const tl=new Float32Array(M),tdist=(x,y,z)=>{let bd=9;for(let i=0;i<3;i++){const t=cl(seg([x,y,z],TJ[i],TJ[i+1])[0]);bd=min(bd,hypot(x-mix(TJ[i][0],TJ[i+1][0],t),y-mix(TJ[i][1],TJ[i+1][1],t),z-mix(TJ[i][2],TJ[i+1][2],t)))}return bd};const Vs=smooth(V,3,3);
-  for(let j=0;j<M;j++){const x=P[j*3],y=P[j*3+1],z=P[j*3+2],r=Vs[j*3],g=Vs[j*3+1],b=Vs[j*3+2],l=r*.3+g*.59+b*.11,mx=max(r,g,b)+1e-4,mn=min(r,g,b),sat=(mx-mn)/mx,w=j*7,warm=ss(.012,.05,g-b)*ss(.05,.1,l),orange=c.atlas?ss(.045,.09,(g-b)/mx)*ss(.6,.75,sat)*ss(.03,.06,l):0,red=ss(.62,.75,1-g/mx)*ss(.6,.4,abs(g-b)/mx*3)*(1-orange);let q=0;
+  for(let j=0;j<M;j++){const x=P[j*3],y=P[j*3+1],z=P[j*3+2],r=Vs[j*3],g=Vs[j*3+1],b=Vs[j*3+2],l=r*.3+g*.59+b*.11,mx=max(r,g,b)+1e-4,mn=min(r,g,b),sat=(mx-mn)/mx,w=j*7,warm=ss(.012,.05,g-b)*ss(.05,.1,l),orange=c.atlas&&!c.grey?ss(.045,.09,(g-b)/mx)*ss(.6,.75,sat)*ss(.03,.06,l):0,red=ss(.62,.75,1-g/mx)*ss(.6,.4,abs(g-b)/mx*3)*(1-orange);let q=0;
    // collar and bandana share the head's bones low down: only light, un-red parts count there
    const lowk=ss(c.collar+.05,c.collar+.02,y+(z-head[2])*c.slope),pale=ss(.05,.11,l)*(1-red);
-   q=max(q,W[w+1]*(1-lowk*(1-pale)));tl[j]=W[w+1]<.3?ss(.32,.25,tdist(x,y,z))*ss(TJ[0][2]+.045,TJ[0][2]+.01,z)*ss(.25,.45,W[w+2]+(W[w+5]>.3?ss(TJ[0][1]+.1,TJ[0][1]+.06,y)*ss(.09,.06,abs(x))*(warm>.4||c.tailAll?1:.0):0)-W[w+6]*1.2):0;q=max(q,tl[j]);
+   // a grey coat has no strong colour in it: anything rusty near the collar is trim
+   q=max(q,W[w+1]*(1-lowk*(1-pale))*(c.grey?1-ss(.5,.66,sat)*ss(c.collar+.13,c.collar+.08,y):1));tl[j]=W[w+1]<.3?ss(.32,.25,tdist(x,y,z))*ss(TJ[0][2]+.045,TJ[0][2]+.01,z)*ss(.25,.45,W[w+2]+(W[w+5]>.3?ss(TJ[0][1]+.1,TJ[0][1]+.06,y)*ss(.09,.06,abs(x))*(warm>.4||c.tailAll?1:.0):0)-W[w+6]*1.2):0;q=max(q,tl[j]);
    if(W[w+4]>.3&&y>neck[1]-.02&&z>neck[2]&&abs(x)<.075)q=max(q,ss(.1,.17,l)*(1-red)*ss(.75,.6,sat)*ss(c.throat-.012,c.throat+.012,y));
    if(W[w+1]+W[w+4]>.6&&abs(x)<.11)q=max(q,orange*ss(c.throat-.005,c.throat+.015,y));
-   if(W[w+3]>.5){q=max(q,ss(c.cuff[0]-.008,c.cuff[0]+.008,y)*ss(c.cuff[1]+.008,c.cuff[1]-.008,y)*max(warm*ss(.07,.12,l),ss(.1,.17,l),c.atlas?ss(.72,.85,sat)*ss(.03,.06,l):0))}
-   if(W[w+6]>.6&&y>.13&&tl[j]<.1)q=max(q,ss(.18,.35,sat)*(y<c.ankle?ss(.022,.05,l)*(c.atlas?ss(.5,.7,sat):1)*ss(c.boot,c.boot+.012,y):c.knee&&y<.56?ss(.004,.02,g-b)*ss(.09,.15,l)*ss(.35,.5,sat):0));
+   if(W[w+3]>.5){q=max(q,ss(c.cuff[0]-.008,c.cuff[0]+.008,y)*ss(c.cuff[1]+.008,c.cuff[1]-.008,y)*max(warm*ss(.07,.12,l),c.grey?ss(.03,.06,l):ss(.1,.17,l),c.atlas?ss(.72,.85,sat)*ss(.03,.06,l):0))}
+   if(W[w+6]>.6&&y>.13&&tl[j]<.1)q=max(q,c.grey?ss(.018,.045,l)*ss(c.boot,c.boot+.01,y)*ss(c.ankle+.01,c.ankle-.004,y):ss(.18,.35,sat)*(y<c.ankle?ss(.022,.05,l)*(c.atlas?ss(.5,.7,sat):1)*ss(c.boot,c.boot+.012,y):c.knee&&y<.56?ss(.004,.02,g-b)*ss(.09,.15,l)*ss(.35,.5,sat):0));
    F[j]=q}
   // the tail's underside is bound partly to the legs, and its root to the hips and painted a deep shadowed red: follow the fur outward from the part that is surely tail
   {const Qe=[];for(let j=0;j<M;j++)if(tl[j]>.6)Qe.push(j);while(Qe.length){const j=Qe.pop();for(let k=st[j];k<st[j+1];k++){const i=nb[k];if(tl[i]>.6||W[i*7+1]>.1||W[i*7+3]>.1)continue;const l=Vs[i*3]*.3+Vs[i*3+1]*.59+Vs[i*3+2]*.11;const dt=tdist(P[i*3],P[i*3+1],P[i*3+2]),root=dt<.17&&P[i*3+2]<TJ[0][2]+.012&&W[i*7+6]<.15&&Vs[i*3]>.02&&Vs[i*3+1]<Vs[i*3]*.13;if((l>.075&&dt<.3||root)&&P[i*3+1]>.3){tl[i]=1;F[i]=1;Qe.push(i)}}}}
   if(o.t0)for(let i=o.t0;i<N;i++)F[id[i]]=tl[id[i]]=i<o.t1?1:0;
+  // pieces built by hand (a new tail, chain links, studs) are known by their size: c.parts = {vertex count: 'fur' or 'metal'}
+  const Mt=new Uint8Array(M);if(c.parts){const up=Int32Array.from({length:M},(_,i)=>i),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},n=new Int32Array(M);for(let i=0;i<idx.length;i+=3){const a=root(id[idx[i]]);up[root(id[idx[i+1]])]=a;up[root(id[idx[i+2]])]=root(a)}
+   for(let j=0;j<M;j++)n[root(j)]++;for(let j=0;j<M;j++){const k=c.parts[n[root(j)]];if(k==='fur')F[j]=tl[j]=1;if(k==='metal'){F[j]=tl[j]=0;Mt[j]=1}}}
   // a tail the generator left hollow or torn is replaced: the scraps come off and a clean, closed one takes their place
   else if(c.tail){const C=c.tail,E=[C.root,...TJ.slice(1)],e=nz([E[3][0]-E[2][0],E[3][1]-E[2][1],E[3][2]-E[2][2]]);E.push(E[3].map((v,i)=>v+e[i]*C.ext));const ix=[];for(let t=0;t<T*3;t+=3){let k=0;for(let q=0;q<3;q++){const j=I[t+q],x=P[j*3],y=P[j*3+1],z=P[j*3+2];if(tl[j]>.3||z<C.back&&y>.3&&abs(x)<C.half&&tdist(x,y,z)<.34||z<.1&&y>.4&&y<C.from[1]-.17&&abs(x)<.075||z<.06&&y>.52&&y<C.from[1]-.17&&abs(x)<.2||z<.1&&y>=C.from[1]-.17&&y<C.from[1]+.04&&abs(x)<(y<C.from[1]-.02?.125:.105))k++}if(!k)ix.push(idx[t],idx[t+1],idx[t+2])}
    // loose scraps that hung from it go too
@@ -81,7 +85,7 @@ const GROOM=()=>{
   let Le=new Float32Array(M);for(let j=0;j<M;j++){const x=P[j*3],y=P[j*3+1],z=P[j*3+2],w=j*7,h=hd('hips')[1],A=arm[x>0?0:1],t=W[w+3]>.5?seg([x,y,z],...A)[0]:0,r=Vs[j*3],g=Vs[j*3+1],b=Vs[j*3+2],mx=max(r,g,b)+1e-4,red=(r-max(g,b))/mx>.6&&r>.05&&y>neck[1]-.12&&abs(x)<.09;
    Le[j]=red?0:max(zj[j],W[w+3]>.5&&y<c.cuff[0]+.01?1:0,W[w+6]>.5&&y<c.boot?1:0,ss(h-.01,h+.015,y)*ss(h+.1,h+.07,y)*W[w+5],W[w+1]>.3&&F[j]<.5?1:0)}Le=smooth(Le,1,3);
   const oP=new Float32Array(N*3),oN=new Float32Array(N*3),oC=new Float32Array(N*3);for(let i=0;i<N;i++){const j=id[i],m=cl(F[j]*1.5);for(let k=0;k<3;k++){oP[i*3+k]=Q[j*3+k];oN[i*3+k]=mix(o.nrm[i*3+k],n1[j*3+k],m);oC[i*3+k]=VC[j*3+k]}
-   const a=cl(1+min(0,h1s[j])/.0032)*.45+cl(1+min(0,h2s[j])/.016)*.55;K[i*4]=round(F[j]*255);K[i*4+1]=round(cl(Le[j])*255);K[i*4+2]=round(cl(mix(a,1,F[j]*.6))*255);K[i*4+3]=round(cl(h1s[j]/.0026)*255)}
+   const a=cl(1+min(0,h1s[j])/.0032)*.45+cl(1+min(0,h2s[j])/.016)*.55;K[i*4]=round(F[j]*255);K[i*4+1]=Mt[j]?255:round(cl(Le[j])*200);K[i*4+2]=round(cl(mix(a,1,F[j]*.6))*255);K[i*4+3]=round(cl(h1s[j]/.0026)*255)}
   /* grow the hairs */
   const len=new Float32Array(T),cnt=new Float32Array(T),hairy=(j,y)=>y>neck[1]&&W[j*7+3]<.5&&tl[j]<.1,reg=(p,w,j)=>{const[x,y,z]=p;if(W[w+1]>.02||hairy(j,y)&&z<neck[2]+.02){const back=1-Fc[j],e=Ez[j],q=hypot(x-nose[0],y-nose[1],z-nose[2]);let l=mix(mix(.0045,.0105,ss(.03,.16,q)),.03,back*(1-e));
      // cheeks and throat run longer than the brow and the top of the muzzle
@@ -103,7 +107,7 @@ const GROOM=()=>{
    // locks: tips lean to the middle of their tuft, more where the coat is long
    const ce=max(.0035,l0*.36),cx=floor(x/ce),cy=floor(y/ce),cz=floor(z/ce),jx=(cx+.5+(at(cx,cy,cz)-.5)*.7)*ce-x,jy=(cy+.5+(at(cy,cz,cx)-.5)*.7)*ce-y,jz=(cz+.5+(at(cz,cx,cy)-.5)*.7)*ce-z,jn=jx*n[0]+jy*n[1]+jz*n[2],jq=(.35+.45*long)/.014,kt=(.8+.4*at(cx*7,cy*5,cz*3))*(gd?1.14:.94)*(.9+.2*rn());
    const up=.0004+l0*.02;D.setFloat32(s,x+n[0]*up,true);D.setFloat32(s+4,y+n[1]*up,true);D.setFloat32(s+8,z+n[2]*up,true);for(let k=0;k<3;k++){D.setInt8(s+12+k,i8(n[k]));D.setInt8(s+16+k,i8(e0[k]))}D.setInt8(s+15,i8(rn()*2-1));D.setInt8(s+19,i8(rn()*2-1));D.setInt8(s+20,i8((jx-n[0]*jn)*jq));D.setInt8(s+21,i8((jy-n[1]*jn)*jq));D.setInt8(s+22,i8((jz-n[2]*jn)*jq));
-   for(let k=0;k<3;k++)D.setUint8(s+24+k,round(sqrt(cl(g(VC,k)*kt/1.5))*255));D.setUint8(s+27,round(cl(zc[m]>.4?max(zc[m],W[m*7+3]>.5||W[m*7+6]>.5?.9:zc[m]):.9)*255));{// blend the three corners' bones, as the skin under the root does: taking one corner's buried hairs in bands where the tail bends
+   for(let k=0;k<3;k++)D.setUint8(s+24+k,round(sqrt(cl(g(VC,k)*kt/1.5))*255));D.setUint8(s+27,round(cl(c.grey?.95:zc[m]>.4?max(zc[m],W[m*7+3]>.5||W[m*7+6]>.5?.9:zc[m]):.9)*255));{// blend the three corners' bones, as the skin under the root does: taking one corner's buried hairs in bands where the tail bends
     BW.fill(0);for(let c=0;c<3;c++){const i=rep[c?c>1?d:b:a]*4,s=c?c>1?v:u:w;for(let k=0;k<4;k++)BW[jt[i+k]]+=wt[i+k]*s}const bj=[0,0,0,0],bw=[0,0,0,0];for(let c=0;c<3;c++){const i=rep[c?c>1?d:b:a]*4;for(let k=0;k<4;k++){const j=jt[i+k],s=BW[j];if(!s)continue;BW[j]=0;let e=0;for(let h=1;h<4;h++)if(bw[h]<bw[e])e=h;if(s>bw[e]){bw[e]=s;bj[e]=j}}}
     const ws=bw[0]+bw[1]+bw[2]+bw[3]||1,wq=bw.map(q=>round(q/ws*255));wq[wq.indexOf(max(...wq))]+=255-wq[0]-wq[1]-wq[2]-wq[3];for(let k=0;k<4;k++){D.setUint8(s+28+k,bj[k]);D.setUint8(s+32+k,wq[k])}}// must add to exactly 255: one step short sinks a hair 6 mm into the skin
    D.setUint8(s+36,round(sqrt(cl(Lh/.25))*255));D.setUint8(s+37,20);D.setUint8(s+38,round(cl(.55+.45*cl(1+h2s[m]/.02))*255));D.setUint8(s+39,round(cl(tl[m]>.3?.72:W[m*7+1]>.3?.45:.6)*255));D.setFloat32(s+40,x,true);D.setFloat32(s+44,y,true);D.setFloat32(s+48,z,true)}
@@ -114,12 +118,8 @@ const GROOM=()=>{
 const GROOMS={
  fox_punk:{nose:[-.033,1.462,.352],pad:[.02,.0155,.02],eyes:[[-.0615,1.5205,.0175,.0072,-.28],[.0195,1.5195,.0175,.0072,.28]],eyeZ:.265,collar:1.405,slope:.42,throat:1.368,cuff:[.995,1.14],ankle:.325,knee:1,boot:.245,crown:9,len:1,iris:[.62,.36,.03],atlas:2,irs:1.32,
   fix:[]},
- wolf_punk:{nose:[-.004,1.592,.396],pad:[.021,.017,.02],eyes:[[-.051,1.664,.0165,.0085,.2],[.046,1.661,.0165,.0085,-.2]],eyeZ:.3,collar:1.5,slope:-.25,throat:1.48,cuff:[1.07,1.165],ankle:.352,knee:0,boot:.288,crown:9,len:1.1,iris:[.7,.4,.05],
-  fix:[{at:'legs',k:.85,l:[.05,.35],lo:[.05,.047,.05],hi:[.4,.37,.35]},{at:'nape',k:.6,l:[.03,.35],lo:[.1,.095,.1],hi:[.46,.43,.42]}],
-  // the generator left this wolf's left forearm and hand in shreds: rebuilt as a mirror of the right one (heights: where the good arm is taken from, where the bad one is cut)
-  mirror:{from:'R',top:1.17,cut:1.15},
-  // its tail came out hollow and orange: a closed grey one instead (radius, extra length past the last joint, height the torn one is cut from, where the new one starts, where the pale tip starts, colours in linear light)
-  tail:{r:.112,ext:.15,from:[0,.93,.12],root:[0,1.065,.13],back:.045,half:.16,tip:.76,top:[.075,.07,.076],side:[.27,.25,.25],end:[.55,.51,.46]}}};
+ wolf_punk:{nose:[-.055,1.584,.355],pad:[.0225,.0177,.02],eyes:[[-.0896,1.6535,.0165,.0072,-.34],[.001,1.654,.0165,.0072,.34]],eyeZ:.25,collar:1.52,slope:.4,throat:1.475,cuff:[1.064,1.205],ankle:.335,knee:0,boot:.275,crown:9,len:1.1,iris:[.6,.33,.035],atlas:2,irs:1.4,grey:1,parts:{6442:'fur',280:'metal',97:'metal'},
+  fix:[{at:'nape',k:.8,l:[.04,.4],lo:[.022,.023,.027],hi:[.15,.155,.168]}]}};
 const GOPT=()=>{const m=k=>typeof location!=='undefined'&&new RegExp(k+'=([\\d.]+)').exec(location.search);return{len:+(m('flen')?.[1]||1),wild:+(m('fwild')?.[1]||0),max:+(m('fmax')?.[1]||300000)}};
 const groomed=async(blob,o)=>{ // decode and groom off the main thread; falls back to doing it here
  const src='const G=('+GROOM+')();onmessage=async e=>{try{const{b,o}=e.data,m=await createImageBitmap(b),c=new OffscreenCanvas(m.width,m.height),x=c.getContext("2d",{willReadFrequently:true});x.drawImage(m,0,0);const t0=performance.now(),r=G({...o,px:x.getImageData(0,0,m.width,m.height).data,pw:m.width,ph:m.height});r.ms=Math.round(performance.now()-t0);postMessage({r},[r.pos.buffer,r.nrm.buffer,r.col.buffer,r.k.buffer,r.hair])}catch(r){postMessage({err:String(r&&r.stack||r)})}}';

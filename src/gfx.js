@@ -155,7 +155,7 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  vec2 ux=dFdx(Z.xy)*4096.,uy=dFdy(Z.xy)*4096.;float ml=.5*log2(max(max(dot(ux,ux),dot(uy,uy)),1e-6)),far=smoothstep(1.1+atl,2.6+atl,ml);if(Z.x<0.)far=1.;vec3 tx=pow(textureLod(gt,Z.xy,clamp(ml-.4,0.,2.+atl)).rgb,vec3(2.2)),a;if(Z.x<0.)tx=C.rgb;a=mix(tx,C.rgb,far);
  float fur=K.x,cav=K.z,ed=K.w,l=dot(tx,vec3(.3,.59,.11));vec3 raw=a;a=mix(a,C.rgb,fur*.95);
  if(far<.99){vec3 d1=dFdx(W),d2=dFdy(W),p2=cross(d2,n),p1=cross(n,d1);vec2 u1=dFdx(Z.xy),u2=dFdy(Z.xy);vec3 tg=p2*u1.x+p1*u2.x,bt_=p2*u1.y+p1*u2.y;float iv=inversesqrt(max(max(dot(tg,tg),dot(bt_,bt_)),1e-20));vec3 tn=textureLod(gn,Z.xy,clamp(ml-.4,0.,2.+atl)).rgb*2.-1.;tn.y=-tn.y;tn.xy*=(1.-far)*(1.-fur)*1.15;n=normalize(mat3(tg*iv,bt_*iv,n)*tn);if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);}
- float mx=max(raw.r,max(raw.g,raw.b))+1e-4,st=(mx-min(raw.r,min(raw.g,raw.b)))/mx,lea=K.y*(1.-fur),clo=(1.-K.y)*(1.-fur),met=lea*smoothstep(.24,.42,l)*(1.-far)*smoothstep(.9,.5,st)*smoothstep(.55,.85,ed)*.8;
+ float mx=max(raw.r,max(raw.g,raw.b))+1e-4,st=(mx-min(raw.r,min(raw.g,raw.b)))/mx,ky=min(K.y*1.275,1.),lea=ky*(1.-fur),clo=(1.-ky)*(1.-fur),met=lea*smoothstep(.24,.42,l)*(1.-far)*smoothstep(.9,.5,st)*smoothstep(.55,.85,ed)*.8;float mk=smoothstep(.9,.96,K.y)*(1.-fur);met=max(met,mk*.9);
  if(fdy.a>0.&&fur>.4)a=mix(a,dye(a,max(Z.z,.9),0.),smoothstep(.4,.6,fur));
  // a dyed jacket takes the colour everywhere it is leather (red patches and metal keep theirs); the painted-on highlights are pressed flat first so they don't show as bare blotches
  if(hdy.a>0.){float ly=dot(a,vec3(.3,.59,.11)),pt=smoothstep(.68,.8,1.-max(raw.g,raw.b)/mx)*smoothstep(.03,.07,ly);a=mix(a,tone(hdy.rgb,(.34+.62*pow(ly/(ly+.09),.8))*(.55+.45*cav)),smoothstep(.3,.7,C.a)*lea*(1.-met)*(1.-pt));}
@@ -175,7 +175,7 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  if(wet>0.){n=normalize(mix(n,en,wet));ro=mix(ro,.12,wet);f0=mix(f0,.04,wet);fur*=1.-wet;}
  float ao=A*mix(cav*cav,1.,.12)*(in0?.35:1.);
  float s=1.;if(shOn>.5&&flip<.5){@SHADOW@}
- float nv=max(dot(n,v),1e-3),ndl=dot(n,kd),wrap=.28*fur+.08*clo;float al=ro*ro;vec3 F0=mix(vec3(f0),mix(vec3(.62,.6,.57),a*2.2+.18,smoothstep(.15,.4,st)),met);ro=mix(ro,.34,met);al=ro*ro;
+ float nv=max(dot(n,v),1e-3),ndl=dot(n,kd),wrap=.28*fur+.08*clo;float al=ro*ro;vec3 F0=mix(vec3(f0),mix(vec3(.62,.6,.57),a*2.2+.18*(1.-mk),smoothstep(.15,.4,st)),met);ro=mix(ro,mix(.34,.5,mk*smoothstep(.15,.4,st)),met);al=ro*ro;
  vec3 Ld=mix(gnd,amb,n.y*.5+.5)*ao*.85+kc*(max(0.,(ndl+wrap)/(1.+wrap))*s*.95+.13*nv*ao),sp=kc*s*ggx(n,v,kd,al);
  for(int i=0;i<4;i++){vec3 d=lp[i]-W;float q=1./(1.+dot(d,d)*.13);d=normalize(d);Ld+=lc[i]*max(0.,(dot(n,d)+.12+wrap)/(1.12+wrap))*q*.72*mix(ao,1.,.4);sp+=lc[i]*q*ggx(n,v,d,al);}
  float ns_=1.-fur;sp*=(.25+.75*ao)*ns_*(1.-.35*lea*(1.-met));vec3 r0=reflect(-v,n),t1=normalize(cross(r0,vec3(.01,1.,.02))),t2=cross(r0,t1);float bw=al*1.2;vec3 ev=(env(r0)*2.+env(normalize(r0+t1*bw))+env(normalize(r0-t1*bw))+env(normalize(r0+t2*bw))+env(normalize(r0-t2*bw)))/6.;vec2 AB=envB(ro,nv);
