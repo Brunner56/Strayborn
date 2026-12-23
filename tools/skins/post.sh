@@ -1,0 +1,1 @@
+cd /tmp/w; v/bin/python face.py; v/bin/python fin.py; v/bin/python export.py /tmp/w/body.glb 2>&1 | grep -c Finished; cp body.glb /home/user/Strayborn/src/models/fox_punk/body.glb; cd /home/user/Strayborn/src; bash build.sh | grep -i err
