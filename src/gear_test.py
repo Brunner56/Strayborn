@@ -16,6 +16,11 @@ async def main():
      const had=ev('earned')(c);c.fans=12000;ev('hasSkin')('fox')&&ok('announced',/Gold rings/.test(ev('gearNews')(c,had)));ok('quiet otherwise',ev('gearNews')(c,ev('earned')(c))==='');
      ok('every need exists',ev('EARNED')().every(([,q])=>ev('FEAT')[q[3].need]));
      const d=ev('fresh')('wolf');ok('fresh wears none',d.top==='tp0'&&d.eyes==='ey0');const old={...d};delete old.top;delete old.eyes;ok('old saves open',ev('opt')('top',old.top)[0]==='tp0');
+     for(const s of ev('SKINW')){ok('slot '+s,ev('CAT')[s]&&ev('CAT')[s][1].length>1);ok('nothing first '+s,!ev('CAT')[s][1][0][2]&&!ev('CAT')[s][1][0][3].need);const O=ev('CAT')[s][1];ok('ids '+s,new Set(O.map(q=>q[0])).size===O.length);ok('fresh '+s,ev('opt')(s,d[s])===O[0]);ok('prices '+s,O.every(q=>!q[3].need||q[2]>0))}
+     const all=Object.values(ev('CAT')).flatMap(q=>q[1].map(o=>o[0]));ok('no id twice',new Set(all).size===all.length);
+     const e=ev('EARNED')().map(([,q])=>q[0]);ok('new rewards are earned',['ca1','ms1','ms2','ja4','au3'].every(x=>e.includes(x)));
+     c.gigs=59;ok('cape waits',!owns('ca1'));c.gigs=60;ok('cape at 60 gigs',owns('ca1'));c.stars={};for(let i=0;i<14;i++)c.stars[(i%7)+'-'+(i/7|0)]=5;ok('sparks wait',!owns('au3'));c.stars['6-3']=5;ok('sparks at 15',owns('au3'));
+     ok('outfits close the slots they cover',ev('CAT').skin[1].filter(q=>/santa|vest|trench/.test(q[3].set)).every(q=>q[3].off.every(s=>ev('CAT')[s])));
      return bad}""")
     # the skins need a server, so here the character is a classic one: skin-only slots must stay out of the wardrobe
     print('failed:',r,'page errors:',errs);assert not r and not errs;print('gear_test passed');await b.close()

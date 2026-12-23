@@ -17,3 +17,14 @@ Use `F.sd` (distance to skin), `F.hit` and `F.lift` to lay things on the head. C
 `sheet` makes cloth or leather from a grid of points, `cotton` gives it the printed pattern (drawn in the skin shader), and `hat` makes a hat the ears cut their own holes in.
 Bones are the model's joints (`JT`), so a piece can follow the jaw, an ear or an arm.
 Check front, both sides, back, below, and the vocals pose. Test: `python3 gear_test.py`.
+
+## Body gear, paint and effects
+
+`BODY` in `snap.js` holds gloves, wristbands, gauntlets, boots, collars, chains, belt, cape and tail bands. They use more grids from `headfit.py`:
+`bd` (neck and trunk), `fa` and `hd` (forearm and hand), `ft` (feet) and `tl`/`tw` (the tail's line and bones).
+Vertex code 7 is a googly eye (drawn in the shader, `pupils` in gfx2.js swings the pupils).
+
+War paint, scars, fur tips and jacket back prints have no shapes: they are drawn in the skin and hair shaders (`MARKG`/`MARKP` in gfx.js), placed from
+the eyes in `GROOMS`, so a new skin gets them for free. `art` in `GROOMS` is where the back patch sits: centre x and y, how far forward it may reach, half width.
+The four prints are `src/backart/*.webp` (made by `tools/skins/outfits/ba.py`, `cutart.py` and `patch.py`).
+Eye trails, foot smoke and streak sparks are `aura()` in gfx2.js. To see them in a still, give a `daemon.py` shot `"n":14`.

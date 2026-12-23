@@ -111,6 +111,26 @@ for ax_ in((0,0,1.),(1.,0,0)):
   for sd in 'LR':
     S_=R['upper_arm.'+sd];an=np.radians(75)*(np.sign(S_[0]) if ax_[2] else -1);wa=F[:,[g(x+sd) for x in('upper_arm.','forearm.','hand.')]].sum(1);v=P-S_;v=v*np.cos(an)+np.cross(ax_,v)*np.sin(an)+ax_*(v@ax_)[:,None]*(1-np.cos(an));Q+=(v+S_)*wa[:,None];tot+=wa
   Q+=P*(1-tot)[:,None];l1=np.linalg.norm(Q[I]-Q[np.roll(I,1,1)],axis=2);WEB2|=((l1>np.maximum(l0,.002)*5)&(l1>.012)).any(1)
-WEB=WEB|WEB2&(P[I][:,:,1].max(1)<R['upper_arm.L'][1]-.10);print('torn faces',WEB2.sum(),'cut',WEB.sum());TI=np.sort(I[WEB],1);I=I[~WEB];print('kinds',np.bincount(K,minlength=6));X=np.stack([P[:,0],-P[:,2],P[:,1]],1)
-np.savez(D+'/heat2.npz',P=X.astype('f4'));np.savez(D+'/wts2.npz',F=F.astype('f4'),names=np.array(names),tl=np.zeros(n));np.savez(D+'/bind.npz',P=P,I=I,C=C,K=K,nb=nb,cut=TI)
+WEB=WEB|WEB2&(P[I][:,:,1].max(1)<R['upper_arm.L'][1]-.10);print('torn faces',WEB2.sum(),'cut',WEB.sum());TI=np.sort(I[WEB],1);I=I[~WEB]
+# where sleeve and jacket were one lump there is no surface underneath: close every hole left, in the colour and stuff of its edge
+E=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);kk_=E[:,0]*n+E[:,1];bd=E[~np.isin(kk_,E[:,1]*n+E[:,0])];nx=defaultdict(list)
+for a,b_ in bd:nx[a].append(b_)
+used=set();aP,aC,aK,aF,aI=[],[],[],[],[];nn=n;done=0
+for a in list(nx):
+  while nx.get(a):
+    lp=[a];b_=nx[a].pop();
+    while b_!=a and nx.get(b_):lp.append(b_);b_=nx[b_].pop()
+    if b_!=a or len(lp)<3:continue
+    lp=np.array(lp);pe=np.linalg.norm(P[lp]-P[np.roll(lp,1)],axis=1).sum();ce=P[lp].mean(0)
+    if pe>.75 or ce[1]>R['neck'][1]-.03:continue
+    m=len(lp);RG=max(1,min(4,int(pe/.05)));cc=C[lp].mean(0);cp=sm(C,0)[lp];kd=np.bincount(K[lp],minlength=6).argmax();fc=F[lp].mean(0);prev=lp;j=np.arange(m);jn=(j+1)%m;done+=1;pp=P[lp].copy()
+    for q in range(RG):
+      t=(q+1)/(RG+1);cur=nn+j;nn+=m;ps=pp*(1-t)+ce*t
+      for _ in range(3*q+2):ps=ps*.5+(np.roll(ps,1,0)+np.roll(ps,-1,0))*.25
+      aP.append(ps);aC.append(cp*(1-t)+cc*t);aK.append(np.full(m,kd));aF.append(F[lp]*(1-t)+fc*t);aI.append(np.concatenate([np.c_[prev[jn],prev[j],cur[j]],np.c_[prev[jn],cur[j],cur[jn]]]));prev=cur
+    aP.append(ce[None]);aC.append(cc[None]);aK.append(np.array([kd]));aF.append(fc[None]);aI.append(np.c_[prev[jn],prev[j],np.full(m,nn)]);nn+=1
+if aP:P=np.concatenate([P]+aP);C=np.concatenate([C]+aC);K=np.concatenate([K]+aK);F=np.concatenate([F]+aF);I=np.concatenate([I]+aI)
+srt=np.sort(-F,1)[:,3:4];F=np.where(-F<=srt,F,0);F/=F.sum(1,keepdims=True);print('holes closed',done,'verts',nn-n);n=nn
+print('kinds',np.bincount(K,minlength=6));X=np.stack([P[:,0],-P[:,2],P[:,1]],1)
+np.savez(D+'/heat2.npz',P=X.astype('f4'));np.savez(D+'/wts2.npz',F=F.astype('f4'),names=np.array(names),tl=np.zeros(n));np.savez(D+'/bind.npz',P=P,I=I,C=C,K=K,nb=nb,cut=np.zeros((0,3),int))
 bpy.ops.wm.read_factory_settings(use_empty=True);me=bpy.data.meshes.new('low');me.from_pydata(X.tolist(),[],I.tolist());me.uv_layers.new(name='UVMap');me.shade_smooth();ob=bpy.data.objects.new('low',me);bpy.context.collection.objects.link(ob);bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/sk/{D}/low2.blend')
