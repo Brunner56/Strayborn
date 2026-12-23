@@ -146,11 +146,12 @@ float gao=1.,lq=0.,lr=.6;vec3 n0=n;if(gnx>.5){vec3 d1=dFdx(W),d2=dFdy(W);vec2 u1
  float dist=length(eye-W);col=mix(col,fog,1.-exp(-max(0.,dist-5.)*fd));o=vec4(col,al);}`;
 /* --- skins: whole Tripo characters. Every pixel is fur, leather, cloth or metal, and each answers light in its own way (see groom.js) --- */
 const VSM=VSK.replace('in vec3 p,n;','in vec4 z;out vec4 K;in vec3 p,n;').replace('C=vec4(c.rgb','K=z;C=vec4(c.rgb');
+// where a pose stretches the skin (an armpit under a raised arm) the bent normals can point clean away from the surface and light it like a rim: there the surface's own direction takes over
 const FM=`in vec3 W,N,O,Z;in vec4 C,K;in vec2 M;flat in float E;in float A;out vec4 o;uniform vec3 eye,kd,kc,amb,gnd,fog,lp[4],lc[4],rim,iris;uniform float fd,flip,shOn,lod;uniform mat4 SM;uniform sampler2DShadow sh;uniform sampler2DArray dt;uniform sampler2D gt,gn;uniform vec4 fdy,hdy,eyeA[2],nosA,padA;uniform vec2 eyT;uniform float atl,irs;
 ${NOISE}
 @HELP@
 vec4 tri3(float L,float s,vec3 w){vec3 q=O*s;return vec4(dtl(q.zy,L)*w.x+dtl(q.xz,L)*w.y+dtl(q.xy,L)*w.z,1.);}
-void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bool in0=flip<.5&&!gl_FrontFacing;if(in0)n=-n;if(dot(n,v)<0.&&flip<.5)n=normalize(n-v*dot(n,v)*1.02);vec3 n0=n;
+void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bool in0=flip<.5&&!gl_FrontFacing;if(in0)n=-n;if(flip<.5){vec3 q=normalize(cross(dFdx(W),dFdy(W)));q*=dot(q,v)<0.?-1.:1.;n=normalize(mix(q,n,smoothstep(-.15,.5,dot(n,q))));}if(dot(n,v)<0.&&flip<.5)n=normalize(n-v*dot(n,v)*1.02);vec3 n0=n;
  // texture close up, clean vertex colour once the scattered atlas would start to smear
  vec2 ux=dFdx(Z.xy)*4096.,uy=dFdy(Z.xy)*4096.;float ml=.5*log2(max(max(dot(ux,ux),dot(uy,uy)),1e-6)),far=smoothstep(1.1+atl,2.6+atl,ml);if(Z.x<0.)far=1.;vec3 tx=pow(textureLod(gt,Z.xy,clamp(ml-.4,0.,2.+atl)).rgb,vec3(2.2)),a;if(Z.x<0.)tx=C.rgb;a=mix(tx,C.rgb,far);
  float fur=K.x,cav=K.z,ed=K.w,l=dot(tx,vec3(.3,.59,.11));vec3 raw=a;a=mix(a,C.rgb,fur*.95);

@@ -19,7 +19,8 @@ const pose=p=>{const lk=p.leg||1,T1=T1_*lk,T2=T2_*lk,up=nz(sub(p.ch,p.pel)),tw=p
  // face: 22/23 close each eye (k 1 open, 0 shut) by squeezing toward the lower lid; 24/25 lift (+) or drop (-) each brow, with a slant (+ = inner end down, angry)
  const lin=(A,P,d=[0,0,0])=>{const t=[0,1,2].map(i=>P[i]+d[i]-(A[i][0]*P[0]+A[i][1]*P[1]+A[i][2]*P[2]));return[A[0][0],A[1][0],A[2][0],0,A[0][1],A[1][1],A[2][1],0,A[0][2],A[1][2],A[2][2],0,t[0],t[1],t[2],1]},I3=(f)=>[0,1,2].map(i=>[0,1,2].map(j=>(i===j?1:0)+f(i,j)));
  for(const s of[0,1]){const F=mt.face?.[s];if(!F){M[22+s]=M[24+s]=M[3];continue}const v=F.v,u=F.u,k=cl(p.lid?.[s]??1,.02,1.15),[by,bs]=p.brow?.[s]||[0,0];M[22+s]=mm(M[3],lin(I3((i,j)=>-(1-k)*v[i]*v[j]),F.p));M[24+s]=mm(M[3],lin(I3((i,j)=>bs*v[i]*u[j]),F.b,v.map(x=>x*by*F.h)))}
- const[tsw,tl,TL]=p.tail||[0,0,.7];let t=mm(M[0],tr(0,.935,-.125),rx(tl-(p.td??.62)),ry(tsw*.5));for(let i=0;i<3;i++){M[19+i]=mm(t,tr(0,0,i*TL/3));t=mm(t,tr(0,0,-TL/3),rx(p.tc??.34-i*.05),ry(tsw*(.6+i*.25)))}
+ // the tail: swing, lift, length, then what each joint adds on its own [swing, lift] so a flick can travel down it
+ const[tsw,tl,TL,tj]=p.tail||[0,0,.7],T0=tj?.[0]||[0,0];let t=mm(M[0],tr(0,.935,-.125),rx(tl-(p.td??.62)+T0[1]),ry(tsw*.5+T0[0]));for(let i=0;i<3;i++){M[19+i]=mm(t,tr(0,0,i*TL/3));const q=tj?.[i+1]||[0,0];t=mm(t,tr(0,0,-TL/3),rx(p.tc??.34-i*.05+q[1]),ry(tsw*(.6+i*.25)+q[0]))}
  out.M=M;out.C=C;out.up=up;out.f=f;out.r=rr;return out};
 /* where things are held. Hand space: wrist 0, fingers +y, palm +z, thumb -x on the left hand and +x on the right */
 const guitar=(p,o={})=>{const up=nz(sub(p.ch,p.pel)),tw=p.tw||0,r=nz([cos(tw),p.roll||0,-sin(tw)]),f=nz(cr(r,up)),rr=cr(up,f);return mm(basis(p.ch,rr,up,f),tr(o.x??-.06,o.y??-.395,o.z??.262),ry(o.yw??0),rx(o.t??-.1),rz(o.a??.32),sc(o.s??.93))};
