@@ -58,7 +58,9 @@ orange=(sat>.4)&(C[:,1]/np.maximum(C[:,0],.02)>.3)&(C[:,0]>.2);dark=(lum<.62)
 fz=np.interp(P[:,2],*c['top']);r=np.hypot(P[:,0]-R['neck'][0]*.5,P[:,2]+s[2]-R['neck'][2]-.02)
 colm=(r<c['col'][1])&(P[:,1]<c['col'][0])
 head=(P[:,1]>fz+.002)&~colm;chin=(P[:,2]>c['chin'][0])&(P[:,1]>c['chin'][1])&(np.abs(P[:,0])<.09)&~((lum>.75)&(P[:,2]<c['chin'][0]+.02)&(np.abs(P[:,0])>.06));head|=chin
-tuft=np.zeros(n,bool) if not c['tuft'] else (P[:,1]>fz-.07)&(P[:,1]>c['col'][0]-.03)&(orange if c['tuft']=='orange' else dark&~((sat>.5)))&~colm;head|=tuft
+tuft=np.zeros(n,bool) if not c['tuft'] else (P[:,1]>fz-.07)&(P[:,1]>c['col'][0]-.03)&(orange if c['tuft']=='orange' else dark&~((sat>.5)))&~colm
+if c.get('tuftr'):tuft&=(r<c['tuftr'])&(C[:,1]>.5*C[:,0])
+head|=tuft
 head|=(np.asarray(A@head.astype(float)).ravel()/np.maximum(np.asarray(A.sum(1)).ravel(),1)>.5)
 # hands: the dark glove past the cuff
 hand=np.zeros(n,bool);P2=P+s

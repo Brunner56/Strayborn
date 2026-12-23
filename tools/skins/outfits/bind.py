@@ -10,10 +10,21 @@ from cfg import CFG
 Image.MAX_IMAGE_PIXELS=None
 D=sys.argv[1];c=CFG[D];z=np.load(D+'/cut.npz');P,N,C,I=z['P'].astype(float),z['N'],z['C'].astype(float),z['I'];s=z['s']
 old=load(f'/home/user/Strayborn/src/models/{c["animal"]}_punk/body.glb');R=dict(zip(old['names'],old['rest']));names=list(old['names'])
+# the cut at the wrist leaves torn teeth: draw them back level. A thin sleeve also narrows and centres on the glove it runs into
+if c.get('level'):
+  op=old['P'].astype(float)
+  for sd in 'LR':
+    h=R['hand.'+sd];ax=h-R['forearm.'+sd];ax/=np.linalg.norm(ax);e=c.get('wrist',0.);xs=np.linspace(-.12,e,10)
+    def ring(V):
+      q=V-h;t=q@ax;m=(np.linalg.norm(q-t[:,None]*ax,axis=1)<.09)&(t>-.12)&(t<.03);return t,m,np.array([(V[k].max(0)+V[k].min(0))/2 if (k:=m&(np.abs(t-x)<.006)).sum()>9 else h+ax*x for x in xs])
+    t,m,ce=ring(P);cc_=np.stack([np.interp(t,xs,ce[:,i]) for i in range(3)],1)
+    if c.get('tuck'):
+      _,_,go=ring(op);gg=np.stack([np.interp(t,xs,go[:,i]) for i in range(3)],1);u=np.clip((t-(e-.07))/.045,0,1);u=(u*u*(3-2*u))[:,None];P[m]=(cc_*(1-u)+gg*u+(P-cc_)*(1-(1-c['tuck'])*u))[m]
+    t=(P-h)@ax;lim=e-c['level'];k=m&(t>lim);P[k]-=(t[k]-lim)[:,None]*ax;print('sleeve end mm',(np.linalg.norm((P-(gg if c.get('tuck') else cc_))[k],axis=1)*1e3).mean().round(),'levelled',k.sum())
 # cuffs: each open loop round a wrist gets a dark lid set back inside the sleeve
 E=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);n=len(P);k=E[:,0]*n+E[:,1];kr=E[:,1]*n+E[:,0];bd=E[~np.isin(k,kr)];nx=defaultdict(list)
 for a,b in bd:nx[a].append(b)
-used=set();VP,VF,VC,lid=[],[],[],0
+used=set();VP,VF,VC,lid=[],[],[],0;done_=set()
 for a in list(nx):
   if a in used:continue
   lp=[a];used.add(a)
@@ -22,10 +33,19 @@ for a in list(nx):
     if not q:break
     lp.append(q[0]);used.add(q[0])
   lp=np.array(lp);ce=P[lp].mean(0);sd='L' if ce[0]>0 else 'R';h=R['hand.'+sd];ax=h-R['forearm.'+sd];ax/=np.linalg.norm(ax)
+  if np.linalg.norm(ce-h)<.13 and len(lp)>8:print('loop',sd,len(lp),(np.linalg.norm(ce-h)*1e3).round(),'width mm',(np.ptp(P[lp],0)*1e3).round())
   if len(lp)<40 or np.linalg.norm(ce-h)>.13:continue
-  lid+=1;m=len(lp);base=n+sum(len(v) for v in VP);r1=P[lp]*.93+ce*.07-ax*.006;r2=P[lp]*.6+ce*.4-ax*.016;VP.append(np.concatenate([r1,r2,[ce-ax*.018]]));VC.append(np.concatenate([C[lp]*.35,np.full((m+1,3),.03)]))
+  lid+=1;done_.add(sd);m=len(lp);base=n+sum(len(v) for v in VP);r1=P[lp]*.93+ce*.07-ax*.006;r2=P[lp]*.6+ce*.4-ax*.016;VP.append(np.concatenate([r1,r2,[ce-ax*.018]]));VC.append(np.concatenate([C[lp]*.35,np.full((m+1,3),.03)]))
   j=np.arange(m);jn=(j+1)%m;o=lp;A,B=base,base+m
   VF.append(np.concatenate([np.c_[o[jn],o[j],A+j],np.c_[o[jn],A+j,A+jn],np.c_[A+jn,A+j,B+j],np.c_[A+jn,B+j,B+jn],np.c_[B+jn,B+j,np.full(m,B+m)]]))
+# a cuff whose edge came out in pieces gets a loose dark disc just inside it instead
+for sd in 'LR':
+  if sd in done_ or not c.get('plane'):continue
+  h=R['hand.'+sd];ax=h-R['forearm.'+sd];ax/=np.linalg.norm(ax);e1=np.cross(ax,[0,0,1.]);e1/=np.linalg.norm(e1);e2=np.cross(ax,e1);tc=c.get('wrist',0.)-.014;q=P-h;t=q@ax;u,v=q@e1,q@e2;m_=(np.abs(t-tc)<.006)&(np.hypot(u,v)<.09)
+  if m_.sum()<20:print('no cuff',sd);continue
+  cu,cv=np.median(u[m_]),np.median(v[m_]);an=np.arctan2(v[m_]-cv,u[m_]-cu);rr=np.hypot(u[m_]-cu,v[m_]-cv);M=48;th=np.arange(M)*2*np.pi/M;rad=np.array([np.percentile(rr[np.abs(np.angle(np.exp(1j*(an-t_))))<.25],60) if (np.abs(np.angle(np.exp(1j*(an-t_))))<.25).any() else np.median(rr) for t_ in th])
+  for _ in range(4):rad=rad*.5+(np.roll(rad,1)+np.roll(rad,-1))*.25
+  base=n+sum(len(x) for x in VP);ring=h+ax*tc+e1*(cu+rad*np.cos(th))[:,None]+e2*(cv+rad*np.sin(th))[:,None];VP.append(np.concatenate([ring,[ring.mean(0)-ax*.006]]));VC.append(np.full((M+1,3),.03));j=np.arange(M);jn=(j+1)%M;F_=np.c_[base+j,base+jn,np.full(M,base+M)];a_,b_,c_=(VP[-1][F_[0]-base]);F_=F_ if np.cross(b_-a_,c_-a_)@ax>0 else F_[:,::-1];VF.append(F_);lid+=1;print('disc',sd,'radius mm',(rad.min()*1e3).round(),(rad.max()*1e3).round())
 nb=n
 if VP:P=np.concatenate([P]+VP);C=np.concatenate([C]+VC);I=np.concatenate([I]+VF);N=np.concatenate([N,np.zeros((len(P)-n,3))])
 n=len(P);print('lids',lid,'verts',n,'faces',len(I))
@@ -81,14 +101,19 @@ if c.get('coat'):
 if not fl:
   K[:]=0;tor=(P[:,1]>R['hips'][1]+.13);tee=(ax<.085)&(P[:,2]>R['chest'][2]-.02)
   if c.get('coat'):K[(tor&~((lum>.27)&(sat<.3)&(ax<.12)))|coat|(P[:,1]<.25)|(ax>.235)&(P[:,1]>R['hand.L'][1]-.02)]=3
+  elif c.get('denim'):K[(P[:,1]<.27)|(lum<.34)&(C[:,1]>.45*C[:,0])&(sat>.3)&(P[:,1]>.93)&(P[:,1]<1.0)&(ax<.2)|(ax>.235)&(P[:,1]>R['hand.L'][1]-.03)&(sat>.22)&(lum>.05)]=3
   else:K[(tor&(lum>.12)&(ax<.24))|(P[:,1]<.27)]=3
+olv=(C[:,1]>C[:,0]*1.03)&(sat>.12)&(P[:,1]<R['hips'][1]+.12)&(P[:,1]>.27) if c.get('olive') else np.zeros(n,bool)
+K[olv]=0;gold&=~olv&((C[:,0]>C[:,1]*1.02)|(not c.get('olive')))
+if c.get('tee'):K[(P[:,1]>R['hips'][1]+.04)&(ax<c['tee'])&(P[:,2]>R['chest'][2])&(lum<.13)&(sat<.45)]=0
 for a_,b_,x0,x1,l0 in c['metal']:
-  q=(P[:,1]>a_)&(P[:,1]<b_)&(ax>=x0)&(ax<x1)&~red&(lum>l0)&(sat<.35)
+  q=(P[:,1]>a_)&(P[:,1]<b_)&(ax>=x0)&(ax<x1)&~red&(lum>l0)&(sat<.35)&(C[:,2]>c.get('grey',0)*C[:,0])
   if not fl and a_>.5 and b_<1.1 and q.any():
     # faded denim is as pale as a chain, but it is a broad smooth patch where a chain is thin and stands proud
     j=np.nonzero(q)[0];ps=sm(P,40);pr=np.linalg.norm(P-ps,axis=1);t_=cKDTree(P);nb_=t_.query_ball_point(P[j],.016,workers=-1);fr=np.array([q[k].mean() for k in nb_]);rg=np.array([pr[k].mean() for k in nb_]);q[j[(fr>.8)|(rg<.0011)]]=False;print('metal box kept',q.sum(),'of',len(j),'rough',np.percentile(rg,[10,50,90]).round(5))
   K[q]=4
 K[gold&(P[:,1]>c['gold'][0])&(P[:,1]<c['gold'][1])&(ax<.27)]=4
+if c.get('buckle'):K[(P[:,1]>c['buckle'][0])&(P[:,1]<c['buckle'][1])&(ax<c['buckle'][2])&(lum>.36)&(sat>.12)&(P[:,2]>R['hips'][2])]=4
 fur=(P[:,1]>yv)&(P[:,2]>nk[2]-.02)&(np.abs(P[:,0]-nk[0])<(np.full(n,cw) if cw else np.interp(P[:,1],[yv,yv+.03,nk[1]+.02,nk[1]+.09],[.012,.03,.062,.105])))&(r<.12)&(warm|(lum>c['furl'])&(sat<.3) if c['animal']!='wolf' else (lum>c['furl'])&(sat<.35)) if not c.get('nofur') else np.zeros(n,bool)
 K[fur]=1;K[nb:]=5
 if coat.any():
@@ -105,19 +130,22 @@ if fl:
   # a red speck inside the fleece is a painting slip
   h2=(K==2).astype(float)
   for _ in range(14):h2=h2*.4+(A@h2)*.6
-  K[(h2>.62)&(K==0)]=2;pk=(P[:,1]>1.31)&(np.abs(P[:,0])<.125)&(h2>.3)&(K==0)&(C@np.array([.3,.59,.11])>(1.45*np.median((C@np.array([.3,.59,.11]))[K==0])));print('pink',pk.sum());K[pk]=2;H[:]=np.eye(6)[K]
+  K[(h2>.62)&(K==0)]=2;pk=(P[:,1]>1.27)&(P[:,1]<1.43)&(np.abs(P[:,0])>.07)&(np.abs(P[:,0])<.175)&(P[:,2]>.04)&(h2>.25)&(K==0)&(C@np.array([.3,.59,.11])>.36);print('pink',pk.sum());K[pk]=2;H[:]=np.eye(6)[K]
   for _ in range(4):H=H*.5+(A@H)*.5
 K2=H.argmax(1);K=np.where((K==4)|(K2==4)&(H[:,4]<.6),K,K2);K[nb:]=5
 # clothes at the neck follow the chest, not the head; the throat fur follows the old throat it runs up into
 cl=sm((K!=1).astype(float),6);cl=np.clip(cl*1.5-.25,0,1)
 for a,b,q in(('head','neck',1.),('neck','chest',.8)):mv=W[:,g(a)]*cl*q;W[:,g(a)]-=mv;W[:,g(b)]+=mv
+# a sleeveless vest stays with the body however the arm swings; only the sleeve under it moves
+if c.get('denim'):
+  sy=R['upper_arm.L'][1];dn=sm((lum[:n]>.22).astype(float),12)*st(sy-.03,sy-.10,P[:,1])*(np.abs(P[:,0])<.25)*(P[:,1]>R['hips'][1]);ai=[g(x+sd) for sd in 'LR' for x in('upper_arm.','forearm.','hand.')];mv=W[:,ai].sum(1)*dn;W[:,ai]*=(1-dn)[:,None];up=st(R['hips'][1]+.15,R['hips'][1]+.3,P[:,1]);W[:,g('chest')]+=mv*up;W[:,g('spine')]+=mv*(1-up)
 # round the armpit the share between sleeve and jacket fades over a few centimetres of cloth, or it creases into shards
 if c.get('pit'):
   sy=R['upper_arm.L'][1];pm=st(sy-.40,sy-.33,P[:,1])*st(sy+.02,sy-.04,P[:,1])*st(.08,.115,np.abs(P[:,0]))*st(c['pit']+.04,c['pit'],np.abs(P[:,0]));pm=(pm*.6)[:,None]
-  for _ in range(320):W=W*(1-pm)+(A@W)*pm
+  for _ in range(c.get('pitn',320)):W=W*(1-pm)+(A@W)*pm
   # and the crumpled cloth the generator left where the two touched is ironed flat
-  pq=pm*st(sy-.02,sy-.09,P[:,1])[:,None]*st(.125,.15,np.abs(P[:,0]))[:,None];P0_=P.copy()
-  for _ in range(60):P=P*(1-pq)+(A@P)*pq
+  pq=pm*st(sy-.02,sy-.09,P[:,1])[:,None]*st(.125,.15,np.abs(P[:,0]))[:,None]*st(.215,.185,np.abs(P[:,0]))[:,None]*(~coat)[:,None];P0_=P.copy()
+  for _ in range(c.get('iron',60)):P=P*(1-pq)+(A@P)*pq
   P=P0_+(P-P0_)*(np.clip(.03/np.maximum(np.linalg.norm(P-P0_,axis=1),1e-6),0,1))[:,None]
 W=sm(W,4);bad=W.sum(1)<1e-4;W[bad]=W[~bad][cKDTree(P[~bad]).query(P[bad])[1]] if bad.any() else 0;W/=np.maximum(W.sum(1,keepdims=True),1e-9)
 hw=old['W'];oj=old['J'];OW=np.zeros((len(hw),len(names)));np.add.at(OW,(np.repeat(np.arange(len(hw)),4),oj.ravel()),hw.ravel());hn=[g('head'),g('neck'),g('jaw')];sel=OW[:,hn].sum(1)>.5;t2=cKDTree(old['P'][sel]);dd,kk=t2.query(P,k=8,workers=-1);T=OW[sel][kk].mean(1);f=st(nk[1]-.01,c['col'][0]-.03,P[:,1])*sm((K==1).astype(float),3);W=W*(1-f[:,None])+T*f[:,None]

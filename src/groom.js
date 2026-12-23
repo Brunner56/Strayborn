@@ -70,7 +70,7 @@ const GROOM=()=>{
   // a bare forearm has few, large triangles: smoothing would eat into the fur from the sleeve and the glove
   const Fa=c.sleeve&&!o.kind?F.slice():null;F=smooth(F,1,3);if(Fa)for(let j=0;j<M;j++)if(W[j*7+3]>.5)F[j]=max(F[j],Fa[j]);for(let j=0;j<M;j++)F[j]=ss(.35,.65,F[j]);
   // under an outfit only the head, the tail and the hands of the original skin are drawn
-  if(c.keep){const kp=new Uint8Array(M);for(let j=0;j<M;j++){const x=P[j*3],w=j*7;kp[j]=F[j]>.5&&W[w+1]+W[w+4]>.5||tl[j]>.3||c.tailw&&W[w+2]>.5||W[w+3]>.5&&seg([x,P[j*3+1],P[j*3+2]],...arm[x>0?0:1])[0]>c.keep.arm?1:0}
+  if(c.keep){const kp=new Uint8Array(M);for(let j=0;j<M;j++){const x=P[j*3],w=j*7;kp[j]=F[j]>.5&&W[w+1]+W[w+4]>.5||tl[j]>.3||c.tailw&&W[w+2]>.5||W[w+3]>.5&&seg([x,P[j*3+1],P[j*3+2]],...arm[x>0?0:1])[0]>c.keep.arm&&!(c.keep.bare&&F[j]>.08)?1:0}
    const ix=[];for(let t=0;t<T*3;t+=3){Kt[t/3]=kp[I[t]]&&kp[I[t+1]]&&kp[I[t+2]]?1:0;if(Kt[t/3])ix.push(idx[t],idx[t+1],idx[t+2])}kidx=Uint32Array.from(ix)}
   /* regions of the head, for length and direction of growth */
   const tips=[1,-1].map(s=>{let b=null,h=-9;for(let j=0;j<M;j++)if(P[j*3]*s>.02&&P[j*3+1]>h&&W[j*7+1]>.5){h=P[j*3+1];b=[P[j*3],h,P[j*3+2]]}return b||hd(s>0?'ear.L':'ear.R').map((v,i)=>v+(i===1?.1:0))}),ears=[hd('ear.L'),hd('ear.R')],eyeY=(c.eyes[0][1]+c.eyes[1][1])/2,eyeZ=c.eyeZ;
@@ -123,6 +123,8 @@ const GROOM=()=>{
     BW.fill(0);for(let c=0;c<3;c++){const i=rep[c?c>1?d:b:a]*4,s=c?c>1?v:u:w;for(let k=0;k<4;k++)BW[jt[i+k]]+=wt[i+k]*s}const bj=[0,0,0,0],bw=[0,0,0,0];for(let c=0;c<3;c++){const i=rep[c?c>1?d:b:a]*4;for(let k=0;k<4;k++){const j=jt[i+k],s=BW[j];if(!s)continue;BW[j]=0;let e=0;for(let h=1;h<4;h++)if(bw[h]<bw[e])e=h;if(s>bw[e]){bw[e]=s;bj[e]=j}}}
     const ws=bw[0]+bw[1]+bw[2]+bw[3]||1,wq=bw.map(q=>round(q/ws*255));wq[wq.indexOf(max(...wq))]+=255-wq[0]-wq[1]-wq[2]-wq[3];for(let k=0;k<4;k++){D.setUint8(s+28+k,bj[k]);D.setUint8(s+32+k,wq[k])}}// must add to exactly 255: one step short sinks a hair 6 mm into the skin
    D.setUint8(s+36,round(sqrt(cl(Lh/.25))*255));D.setUint8(s+37,20);D.setUint8(s+38,round(cl(.55+.45*cl(1+h2s[m]/.02))*255));D.setUint8(s+39,round(cl(tl[m]>.3?.72:W[m*7+1]>.3?.45:.6)*255));D.setFloat32(s+40,x,true);D.setFloat32(s+44,y,true);D.setFloat32(s+48,z,true)}
+  // under an outfit whose sleeve runs into the glove, the glove's torn top edge is drawn level
+  if(c.keep?.bare)for(let i=0;i<N;i++){const j=id[i];if(W[j*7+3]<.5)continue;const A=arm[P[j*3]>0?0:1],t=seg([P[j*3],P[j*3+1],P[j*3+2]],...A)[0],u=c.keep.bare-t;if(u>0&&u<.3)for(let q=0;q<3;q++)oP[i*3+q]+=(A[1][q]-A[0][q])*u}
   return{uv,jt,wt,idx:kidx||idx,zone,pos:oP,nrm:oN,col:oC,k:K,hair:Bf,n:R.length,tot:round(tot),furV:F.reduce((a,b)=>a+(b>.5?1:0),0)}};return run};
 /* Where things are on each skin (metres, model rest pose). A new skin needs an entry:
    nose tip and pad size, eyes [x, y, half width, half height, tilt], depth of the eyes, collar line and its slope, throat, bare part of the forearm,
