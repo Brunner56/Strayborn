@@ -40,12 +40,14 @@ const GLBX=(()=>{
  // which part of a skin a vertex belongs to, for the locker's colour jobs: [coat, jacket] weights per vertex.
  // coat 1 = head and tail (all fur), .5 = arms (fur only where the texture is warm: gloves and bracers share those bones); jacket ends at the rolled-up cuffs and above the belt
  // open = half the width of the shirt showing between the lapels, which keeps its own colour
- const OPEN={fox_punk:.062,wolf_punk:.095};
- const ZONE=(m,P,open)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
+ const OPEN={fox_punk:.066,wolf_punk:.095};
+ // hem: height the jacket ends at, so its colour stops short of the belt
+ const HEM={fox_punk:.985};
+ const ZONE=(m,P,open,hem=0)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
   arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
   for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
    const tail=Math.min(1,w[2]+(w[5]+w[0])*sst(hp[2]-.11,hp[2]-.15,z)*sst(hp[1]+.1,hp[1]+.04,y)*.85),A=arm[x*(arm[0].e[0]||1)>0?0:1],t=(x-A.e[0])*A.d[0]+(y-A.e[1])*A.d[1]+(z-A.e[2])*A.d[2];
-   o[i*2]=Math.min(1,w[1]+tail+(w[3]+w[0]+(w[4]+w[5])*sst(hp[2]-.03,hp[2]-.07,z)*sst(hp[1]+.24,hp[1]+.18,y))*.5);o[i*2+1]=(w[3]*sst(.42,.28,t)+w[4]+w[5]*sst(hp[1]+.07,hp[1]+.1,y))*(1-tail)*(z>hp[2]&&w[3]<.5?sst(open-.012,open+.012,Math.abs(x-hp[0])):1)}return o};
+   o[i*2]=Math.min(1,w[1]+tail+(w[3]+w[0]+(w[4]+w[5])*sst(hp[2]-.03,hp[2]-.07,z)*sst(hp[1]+.24,hp[1]+.18,y))*.5);o[i*2+1]=(w[3]*sst(.42,.28,t)+w[4]+w[5]*sst(hp[1]+.07,hp[1]+.1,y))*(1-tail)*(z>hp[2]&&w[3]<.5?sst(open-.012,open+.012,Math.abs(x-hp[0])):1)*(hem&&w[3]<.5?sst(hem-.004,hem+.004,y):1)}return o};
  // replace one forearm and hand with a mirror image of the other, laid along the arm it replaces
  const MIRROR=(m,P,{from,top,cut})=>{const{rinv,sub,nz,cr,basis,add,dot,mm,ap}=KIN,to=from==='R'?'L':'R',J=n=>P.names.indexOf(n),hd=n=>{const w=rinv(Array.from(P.ibm.slice(J(n)*16,J(n)*16+16)));return[w[12],w[13],w[14]]},
   // the same hand frame fit() uses, so the copy sits on the instrument exactly as the good hand does
@@ -137,7 +139,7 @@ const GLBX=(()=>{
   // torso surface points (model rest), so straps and other worn-over gear can be laid on top of the real clothes
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),G=file==='body'&&GROOMS[set],pieces=[];
-  for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0):null,gr=null;if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
+  for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set]):null,gr=null;if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
    pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}
 return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
  // a set whose file turned out broken or unreachable: the animal goes back to its built character
@@ -174,9 +176,10 @@ return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch
  const hull=(F,L)=>{const{ap}=KIN,C=.03,G=new Map(),k=(x,y,z)=>x+','+y+','+z;let zs=0,n=0;for(const a of L)for(let i=0;i<a.length;i+=3){const p=ap(F.T,[a[i],a[i+1],a[i+2]]);if(p[1]<.95)continue;zs+=p[2];n++;const key=k(Math.floor(p[0]/C),Math.floor(p[1]/C),Math.floor(p[2]/C));let b=G.get(key);if(!b)G.set(key,b=[]);b.push(p)}
   const zc=n?zs/n:0;
   // push p (bind space) out along the line from the torso core through it until it clears every clothed point near that line by clr
-  return(p,clr=.012,r=.028)=>{const o=[0,Math.min(p[1],1.36),zc],d=[p[0]-o[0],p[1]-o[1],p[2]-o[2]],dl=Math.hypot(...d);if(dl<1e-4)return p;d[0]/=dl;d[1]/=dl;d[2]/=dl;let mx=-1;
+  return(p,clr=.012,r=.028,pull=0)=>{const o=[0,Math.min(p[1],1.36),zc],d=[p[0]-o[0],p[1]-o[1],p[2]-o[2]],dl=Math.hypot(...d);if(dl<1e-4)return p;d[0]/=dl;d[1]/=dl;d[2]/=dl;let mx=-1;
    for(let t=0;t<=dl+.1;t+=C*.7){const q=[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t],cx=Math.floor(q[0]/C),cy=Math.floor(q[1]/C),cz=Math.floor(q[2]/C);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const B=G.get(k(cx+a,cy+b,cz+c));if(!B)continue;for(const v of B){const w=[v[0]-o[0],v[1]-o[1],v[2]-o[2]],s=w[0]*d[0]+w[1]*d[1]+w[2]*d[2];if(s<=mx)continue;const e=[w[0]-d[0]*s,w[1]-d[1]*s,w[2]-d[2]*s];if(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]<r*r)mx=s}}}
-   const need=mx+clr;return need>dl?[o[0]+d[0]*need,o[1]+d[1]*need,o[2]+d[2]*need]:p}};
+   // pull: how far a point that hangs clear of the clothes is drawn in to lie on them
+   let need=mx+clr;if(mx>0&&need<dl&&pull)need=dl+(need-dl)*pull;return need>dl||pull&&mx>0?[o[0]+d[0]*need,o[1]+d[1]*need,o[2]+d[2]*need]:p}};
  // every model set in the build (skins: <animal>_<skin>) is checked once at start, so dress() knows which ones this copy can reach
  if(typeof GLB_FILES!=='undefined')for(const s of Object.keys(GLB_FILES))probe(s);
  return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,fail,free,get shared(){return[TX.size,[...TX.values()].reduce((a,e)=>a+e.n,0)]},get sets(){return Object.keys(cache).length},has:set=>!!ok[set+'!']}})();
