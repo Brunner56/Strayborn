@@ -1,7 +1,7 @@
 /* ----- snap-on gear for the Tripo skins: each piece is sculpted against the real head (HEADFIT, a distance grid of the groomed skull), so one design fits every animal -----
    Built in the head's own frame: origin midway between the eyes, +x the character's left, +y up, +z where the face points. Bones are the model's own joints (JT), so a piece can follow the jaw or an arm too.
    Material code (what the skin shader reads): M.x = 1 + roughness for hard things, 3 for leather and cloth; the tint slot says which: 1 metal, .784 leather, 0 the rest. */
-function SCULPT_SNAP(S){const{R,net,pack,poly,glue,ell,bx,su,sx,cl,ss,mix,vn,ridge,H,lath,brick,tube,move,nz3,cr,cap}=S,{abs,min,max,sin,cos,PI,sqrt,hypot,pow,atan2,floor}=Math;
+function SCULPT_SNAP(S){const{R,net,hair,pack,poly,glue,ell,bx,su,sx,cl,ss,mix,vn,ridge,H,lath,brick,tube,move,nz3,cr,cap}=S,{abs,min,max,sin,cos,PI,sqrt,hypot,pow,atan2,floor}=Math;
 const field=F=>{const b=atob(F.d),D=new Int8Array(b.length);for(let i=0;i<b.length;i++)D[i]=b.charCodeAt(i);const[nx,ny,nz]=F.n,[lx,ly,lz]=F.lo,h=F.h,at=(i,j,k)=>D[i+nx*(j+ny*k)];
  // distance to the bare skin (or jacket), metres (exact near it, flat beyond 4 cm)
  const sd=(x,y,z)=>{let u=(x-lx)/h,v=(y-ly)/h,w=(z-lz)/h;const U=cl(u,0,nx-1.001),V=cl(v,0,ny-1.001),W=cl(w,0,nz-1.001),o=hypot(u-U,v-V,w-W)*h,i=floor(U),j=floor(V),k=floor(W);u=U-i;v=V-j;w=W-k;const g=(a,b,c)=>at(i+a,j+b,k+c);return mix(mix(mix(g(0,0,0),g(1,0,0),u),mix(g(0,1,0),g(1,1,0),u),v),mix(mix(g(0,0,1),g(1,0,1),u),mix(g(0,1,1),g(1,1,1),u),v),w)*.04/127+o};
@@ -13,8 +13,10 @@ const field=F=>{const b=atob(F.d),D=new Int8Array(b.length);for(let i=0;i<b.leng
  return{sd,gr,lift,hit}};
 const FITS={},fit=k=>FITS[k]??=(()=>{const F=HEADFIT[k],{sd,gr,lift,hit}=field(F);
  const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
-const metal=(h,r=.3)=>[...H(h),1,1+r,0],hard=(h,r=.4,e=0)=>[...H(h),0,1+r,e],leather=h=>[...H(h),.784,3,0],lf=()=>[-1,-1,0],JT={head:4,earL:5,earR:6,jaw:7,shL:8,armL:9,shR:12,armR:13},HEAD=()=>[[JT.head,1]],
+const metal=(h,r=.3)=>[...H(h),1,1+r,0],hard=(h,r=.4,e=0)=>[...H(h),0,1+r,e],leather=h=>[...H(h),.784,3,0],lf=()=>[-1,-1,0],JT={hips:0,spine:1,chest:2,neck:3,head:4,earL:5,earR:6,jaw:7,shL:8,armL:9,shR:12,armR:13},HEAD=()=>[[JT.head,1]],
  STL=metal('#b4b7bd',.3),DRK=metal('#4c4f56',.38),GLD=metal('#c79a56',.32),LTH=leather('#241d1b'),sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// long or plush fur on a piece: the mesh underneath carries the colour and strand length (metres), the strands grow from it in R.snap
+const fluff=(c,l)=>[...c,0,20,l/.03-1],furry=(M,o)=>(M.fur=o,M);
 // a closed solid whose triangles face inward is turned right side out
 const solid=T=>{let v=0;const o=T[0][0];for(const t of T){const[a,b,c]=[0,1,2].map(i=>sub(t[i],o));v+=dot(a,cr(b,c))}return v<0?T.map(t=>[t[0],t[2],t[1],t[3]]):T};
 // sweep a closed outline [[across, out],...] along points with a normal at each: straps, bands
@@ -66,7 +68,41 @@ const hat=(F,o)=>{const cr_=cos(o.roll),sr=sin(o.roll),ct=cos(o.tilt),st=sin(o.t
  const A=[];o.trim({push:(...t)=>A.push(...t)},(a,h,d)=>{const r=at(a,h,d);return r},0);
  // drop any stud that sits in an ear hole
  const near=t=>F.sd(...t[0])<.0065;const G=new Map();for(const t of A)T.push(t);const keep=T.filter(t=>!near(t));if(keep.length)L.push(poly(keep,HEAD,lf,1));return L};
+const near_=(Q,x,y,z)=>{let b=9,k=0;for(let i=0;i<Q.length-1;i++){const a=Q[i],d=sub(Q[i+1],a),p=[x-a[0],y-a[1],z-a[2]],t=cl(dot(p,d)/dot(d,d)),e=hypot(p[0]-d[0]*t,p[1]-d[1]*t,p[2]-d[2]*t);if(e<b){b=e;k=(i+t)/(Q.length-1)}}return[b,k]};
 const PIECE={
+ /* a plush Santa hat, its tip flopped over behind the left ear, with a deep band of white fur */
+ santa:(F,o)=>{const ax=.075,az=.090,tl=-.10,ro=-.05,O=[0,0,-.093],ct=cos(tl),st=sin(tl),cr_=cos(ro),sr=sin(ro),kz=ax/az,
+   loc=(x,y,z)=>{const X=x-O[0],Y=y-O[1],Z=z-O[2],y1=Y*ct-Z*st,z1=Y*st+Z*ct;return[X*cr_-y1*sr,X*sr+y1*cr_,z1]},out=(u,h,w)=>{const X=u*cr_+h*sr,y1=-u*sr+h*cr_;return[O[0]+X,O[1]+y1*ct+w*st,O[2]-y1*st+w*ct]};
+  for(O[1]=.18;O[1]>.02;O[1]-=.001){let q=0,b=0;for(let i=0;i<64;i++){const a=i/64*2*PI,x=sin(a),z=cos(a);if(abs(x)<.55&&F.sd(...out(x*(ax-.002),.0,z*(az-.002)))<-.003)q++;if(z<-.45&&abs(x)<.82&&F.sd(...out(x*(ax+.012),-.004,z*(az+.012)))<-.004)b++}if(q>4||b>2)break}
+  const Q=crv([[0,-.01,0],[0,.04,0],[.006,.082,-.012],[.036,.112,-.034],[.082,.104,-.052],[.118,.064,-.062],[.128,.020,-.066]],60),rq=[.076,.0745,.062,.047,.035,.026,.0165],rad=t=>{const u=cl(t)*(rq.length-1),i=min(rq.length-2,floor(u));return mix(rq[i],rq[i+1],ss(0,1,u-i)*.5+(u-i)*.5)},pm=Q[60],P0=[pm[0]+.004,pm[1]-.026,pm[2]/kz-.004],
+   body=(u,h,w)=>{const[d,t]=near_(Q,u,h,w*kz),bn=ss(.3,.5,t)*ss(1,.85,t);// the plush gathers where it folds over, and sags in soft dents lower down
+     return(d-rad(t))+.0042*bn*sin(t*88+vn(u*30,h*30,w*30)*5)*vn(t*9,u*14,w*14+3)*1.6+.007*ss(.05,.2,t)*(vn(u*20+5,h*24,w*20)-.5)*1.4},
+   ear=s=>max(0,s),f=(x,y,z)=>{const[u,h,w]=loc(x,y,z),q=max(body(u,h,w),-h-.004);if(q>.02)return q;const s=F.sd(x,y,z);return max(q,(.0035-s)-max(0,.04-abs(u))*3-max(0,-w-.045)*3)},
+   red=H(o.c||'#8a0c14'),col=(x,y,z)=>{const g=.72+.4*vn(x*55,y*55,z*55)+.2*vn(x*170,y*170,z*170),d=ss(.55,.85,vn(x*26+2,y*26,z*26));return[...red.map((v,i)=>v*g*(1-.35*d)),0,3,0]},
+   lo=[-.105,O[1]-.03,-.23],hi=[.175,O[1]+.17,.02],L=[net([...lo,...hi],.0022,f,col,HEAD,{local:lf,occ:(x,y,z)=>min(f(x,y,z),F.sd(x,y,z))})],
+   // the band is a fat ring that the ears push through, the bobble a ball
+   ring=(x,y,z)=>{const[u,h,w]=loc(x,y,z),k=hypot(u/ax,w/az)||1e-6,r=(k-1)*mix(ax,az,abs(w/az/k)**2),q=hypot(r-.0035,(h-.007)*.72)-.0125-.0035*(vn(x*62,y*62,z*62)-.5);if(q>.02)return q;return max(q,.0045-F.sd(x,y,z))},wh=l=>(x,y,z)=>{const g=.72+.3*vn(x*70,y*70,z*70);return fluff([.80*g,.775*g,.73*g],l)};
+  L.push(furry(net([-.12,O[1]-.05,-.215,.12,O[1]+.05,.03],.0028,ring,wh(.0165),HEAD,{local:lf,occ:(x,y,z)=>min(ring(x,y,z),F.sd(x,y,z))}),{cov:2.6,max:70000,comb:(x,y,z,nx,ny,nz)=>[vn(x*90,y*90,z*90)-.5,-.25+vn(x*80,y*80+4,z*80)-.5,vn(x*90+9,y*90,z*90)-.5],lift:()=>.62,cell:.004}));
+  const pc=out(...P0),R0=.0235,pom=(x,y,z)=>hypot(x-pc[0],y-pc[1],z-pc[2])-R0-.004*(vn(x*70,y*70,z*70)-.5);
+  L.push(furry(net([...pc.map(v=>v-.03),...pc.map(v=>v+.03)],.0028,pom,wh(.0165),HEAD,{local:lf}),{cov:2.6,max:26000,comb:(x,y,z)=>[vn(x*90,y*90,z*90)-.5,-.2+vn(x*80,y*80+4,z*80)-.5,vn(x*90+9,y*90,z*90)-.5],lift:()=>.7,cell:.004}));return L},
+ /* a full Santa beard: cheeks to chin to chest in long waved locks, with a curled moustache under the nose */
+ beard:(F,o)=>{const[,ny,nzz]=F.nose,c0=H('#f3f0ea'),k=ny/-.058,T=nzz-.077,
+   // locks: slow waves running down, each one swelling and thinning
+   wave=(x,y,z)=>sin(x*150+sin(y*48+x*22)*1.5+z*60)*.5+sin(x*310-sin(y*70+2)*1.3+z*90)*.25,
+   lip=z=>ny-.030-.10*max(0,-z-.0), // the mouth stays clear above this
+   hang=(x,y,z)=>{const t=cl((ny-.036-y)/.165),w=mix(.044,.060,ss(0,.3,t))*pow(1-t*.985,.62),dp=mix(.034,.034,t)*pow(1-t*.985,.55),cz=.018+T+.012*sin(t*2.6),cx=.004*sin(t*5),e=hypot((x-cx)/w,(z-cz)/dp);return max((e-1)*min(w,dp)*.8,y-(ny-.034))},
+   ck=(x,y,z)=>{const X=abs(x),p=F.gr(X,y,z),a=[.098,ny+.022,-.078],b=[.082,ny-.012,-.040],c=[.046,ny-.050,.012+T];return su(cap(X,y,z,...a,...b,.010,.024),cap(X,y,z,...b,...c,.024,.027),.02)},
+   f=(x,y,z)=>{let q=su(hang(x,y,z),ck(x,y,z),.026);if(q>.03)return q;q+=wave(x,y,z)*.0036;const s=F.sd(x,y,z);
+     // cheeks lie flat on the face, no further out than a pelt
+     const X=abs(x),up=ss(ny-.05,ny+.0,y);q=max(q,s-mix(.2,.011,up));if(X<.055&&z>-.03)q=max(q,y-lip(z)-.25*max(0,X-.032));return max(q,.0012-s)},
+   col=l=>(x,y,z)=>{const w=wave(x,y,z),g=(.74+.22*vn(x*60,y*20,z*60))*(1-.22*ss(-.1,.6,w)),t=cl((ny-.03-y)/.18);return fluff(c0.map((v,i)=>v*g*mix(1,[.97,.95,.92][i],1-t)),l(x,y,z))},
+   // the ends rest on the chest, so they follow it more than the chin does
+   wf=(x,y,z)=>{const j=.62*ss(ny-.018,ny-.045,y)*ss(-.05,-.005,z),t=ss(ny-.06,ny-.2,y)*.5;return[[JT.head,(1-j)*(1-t)],[JT.jaw,j*(1-t)],[JT.neck,t*.4],[JT.chest,t*.6]]},
+   L=[furry(net([-.125,ny-.225,-.10,.125,.04,.10+T],.0026,f,col((x,y,z)=>mix(.024,.050,ss(ny-.0,ny-.09,y))),wf,{local:lf,occ:(x,y,z)=>min(f(x,y,z),F.sd(x,y,z))}),{cov:4.5,max:130000,comb:(x,y,z)=>{const q=x<0?-1:1,u=ss(ny-.06,-.0,y);return[cos(y*62+x*34+z*20)*.6+q*.5*u-x*2.2*ss(ny-.09,ny-.2,y),-1,-.7*u+.35*sin(y*70+x*60)]},lift:(x,y,z)=>.10,cell:.006})];
+  for(const q of[1,-1]){const S_=[[.002,ny-.0145,nzz-.002],[.018,ny-.022,nzz-.004],[.040,ny-.034,nzz-.022],[.063,ny-.040,nzz-.044],[.084,ny-.028,nzz-.060],[.092,ny-.008,nzz-.062],[.082,ny+.004,nzz-.058]].map((p,i)=>{const l=F.lift([p[0]*q,p[1],p[2]],[.005,.009,.013,.018,.024,.028,.026][i]);return l}),Q=crv(S_,50),r=t=>.0142*pow(sin(PI*cl(.14+t*.84)),.7)*(1-.35*t)+.0008,
+    g=(x,y,z)=>{const[d,t]=near_(Q,x,y,z);return d-r(t)+.0012*sin((y*.9+z*.4)*420+t*9)*(1-t)};const lo=[0,1,2].map(k=>min(...Q.map(v=>v[k]))-.018),hi=[0,1,2].map(k=>max(...Q.map(v=>v[k]))+.018);
+    L.push(furry(net([...lo,...hi],.0019,g,col(()=>.019),HEAD,{local:lf,occ:(x,y,z)=>min(g(x,y,z),F.sd(x,y,z))}),{cov:2.6,max:16000,comb:(x,y,z)=>{const[,t]=near_(Q,x,y,z),i=min(48,floor(t*50));return add(sub(Q[i+2],Q[i]).map(v=>v*60),[0,-.05,0])},lift:()=>.10,stiff:()=>1,cell:.004}))}
+  return L},
  /* aviators: wire rims, a double bridge over the muzzle, arms that vanish into the cheek fur */
  aviator:(F,o)=>{const fr=metal(o.c||'#c79a56',.24),T=[],G=[],out=[...Array(56)].map((_,i)=>{const a=i/56*2*PI,c=cos(a),s=sin(a),r=1/pow(pow(abs(c),2.5)+pow(abs(s),2.5),1/2.5);let x=c*r*.0315,y=s*r*.0255;if(s<0){x+=.0055*s*s;y*=1.12;if(c<0)x+=.0075*s*s*-c*1.3}return[x,y]});
   let dz=-.01;const at=(q,u,v,b=0)=>{const wr=.3,tl=-.12,x=u*q,z0=-(u*u+v*v)*4.2+b,X=x*cos(wr)+q*z0*sin(wr)*1,Z=-abs(0)+z0*cos(wr)-u*sin(wr);return[q*.0405+X,.0015+v*cos(tl)-Z*sin(tl)*.0,Z+v*sin(-tl)*1+dz]};
@@ -181,5 +217,10 @@ const PADS=(k,o)=>glue(HEADFIT[k].sh.map(S_=>{const F=field(S_),L=[],lth=H(o.c||
  for(const t of[-.8,-.5,-.2,.2,.5,.8])p1.put(-.84,t,rivet(.0028,STL));for(const s of[-.5,-.15,.2,.55,.84])for(const t of[-.87,.87])p1.put(s,t,rivet(.0028,STL));for(const p of[p2,p3])for(const t of[-.86,.86])for(const s of[0,.6])p.put(s,t,rivet(.0025,STL));
  for(const p of[p1,p2,p3])p.done();
  const M=glue(L),f=new Float32Array(M.v);for(let i=0;i<f.length;i+=18){f[i]=f[i]*q+S_.o[0];f[i+1]+=S_.o[1];f[i+2]+=S_.o[2];f[i+3]*=q}if(q<0)for(let i=0;i<M.i.length;i+=3){const t=M.i[i];M.i[i]=M.i[i+1];M.i[i+1]=t}return M}));
-R.snap=o=>{if(o.m==='pads')return PADS(o.set,o);const F=fit(o.set);return F.put(glue(PIECE[o.m](F,o)))};
+// strands are shuffled so that any first part is an even sample; several coats are dealt together to keep it so
+const deal=L=>{const n=L.map(b=>b.byteLength/52),N=n.reduce((a,b)=>a+b,0),o=new Uint8Array(N*52),k=n.map(()=>0);for(let i=0;i<N;i++){let b=0,m=9;for(let j=0;j<L.length;j++){const q=k[j]<n[j]?(k[j]+.5)/n[j]:9;if(q<m){m=q;b=j}}o.set(new Uint8Array(L[b],k[b]++*52,52),i*52)}return o.buffer};
+R.snap=o=>{if(o.m==='pads')return PADS(o.set,o);const F=fit(o.set),L=PIECE[o.m](F,o).filter(Boolean),a=F.yaw*PI/180,co=cos(a),si=sin(a),H_=[];for(const M of L){F.put(M);const f=M.fur;if(!f)continue;
+  // combs are written in the head's frame
+  const wrap=g=>g&&((x,y,z,...r)=>{x-=F.o[0];y-=F.o[1];z-=F.o[2];const e=r.length>1?[co*r[0]-si*r[2],r[1],si*r[0]+co*r[2]]:r,q=g(co*x-si*z,y,si*x+co*z,...e);return Array.isArray(q)?[co*q[0]+si*q[2],q[1],-si*q[0]+co*q[2]]:q});H_.push(hair(M,{...f,comb:wrap(f.comb),lift:wrap(f.lift),stiff:wrap(f.stiff)}))}
+ const q=glue(L);if(H_.length)q.h=deal(H_);return q};
 return S}
