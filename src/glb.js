@@ -40,9 +40,9 @@ const GLBX=(()=>{
  // which part of a skin a vertex belongs to, for the locker's colour jobs: [coat, jacket] weights per vertex.
  // coat 1 = head and tail (all fur), .5 = arms (fur only where the texture is warm: gloves and bracers share those bones); jacket ends at the rolled-up cuffs and above the belt
  // open = half the width of the shirt showing between the lapels, which keeps its own colour
- const OPEN={fox_punk:.066,wolf_punk:.095};
+ const OPEN={fox_punk:.066,wolf_punk:.088};
  // hem: height the jacket ends at, so its colour stops short of the belt
- const HEM={fox_punk:.985};
+ const HEM={fox_punk:.985,wolf_punk:1.045};
  const ZONE=(m,P,open,hem=0)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
   arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
   for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
