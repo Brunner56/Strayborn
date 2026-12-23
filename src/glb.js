@@ -140,7 +140,7 @@ const GLBX=(()=>{
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),G=file==='body'&&GROOMS[set],pieces=[];
   for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set]):null,gr=null;if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
-   pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}
+   pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}
 return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
  // a set whose file turned out broken or unreachable: the animal goes back to its built character
  const fail=set=>{ok[set+'!']=false};
