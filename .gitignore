@@ -12,3 +12,6 @@ src/ph.png
 src/ph0.png
 src/res.png
 src/sv.png
+src/l[0-9].png
+src/ly[0-9].png
+src/p[0-9].png
