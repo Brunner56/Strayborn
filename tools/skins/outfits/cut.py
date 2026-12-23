@@ -58,12 +58,14 @@ orange=(sat>.4)&(C[:,1]/np.maximum(C[:,0],.02)>.3)&(C[:,0]>.2);dark=(lum<.62)
 fz=np.interp(P[:,2],*c['top']);r=np.hypot(P[:,0]-R['neck'][0]*.5,P[:,2]+s[2]-R['neck'][2]-.02)
 colm=(r<c['col'][1])&(P[:,1]<c['col'][0])
 head=(P[:,1]>fz+.002)&~colm;chin=(P[:,2]>c['chin'][0])&(P[:,1]>c['chin'][1])&(np.abs(P[:,0])<.09)&~((lum>.75)&(P[:,2]<c['chin'][0]+.02)&(np.abs(P[:,0])>.06));head|=chin
-tuft=np.zeros(n,bool) if not c['tuft'] else (P[:,1]>fz-.07)&(P[:,1]>c['col'][0]-.03)&(orange if c['tuft']=='orange' else dark&~((sat>.5)))&~colm;head|=tuft
+tuft=np.zeros(n,bool) if not c['tuft'] else (P[:,1]>fz-.07)&(P[:,1]>c['col'][0]-.03)&(orange if c['tuft']=='orange' else dark&~((sat>.5)))&~colm
+if c.get('tuftr'):tuft&=(r<c['tuftr'])&(C[:,1]>.5*C[:,0])
+head|=tuft
 head|=(np.asarray(A@head.astype(float)).ravel()/np.maximum(np.asarray(A.sum(1)).ravel(),1)>.5)
 # hands: the dark glove past the cuff
 hand=np.zeros(n,bool);P2=P+s
 for sd in 'LR':
-  h=R['hand.'+sd];a=R['forearm.'+sd];d=(h-a)/np.linalg.norm(h-a);q=P2-h;tt=q@d;side=np.sign(h[0]);hand|=(P[:,0]*side>.235)&((tt>c.get('wrist',.0)) if c.get('plane') else (tt>-.06)&(lum<.30))&(P[:,1]>h[1]-.30)&(np.linalg.norm(q-tt[:,None]*d,axis=1)<.13)
+  h=R['hand.'+sd];a=R['forearm.'+sd];d=(h-a)/np.linalg.norm(h-a);q=P2-h;tt=q@d;side=np.sign(h[0]);hand|=(P[:,0]*side>.235)&((tt>c.get('wrist',.0)) if c.get('plane') else (tt>-.075)&(C[:,1]>.45*C[:,0])&(sat>.22)&(lum<.7) if c.get('glove')=='brown' else (tt>-.06)&(lum<.30))&(P[:,1]>h[1]-.30)&(np.linalg.norm(q-tt[:,None]*d,axis=1)<.13)
 L=connected_components(coo_matrix((np.ones((m:=hand[E].all(1)).sum()),(E[m,0],E[m,1])),shape=(n,n)),directed=False)[1];cnt=np.bincount(L,hand);hand&=cnt[L]>1500
 for _ in range(2):hand|=np.asarray(A@hand.astype(float)).ravel()>=4
 gone=head|hand;keep=~gone[I].any(1);F=I[keep]

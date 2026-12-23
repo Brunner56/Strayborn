@@ -83,7 +83,7 @@ vec3 env(vec3 r){float s=smoothstep(.55,.95,r.y)*1.6+smoothstep(.06,0.,abs(r.y-.
 vec3 tone(vec3 t,float x){return t*min(x,1.)+mix(t,vec3(dot(t,vec3(.33))),.45)*max(x-1.,0.)*.55;}
 vec3 dye(vec3 a,float f,float j){float l=dot(a,vec3(.3,.59,.11)),mx=max(a.r,max(a.g,a.b))+1e-4,hf=smoothstep(.55,.85,f),st=(mx-min(a.r,min(a.g,a.b)))/mx,wm=mix(smoothstep(.04,.13,(a.g-a.b)/mx)*smoothstep(.3,.45,st),smoothstep(.22,.45,st),hf);vec3 s=a;
  if(fdy.a>0.){float ey=smoothstep(.5,.58,a.g/mx)*smoothstep(.12,.07,a.b/mx)*smoothstep(.12,.2,l),k=smoothstep(.1,.4,f)*max(wm*(1.-ey),(fdy.a-1.)*hf)*smoothstep(.003,.02,l)*mix(1.,.62,smoothstep(.4,.8,l));a=mix(a,tone(fdy.rgb,pow(l/.23,.9)),k);}
- if(hdy.a>0.){float k=smoothstep(.3,.7,j)*(1.-smoothstep(.6,.9,f))*smoothstep(.12,.06,l)*smoothstep(.8,.55,st*smoothstep(-.03,.04,O.z)-.4*smoothstep(.07,.025,l));a=mix(a,tone(hdy.rgb,pow(l/.032,.62)*.62),k);}return a;}
+ if(hdy.a>0.){l/=hdy.a;float k=smoothstep(.3,.7,j)*(1.-smoothstep(.6,.9,f))*smoothstep(.12,.06,l)*smoothstep(.8,.55,st*smoothstep(-.03,.04,O.z)-.4*smoothstep(.07,.025,l));a=mix(a,tone(hdy.rgb,pow(l/.032,.62)*.62),k);}return a;}
 void main(){vec3 n=normalize(N),v=mode>.5?normalize(vec3(-W.x*.25,.78,-.62)):normalize(eye-W);if((skn<.5||gtx>.5)&&mode<.5&&flip<.5&&!gl_FrontFacing)n=-n;if(dot(n,v)<0.&&mode<.5&&flip<.5)n=normalize(n-v*dot(n,v)*1.02);vec3 a=C.rgb,ex=vec3(0.);float g=M.x,e=E,al=1.;
 #ifdef HAIR
 if(gtx>.5&&fdy.a>0.)a=dye(a,C.a,0.);if(gtx>.5){if(mka.z>0.)a=mix(a,tipC*(.7+.5*fract(H.y*9.1)),M.y*mka.z*smoothstep(.22,.72,H.x+.25*fract(H.y*5.7)-.12));if(mka.x>.5&&C.a>.3){vec4 q=paint_(O);a=mix(a,q.rgb*(.75+.5*fract(H.y*7.9)),q.a*.96);}}
@@ -188,7 +188,7 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  if(fdy.a>0.&&fur>.4)a=mix(a,dye(a,max(Z.z,.9),0.),smoothstep(.4,.6,fur));
  if(fur>.2&&Z.x>-1.5&&sn<.5){if(mka.z>0.)a=mix(a,tipC,fur*mka.z*mix(.12,.42,lod)*smoothstep(.02,.05,abs(O.x-nosA.x)+max(0.,padA.w-O.z)));if(mka.x>.5){vec4 q=paint_(O);a=mix(a,q.rgb,q.a*fur*.9);}}
  // a dyed jacket takes the colour everywhere it is leather (red patches and metal keep theirs); the painted-on highlights are pressed flat first so they don't show as bare blotches
- if(hdy.a>0.){float ly=dot(a,vec3(.3,.59,.11)),pt=smoothstep(.68,.8,1.-max(raw.g,raw.b)/mx)*smoothstep(.03,.07,ly);a=mix(a,tone(hdy.rgb,(.34+.62*pow(ly/(ly+.09),.8))*(.55+.45*cav)),smoothstep(.3,.7,C.a)*lea*(1.-met)*(1.-pt));}
+ if(hdy.a>0.){float ly=dot(a,vec3(.3,.59,.11)),pt=smoothstep(.68,.8,1.-max(raw.g,raw.b)/mx)*smoothstep(.03,.07,ly);a=mix(a,tone(hdy.rgb,(.34+.62*pow(ly/(ly+.09),.8))*(.55+.45*cav)),smoothstep(.3,.7,C.a)*lea*(1.-met)*(1.-pt)*(hdy.a>1.5?smoothstep(.34,.24,ly):1.));}
  // what the scan painted as bright chips on leather are studs, zips and buckles; warm ones are brass
  vec3 w3=pow(abs(normalize(cross(dFdx(O),dFdy(O)))),vec3(4.));w3/=w3.x+w3.y+w3.z;float px=length(fwidth(O)),near=1.-smoothstep(.0012,.0042,px),ro=gq>.5?mix(.07,.3,step(length(vec2(Z.x-(Z.x>15.?20.:10.),Z.y)-(Z.x>15.?gog.zw:gog.xy)),.5)):sn>.5?M.x-1.:.8,f0=.04;vec3 fz=vec3(0.);
  float sc=fur>.2?scar_(O):0.;if(sc>0.){float h=sc*sc;a=mix(a,mix(vec3(.24,.085,.07),vec3(.46,.25,.21),h)*(.8+.4*n3(O*330.)),smoothstep(.2,.6,sc));n=bmp(n,(h*.0011+n3(O*420.)*.00018)*near);ro=mix(ro,.46,sc);fur*=1.-smoothstep(.2,.6,sc);}

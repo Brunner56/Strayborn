@@ -10,7 +10,7 @@ import json,base64,sys,numpy as np
 from scipy.spatial import cKDTree
 from scipy.ndimage import label,gaussian_filter1d
 # eyes and nose as in GROOMS (groom.js), model rest pose; ear = joints of the two ears
-E={'fox_punk':([[-.0615,1.5205],[.0195,1.5195]],[-.033,1.462,.352],-9.),'wolf_punk':([[-.0896,1.6535],[.001,1.654]],[-.055,1.584,.355],-6.)}
+E={'fox_punk':([[-.0615,1.5205],[.0195,1.5195]],[-.033,1.462,.352],-9.),'wolf_punk':([[-.0896,1.6535],[.001,1.654]],[-.055,1.584,.355],-6.),'meerkat_punk':([[-.061,1.5305],[.0395,1.5305]],[-.0147,1.463,.336],0.)}
 def grid(P,I,O,R,LO,HI,H,front):
   """distance grid around O (R: local -> rest). front: a cell known to be open air"""
   I=I[(np.abs((P[I].mean(1)-O)@R-(LO+HI)/2)<(HI-LO)/2+.05).all(1)];A,B,C=P[I[:,0]],P[I[:,1]],P[I[:,2]];fn=np.cross(B-A,C-A);ar=np.linalg.norm(fn,axis=1)

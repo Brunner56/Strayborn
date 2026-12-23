@@ -28,3 +28,7 @@ War paint, scars, fur tips and jacket back prints have no shapes: they are drawn
 the eyes in `GROOMS`, so a new skin gets them for free. `art` in `GROOMS` is where the back patch sits: centre x and y, how far forward it may reach, half width.
 The four prints are `src/backart/*.webp` (made by `tools/skins/outfits/ba.py`, `cutart.py` and `patch.py`).
 Eye trails, foot smoke and streak sparks are `aura()` in gfx2.js. To see them in a still, give a `daemon.py` shot `"n":14`.
+
+## Hats on a skull of another shape
+The hats were drawn for the fox and wolf: a narrow oval between tall ears. On a broad, boxy head they stop at the first touch and perch on top. Give such a skin an entry in `WIDE` (snap.js): its own size, height over the eyes, lean and tilt. The hat then also swells over the corners of the skull and is only cut open round the ears (`ears`). Check every hat from the front, both sides and the back: the band should sit on the brow, with no bald line under the back edge.
+Glasses use the distance between the eyes (`aviator`), so wide-set eyes get wider frames that wrap closer.

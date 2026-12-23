@@ -13,8 +13,16 @@ const field=F=>{const[nx,ny,nz]=F.n,D=unpack(F.d,nx*ny*nz);let E=D;if(F.blur){E=
  // from outside, along a ray leaving c: the first place d above the skin
  const hit=(c,dir,d=0,far=.26)=>{dir=nz3(dir);for(let t=far;t>0;t-=.002){const p=c.map((v,k)=>v+dir[k]*t);if(sd(...p)<d)return c.map((v,k)=>v+dir[k]*(t+.001))}return c};
  return{sd,gr,lift,hit}};
+// small round ears low on the side of the head: [bottom, top] of the rim the rings go through (tall pointed ears are found by themselves)
+const LOWEAR={meerkat_punk:[.012,.088]};
+// a skull of another shape: x, z = scale across and front to back, h = scale in height, dx, dz = shift, y = height of the sweatband over the eyes, roll = lean to the side (as the head itself leans), tilt = lean back.
+// The ear holes are cut on the skull as seen through that scale, so the hat is made to measure and not stretched afterwards
+const WIDE={meerkat_punk:Object.fromEntries(Object.entries({outlaw:[1.22,1.27,1.15,.062],tophat:[1.27,1.33,1.05,.062],steam:[1.27,1.33,1.05,.062],cap:[1.17,1.23,1.35,.061],beanie:[1.12,1.17,1.22,.055],santa:[1.22,1.28,1.1,.061],crown:[1.72,1.76,1.45,.108,.064]}).map(([k,[x,z,h,y,dz=.008]])=>[k,{x,z,h,y,dx:.006,dz,roll:-.10,tilt:.08}]))};
+const scaled=(F,W)=>({...F,seat:W.y,roll:W.roll,tilt:W.tilt,ears:(x,y,z)=>{const X=abs(x*W.x+W.dx-.006),Z=z*W.z+W.dz;return ss(.066,.076,X)*ss(-.054,-.064,Z)*ss(-.180,-.168,Z)*ss(.101,.091,(y-W.y)*W.h+W.y)},sd:(x,y,z)=>F.sd(x*W.x+W.dx,(y-W.y)*W.h+W.y,z*W.z+W.dz)/((W.x+W.z)/2)});
+// ... and where such a skull is squarer than the hat's oval, the hat swells over it: distance to a shell g outside the skull, left open round the ears
+const swell=(F,x,y,z,g)=>F.seat?F.sd(x,y,z)-g+.05*F.ears(x,y,z):9,cut=(F,x,y,z)=>F.seat?(1-F.ears(x,y,z))*.05:0;
 const FITS={},fit=k=>FITS[k]??=(()=>{const F=HEADFIT[k],{sd,gr,lift,hit}=field(F);
- const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
+ const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,low:LOWEAR[k],sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
 const metal=(h,r=.3)=>[...H(h),1,1+r,0],hard=(h,r=.4,e=0)=>[...H(h),0,1+r,e],leather=h=>[...H(h),.784,3,0],lf=()=>[-1,-1,0],JT={hips:0,spine:1,chest:2,neck:3,head:4,earL:5,earR:6,jaw:7,shL:8,armL:9,foreL:10,handL:11,shR:12,armR:13,foreR:14,handR:15,tail:16,thighL:20,shinL:21,footL:22,thighR:23,shinR:24,footR:25},HEAD=()=>[[JT.head,1]],
  STL=metal('#b4b7bd',.3),DRK=metal('#4c4f56',.38),GLD=metal('#c79a56',.32),LTH=leather('#241d1b'),sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // long or plush fur on a piece: the mesh underneath carries the colour and strand length (metres), the strands grow from it in R.snap
@@ -55,19 +63,20 @@ const knot=(F,p,cloth,s=1)=>{const L=[],nb=[0,0,-1];p=add(p,nb,.004);const f=(x,
  for(const q of[1,-1]){const n=34,m=14,l=(q>0?.098:.08)*s,R_=[];for(let i=0;i<=n;i++){const t=i/n,wd=mix(.006,.0185,pow(t,.7))*s,ang=q*(.42+.14*sin(t*3)),cx=p[0]+q*.006+sin(ang)*l*t,cy=p[1]-.004-cos(ang)*l*t;let cz=p[2]-.006-.012*sin(t*2.2);R_.push([...Array(m+1)].map((_,j)=>{const u=j/m*2-1,cut=t>.75?(1-abs(u))*0:0,x=cx+u*wd*cos(ang),y=cy+u*wd*sin(ang)*.9-(t*.016*(1-u*q))*s*t,fz=.0045*sin(u*4.2+t*5+q)*t+.003*sin(u*9)*(1-t);let z=cz+fz;for(let k=0;k<30&&F.sd(x,y,z)<.007;k++)z-=.0025;return[x,y,z]}))}
   for(let k=0;k<3;k++)for(let i=1;i<n;i++)for(let j=0;j<=m;j++)R_[i][j][2]=min(R_[i][j][2],(R_[i-1][j][2]+R_[i+1][j][2])/2);L.push(sheet(R_,(i,j)=>cloth(R_[i][j]),{th:.0013,out:nb,uv:(i,j)=>cloth.uv(i/n*l+.03*q,j/m*.034,min(j,m-j)/m*.034)}))}return L};
 // hats: a crown and brim in one skin, cut by the ears themselves so they always come through clean, stitched holes
-const hat=(F,o)=>{const cr_=cos(o.roll),sr=sin(o.roll),ct=cos(o.tilt),st=sin(o.tilt),{ax,az}=o,O=[0,0,-.093],mn=min(ax,az),hf=max(.002,.0022*S.dt()), // the brim is never thinner than the mesh can hold
+const hat=(F,o)=>{const ro=o.roll+(F.roll||0),cr_=cos(ro),sr=sin(ro),tl=o.tilt+(F.tilt||0),ct=cos(tl),st=sin(tl),{ax,az}=o,O=[0,0,-.093],mn=min(ax,az),hf=max(.002,.0022*S.dt()), // the brim is never thinner than the mesh can hold
   // hat frame: u right, h up, w front
   loc=(x,y,z)=>{const X=x-O[0],Y=y-O[1],Z=z-O[2],y1=Y*ct-Z*st,z1=Y*st+Z*ct;return[X*cr_-y1*sr,X*sr+y1*cr_,z1]},out=(u,h,w)=>{const X=u*cr_+h*sr,y1=-u*sr+h*cr_;return[O[0]+X,O[1]+y1*ct+w*st,O[2]-y1*st+w*ct]};
  // seat it: down until the sweatband touches the skull (the ears don't count)
  for(O[1]=.18;O[1]>.02;O[1]-=.001){let q=0,b=0;for(let i=0;i<64;i++){const a=i/64*2*PI,x=sin(a),z=cos(a);if(abs(x)<.55&&F.sd(...out(x*(ax-.002),.004,z*(az-.002)))<-.004)q++;
    // at the back the skull must stay under the brim, or its fur would lie on top
    if(z<-.45&&abs(x)<.82)for(const[e,h]of[[0,.014],[.014,-.002],[.032,-.002]])if(F.sd(...out(x*(ax+e),h,z*(az+e)))<.003)b++}if(q>3||b>1)break}
- const sc=h=>1+o.flare*pow(cl(h/o.H),1.5),wall=(u,h,w)=>{const k=sc(h);return(hypot(u/(ax*k),w/(az*k))-1)*mn*k+o.pinch(u,h,w)},
+ if(F.seat)O[1]=F.seat;
+ const sc=h=>1+o.flare*pow(cl(h/o.H),1.5),wall=(u,h,w)=>{const k=sc(h);const d=(hypot(u/(ax*k),w/(az*k))-1)*mn*k+o.pinch(u,h,w);return F.seat?su(d,swell(F,...out(u,h,w),.0055),.006):d},
  f=(x,y,z)=>{const[u,h,w]=loc(x,y,z);if(h>o.H+.03||h<-.07)return.03;const lid=o.H+o.lid(u,w),d=wall(u,h,w),
    // crown: solid under a creased lid (the skull hides the inside)
-   sol=sx(d,h-lid,.009),cw=max(sol,-h-.001),
+   sol=sx(d,F.seat?min(h-lid,max(swell(F,x,y,z,.0055),.02-h)):h-lid,.009),cw=max(sol,-h-.001),
    rr=hypot(u/o.Rx,w/o.Rz),hb=o.brim(u,w),br=max(max(max(o.front?(.018-w)*.8:-9,(abs(h-hb)-hf)*.86),(rr-1)*min(o.Rx,o.Rz)),-(d+.001)),roll=max(o.front?(.018-w)*.8:-9,hypot((rr-1)*min(o.Rx,o.Rz)+.001,h-hb)-hf*1.25);
-   let q=su(cw,min(br,roll),.006);const bd=max(abs(d-.0012)-.0016,abs(h-o.bh/2-.0015)-o.bh/2);q=min(q,bd);if(q>.02)return q;const s=F.sd(x,y,z),lip=.0011*ss(.0035,.0012,abs(s-.0068))*ss(.035,.045,abs(u));return max(q-lip,(.0028-s)-max(0,.04-abs(u))*3-max(0,-w-.04)*3)},
+   let q=su(cw,min(br,roll),.006);const bd=max(abs(d-.0012)-.0016,abs(h-o.bh/2-.0015)-o.bh/2);q=min(q,bd);if(q>.02)return q;const s=F.sd(x,y,z),lip=.0011*ss(.0035,.0012,abs(s-.0068))*ss(.035,.045,abs(u));return max(q-lip,(.0028-s)-max(0,.04-abs(u))*3-max(0,-w-.04)*3-cut(F,x,y,z))},
  cc=H(o.c),bc=H(o.bandC),t0=o.lea?.784:0,col=(x,y,z)=>{const[u,h,w]=loc(x,y,z),d=wall(u,h,w),s=F.sd(x,y,z),rr=hypot(u/o.Rx,w/o.Rz),g=.68+.55*vn(x*48,y*48,z*48)+.25*(vn(x*190,y*190,z*190)-.5),band=d>.0012&&d<.0045&&h>.001&&h<o.bh+.0015;
    if(band){const e=min(h-.0015,o.bh+.0015-h),r=(o.lea?1:.8+.35*sin(h*1500));return[...bc.map(v=>v*g*r*(e<.002?.6:1)),o.lea?.784:0,3,0]}
    const wear=ss(.93,1,rr)*.8+ss(.006,.0,abs(h-o.H))*.35*vn(x*70,y*70,z*70)+(s<.009&&abs(u)>.04?.7:0),dust=.5*ss(.45,.8,vn(x*22+4,y*22,z*22)),k=1+wear+dust*.6,tn=[1.15,1,.86];return[...cc.map((v,i)=>v*g*k*mix(1,tn[i],.5*wear+.5*dust)),t0,3,0]};
@@ -80,17 +89,18 @@ const hat=(F,o)=>{const cr_=cos(o.roll),sr=sin(o.roll),ct=cos(o.tilt),st=sin(o.t
 const near_=(Q,x,y,z)=>{let b=9,k=0;for(let i=0;i<Q.length-1;i++){const a=Q[i],d=sub(Q[i+1],a),p=[x-a[0],y-a[1],z-a[2]],t=cl(dot(p,d)/dot(d,d)),e=hypot(p[0]-d[0]*t,p[1]-d[1]*t,p[2]-d[2]*t);if(e<b){b=e;k=(i+t)/(Q.length-1)}}return[b,k]};
 const PIECE={
  /* a plush Santa hat, its tip flopped over behind the left ear, with a deep band of white fur */
- santa:(F,o)=>{const ax=.075,az=.090,tl=-.10,ro=-.05,O=[0,0,-.093],ct=cos(tl),st=sin(tl),cr_=cos(ro),sr=sin(ro),kz=ax/az,
+ santa:(F,o)=>{const ax=.075,az=.090,tl=-.10+(F.tilt||0),ro=-.05+(F.roll||0),O=[0,0,-.093],ct=cos(tl),st=sin(tl),cr_=cos(ro),sr=sin(ro),kz=ax/az,
    loc=(x,y,z)=>{const X=x-O[0],Y=y-O[1],Z=z-O[2],y1=Y*ct-Z*st,z1=Y*st+Z*ct;return[X*cr_-y1*sr,X*sr+y1*cr_,z1]},out=(u,h,w)=>{const X=u*cr_+h*sr,y1=-u*sr+h*cr_;return[O[0]+X,O[1]+y1*ct+w*st,O[2]-y1*st+w*ct]};
   for(O[1]=.18;O[1]>.02;O[1]-=.001){let q=0,b=0;for(let i=0;i<64;i++){const a=i/64*2*PI,x=sin(a),z=cos(a);if(abs(x)<.55&&F.sd(...out(x*(ax-.002),.0,z*(az-.002)))<-.003)q++;if(z<-.45&&abs(x)<.82&&F.sd(...out(x*(ax+.012),-.004,z*(az+.012)))<-.004)b++}if(q>4||b>2)break}
-  const Q=crv([[0,-.01,0],[0,.04,0],[.006,.082,-.012],[.036,.112,-.034],[.082,.104,-.052],[.118,.064,-.062],[.128,.020,-.066]],60),rq=[.076,.0745,.062,.047,.035,.026,.0165],rad=t=>{const u=cl(t)*(rq.length-1),i=min(rq.length-2,floor(u));return mix(rq[i],rq[i+1],ss(0,1,u-i)*.5+(u-i)*.5)},pm=Q[60],P0=[pm[0]+.004,pm[1]-.026,pm[2]/kz-.004],
+  if(F.seat)O[1]=F.seat;
+  const Q=crv([[0,-.01,0],[0,.04,0],[.006,.082,-.012],[.036,.112,-.034],[.082,.104,-.052],[.118,.064,-.062],[.128,.020,-.062]],60),rq=[.076,.0745,.062,.047,.035,.026,.0165],rad=t=>{const u=cl(t)*(rq.length-1),i=min(rq.length-2,floor(u));return mix(rq[i],rq[i+1],ss(0,1,u-i)*.5+(u-i)*.5)},pm=Q[60],P0=[pm[0]+.004,pm[1]-.026,pm[2]/kz-.004],
    body=(u,h,w)=>{const[d,t]=near_(Q,u,h,w*kz),bn=ss(.3,.5,t)*ss(1,.85,t);// the plush gathers where it folds over, and sags in soft dents lower down
      return(d-rad(t))+.0042*bn*sin(t*88+vn(u*30,h*30,w*30)*5)*vn(t*9,u*14,w*14+3)*1.6+.007*ss(.05,.2,t)*(vn(u*20+5,h*24,w*20)-.5)*1.4},
-   ear=s=>max(0,s),f=(x,y,z)=>{const[u,h,w]=loc(x,y,z),q=max(body(u,h,w),-h-.004);if(q>.02)return q;const s=F.sd(x,y,z);return max(q,(.0035-s)-max(0,.04-abs(u))*3-max(0,-w-.045)*3)},
+   ear=s=>max(0,s),f=(x,y,z)=>{const[u,h,w]=loc(x,y,z),q=max(body(u,h,w),-h-.004);if(q>.02)return q;const s=F.sd(x,y,z);return max(q,(.0035-s)-max(0,.04-abs(u))*3-max(0,-w-.045)*3-cut(F,x,y,z))},
    red=H(o.c||'#8a0c14'),col=(x,y,z)=>{const g=.72+.4*vn(x*55,y*55,z*55)+.2*vn(x*170,y*170,z*170),d=ss(.55,.85,vn(x*26+2,y*26,z*26));return[...red.map((v,i)=>v*g*(1-.35*d)),0,3,0]},
    lo=[-.105,O[1]-.03,-.23],hi=[.175,O[1]+.17,.02],L=[net([...lo,...hi],.0022,f,col,HEAD,{local:lf,occ:(x,y,z)=>min(f(x,y,z),F.sd(x,y,z))})],
    // the band is a fat ring that the ears push through, the bobble a ball
-   ring=(x,y,z)=>{const[u,h,w]=loc(x,y,z),k=hypot(u/ax,w/az)||1e-6,r=(k-1)*mix(ax,az,abs(w/az/k)**2),q=hypot(r-.0035,(h-.007)*.72)-.0125-.0035*(vn(x*62,y*62,z*62)-.5);if(q>.02)return q;return max(q,.0045-F.sd(x,y,z))},wh=l=>(x,y,z)=>{const g=.72+.3*vn(x*70,y*70,z*70);return fluff([.80*g,.775*g,.73*g],l)};
+   ring=(x,y,z)=>{const[u,h,w]=loc(x,y,z),k=hypot(u/ax,w/az)||1e-6,r=(k-1)*mix(ax,az,abs(w/az/k)**2),q=hypot(r-.0035,(h-.007)*.72)-.0125-.0035*(vn(x*62,y*62,z*62)-.5);if(q>.02)return q;return max(q,.0045-F.sd(x,y,z)-cut(F,x,y,z))},wh=l=>(x,y,z)=>{const g=.72+.3*vn(x*70,y*70,z*70);return fluff([.80*g,.775*g,.73*g],l)};
   L.push(furry(net([-.12,O[1]-.05,-.215,.12,O[1]+.05,.03],.0028,ring,wh(.0165),HEAD,{local:lf,occ:(x,y,z)=>min(ring(x,y,z),F.sd(x,y,z))}),{cov:2.6,max:70000,comb:(x,y,z,nx,ny,nz)=>[vn(x*90,y*90,z*90)-.5,-.25+vn(x*80,y*80+4,z*80)-.5,vn(x*90+9,y*90,z*90)-.5],lift:()=>.62,cell:.004}));
   const pc=out(...P0),R0=.0235,pom=(x,y,z)=>hypot(x-pc[0],y-pc[1],z-pc[2])-R0-.004*(vn(x*70,y*70,z*70)-.5);
   L.push(furry(net([...pc.map(v=>v-.03),...pc.map(v=>v+.03)],.0028,pom,wh(.0165),HEAD,{local:lf}),{cov:2.6,max:26000,comb:(x,y,z)=>[vn(x*90,y*90,z*90)-.5,-.2+vn(x*80,y*80+4,z*80)-.5,vn(x*90+9,y*90,z*90)-.5],lift:()=>.7,cell:.004}));return L},
@@ -114,7 +124,8 @@ const PIECE={
   return L},
  /* aviators: wire rims, a double bridge over the muzzle, arms that vanish into the cheek fur */
  aviator:(F,o)=>{const rd=o.m==='shades',fr=metal(o.c||'#c79a56',.24),T=[],G=[],out=[...Array(56)].map((_,i)=>{const a=i/56*2*PI,c=cos(a),s=sin(a);if(rd)return[c*.0268+.0015,s*.0268];const r=1/pow(pow(abs(c),2.5)+pow(abs(s),2.5),1/2.5);let x=c*r*.0315,y=s*r*.0255;if(s<0){x+=.0055*s*s;y*=1.12;if(c<0)x+=.0075*s*s*-c*1.3}return[x,y]});
-  let dz=-.01;const at=(q,u,v,b=0)=>{const wr=.3,tl=-.12,x=u*q,z0=-(u*u+v*v)*(rd?2.6:4.2)+b,X=x*cos(wr)+q*z0*sin(wr)*1,Z=-abs(0)+z0*cos(wr)-u*sin(wr);return[q*.0405+X,.0015+v*cos(tl)-Z*sin(tl)*.0,Z+v*sin(-tl)*1+dz]};
+  // the glasses are as wide as the eyes are apart, and wrap further round a broad face
+  const wide=F.eye[1][0]>.048,ex=wide?F.eye[1][0]-.0025:.0405;let dz=wide?-.03:-.01;const at=(q,u,v,b=0)=>{const wr=wide?.42:.3,tl=-.12,x=u*q,z0=-(u*u+v*v)*(rd?2.6:4.2)+b,X=x*cos(wr)+q*z0*sin(wr)*1,Z=-abs(0)+z0*cos(wr)-u*sin(wr);return[q*ex+X,.0015+v*cos(tl)-Z*sin(tl)*.0,Z+v*sin(-tl)*1+dz]};
   for(;dz<.05;dz+=.001){let m=9;for(const[u,v]of out)for(const q of[1,-1])m=min(m,F.sd(...at(q,u,v)));for(const[u,v]of out)for(const q of[1,-1])m=min(m,F.sd(...at(q,u*.5,v*.5)));if(m>.0032)break}
   for(const q of[1,-1]){const L=out.map(([u,v])=>at(q,u,v));T.push(...tube([...L,L[0],L[1]],rd?.0018:.00125,10,fr));
    // the lens: a shallow dish in two skins, tinted darker toward the top
@@ -143,6 +154,7 @@ const PIECE={
  /* a small battered crown worn crooked between the ears */
  crown:(F,o)=>{const g=metal(o.c||'#bd8c48',.33),dg=metal('#6e4f28',.5),r=o.r||.045,T=[],G=[],ro=o.ro??-.2,ptc=-.1,c=[.004,0,-.088],ax=nz3([sin(ro)*-1,cos(ro),sin(ptc)]),X=nz3(cr(ax,[0,0,1])),Z=cr(X,ax),P=(a,h,R_)=>add(add(add(c,X,sin(a)*R_),Z,cos(a)*R_),ax,h);
   for(c[1]=.05;c[1]<.2;c[1]+=.001){let m=9,q=0;for(let i=0;i<40;i++){const s=F.sd(...P(i/40*2*PI,0,r));m=min(m,s);q+=s<.004?1:0}if(m>-.010&&q<16)break}
+  if(F.seat)c[1]=F.seat;
   const n=7,rs=120,prof=[[-.0032,0],[.0008,-.001],[.0018,.0012],[.001,.0034],[.0004,.005],[.0004,.0150],[.001,.0166],[.0018,.0186],[.0008,.0206]],top=(a)=>{const u=((a/(2*PI)*n)%1+1)%1,k=floor(((a/(2*PI)*n)%n+n)%n),hh=[.043,.03,.038,.027,.041,.031,.036][k],v=abs(u-.5)*2;return .0206+hh*pow(1-v,1.55)+.0015*sin(a*23)};
   // band and points are one sheet, double walled; hammer marks come from pushing the wall in and out
   const dent=(a,h)=>.0011*(vn(sin(a)*5+9,h*110,cos(a)*5+9)-.5)*2,ring=(h,R_)=>[...Array(rs)].map((_,i)=>{const a=i/rs*2*PI;return[a,h,R_]}),rows=[];for(const[d,h]of prof)rows.push([...Array(rs)].map((_,i)=>{const a=i/rs*2*PI;return P(a,h,r+d+dent(a,h)*(h>.005&&h<.016?1:.3))}));for(let k=1;k<=12;k++)rows.push([...Array(rs)].map((_,i)=>{const a=i/rs*2*PI,h=mix(.0206,top(a),k/12);return P(a,h,r+.0004+(h-.02)*.24+dent(a,h))}));
@@ -233,13 +245,14 @@ const PIECE={
      const n=30,P=[...Array(n+1)].map((_,i)=>{const t=i/n*2-1,[p,m]=at(t*.80,.0285-.010*(1-t*t),.0050);return[p,m]});for(let i=0;i<n;i++){const[a,m]=P[i],b=P[i+1][0],c=mix3(a,b,.5),t=nz3(sub(b,a)),l=hypot(...sub(b,a))*.78,s=i%2?m:nz3(cr(t,m));T.push(...tube([...Array(13)].map((_,k)=>{const w=k/12*2*PI;return add(add(c,t,cos(w)*l),s,sin(w)*.0031)}),.00095,7,STL))}
      for(const a of[-.82,.82]){const[p,m]=at(a,.0285,.0024);T.push(...move(rivet(.0040,STL),p,m))}}});return L},
  /* a knitted beanie: deep ribs, a turned-up cuff, holes for the ears */
- beanie:(F,o)=>{const ax=.083,az=.100,top=.080,tl=-.16,ro=.03,O=[0,0,-.093],ct=cos(tl),st=sin(tl),cr_=cos(ro),sr=sin(ro),mn=ax,kn=H(o.c||'#22242a'),cf=H(o.k||'#7a0f16'),
+ beanie:(F,o)=>{const ax=.083,az=.100,top=.080,tl=-.16+(F.tilt||0),ro=.03+(F.roll||0),O=[0,0,-.093],ct=cos(tl),st=sin(tl),cr_=cos(ro),sr=sin(ro),mn=ax,kn=H(o.c||'#22242a'),cf=H(o.k||'#7a0f16'),
    loc=(x,y,z)=>{const X=x-O[0],Y=y-O[1],Z=z-O[2],y1=Y*ct-Z*st,z1=Y*st+Z*ct;return[X*cr_-y1*sr,X*sr+y1*cr_,z1]},out=(u,h,w)=>{const X=u*cr_+h*sr,y1=-u*sr+h*cr_;return[O[0]+X,O[1]+y1*ct+w*st,O[2]-y1*st+w*ct]};
   // pulled down until the cuff meets the skull; at the back the skull has to stay under it, or its fur would lie on top
   for(O[1]=.18;O[1]>.02;O[1]-=.001){let q=0,b=0;for(let i=0;i<64;i++){const a=i/64*2*PI,x=sin(a),z=cos(a);if(abs(x)<.55&&F.sd(...out(x*(ax-.001),.0,z*(az-.001)))<-.002)q++;if(z<-.45&&abs(x)<.82)for(const h of[-.006,.012])if(F.sd(...out(x*(ax+.004),h,z*(az+.004)))<-.001)b++}if(q>3||b>1)break}
+  if(F.seat)O[1]=F.seat;
   const ribs=a=>pow(abs(sin(a*30)),.7),crn=(u,h,w)=>{const a=atan2(u/ax,w/az),H_=max(0,h-.012)/(top-.012),k=pow(pow(hypot(u/ax,w/az),2.3)+pow(H_,2.3),1/2.3)-1;return[k*mn*.9,a,H_]},
-   parts=(x,y,z)=>{const[u,h,w]=loc(x,y,z),[d,a,q]=crn(u,h,w),fd=1-.75*ss(.75,1,q),sag=.0035*(vn(u*26+3,h*26,w*26)-.5)*2,dome=max(d-.0010-.0021*ribs(a)*fd+sag*ss(.3,.6,q),-h),rr=(hypot(u/ax,w/az)-1)*mix(ax,az,abs(w/az)),e=abs(h-.0125)-.0165,cu=hypot(max(0,abs(rr-.0052)-.0012-.0017*ribs(a)),max(0,e+.0028))-.0028;return[dome,cu,a,h]},
-   f=(x,y,z)=>{const[d,c]=parts(x,y,z),q=min(d,c);if(q>.02)return q;const[u,,w]=loc(x,y,z);return max(q,(.0034-F.sd(x,y,z))-max(0,.04-abs(u))*3-max(0,-w-.045)*3)},
+   parts=(x,y,z)=>{const[u,h,w]=loc(x,y,z),[d,a,q]=crn(u,h,w),fd=1-.75*ss(.75,1,q),sag=.0035*(vn(u*26+3,h*26,w*26)-.5)*2,dome=max((F.seat?su(d,swell(F,x,y,z,.004),.008):d)-.0010-.0021*ribs(a)*fd+sag*ss(.3,.6,q),-h),r0=(hypot(u/ax,w/az)-1)*mix(ax,az,abs(w/az)),rr=F.seat?su(r0,swell(F,x,y,z,.003),.008):r0,e=abs(h-.0125)-.0165,cu=hypot(max(0,abs(rr-.0052)-.0012-.0017*ribs(a)),max(0,e+.0028))-.0028;return[dome,cu,a,h]},
+   f=(x,y,z)=>{const[d,c]=parts(x,y,z),q=min(d,c);if(q>.02)return q;const[u,,w]=loc(x,y,z);return max(q,(.0034-F.sd(x,y,z))-max(0,.04-abs(u))*3-max(0,-w-.045)*3-cut(F,x,y,z))},
    col=(x,y,z)=>{const[d,c,a,h]=parts(x,y,z),k=c<d,v=.56+.6*ribs(a)*(.78+.22*sin(h*1900+(ribs(a)>.5?1.6:0)))+.22*(vn(x*140,y*140,z*140)-.5);return[...(k?cf:kn).map(q=>q*v),0,3,0]};
   return[net([-.115,O[1]-.05,-.225,.115,O[1]+.105,.035],.0018,f,col,HEAD,{local:lf,occ:(x,y,z)=>min(f(x,y,z),F.sd(x,y,z))})]},
  /* welder's goggles: two deep steel cups on leather pads, near-black glass, a wide strap */
@@ -286,8 +299,8 @@ const PIECE={
  pierce:(F,o)=>{const k=metal(o.c||'#c3c6cc',.2),T=[],[,ny,nzz]=F.nose,c=[0,ny-.0125,nzz-.001],r=.0098,P=[];let z=c[2];while(F.sd(0,ny-.012,z)>-.001&&z>.02)z-=.001;c[2]=z+.0035;for(let i=0;i<=30;i++){const a=-PI/2+.42+i/30*(2*PI-.84);P.push([cos(a)*r*.98,c[1]-.0035+sin(a)*r,c[2]+.0015-.0035*sin(a)])}T.push(...tube(P,.00165,12,k));const ball=r=>lath([[0,-r],[r*.5,-r*.866],[r*.866,-r*.5],[r,0],[r*.866,r*.5],[r*.5,r*.866],[0,r]],16,k);for(const p of[P[0],P[30]])T.push(...move(ball(.0030),p,[0,1,0]));
   const e=F.eye[1];for(const[x,y]of[[.012,.022],[.022,.0195]]){for(const dy of[.0055,-.0055]){const p=F.hit([e[0]*.4,e[1]+y+dy,-.08],[e[0]*.6+x,0,.09],.0026,.2);T.push(...move(ball(.0029),p,[0,1,0]))}}return[poly(T,HEAD,lf,1)]},
  /* rings through the rim of the ear */
- rings:(F,o)=>{const k=metal(o.c||'#b9bcc2',.22),L=[];for(const q of[1,-1]){const T=[],ys=q>0?[.42,.56,.7]:[.5];let ty=0;for(let y=.08;y<.25;y+=.002)for(let x=.03;x<.14;x+=.004)for(let z=-.13;z<-.03;z+=.004)if(F.sd(x*q,y,z)<0)ty=max(ty,y);
-   const by=.085,edge=y=>{let b=null;for(let z=-.14;z<-.02;z+=.002)for(let x=.17;x>.03;x-=.001)if(F.sd(x*q,y,z)<0){if(!b||x>b[0])b=[x,y,z];break}return b&&[b[0]*q,b[1],b[2]]};
+ rings:(F,o)=>{const k=metal(o.c||'#b9bcc2',.22),L=[];for(const q of[1,-1]){const T=[],ys=q>0?[.42,.56,.7]:[.5];let ty=F.low?F.low[1]:0;if(!ty)for(let y=.08;y<.25;y+=.002)for(let x=.03;x<.14;x+=.004)for(let z=-.13;z<-.03;z+=.004)if(F.sd(x*q,y,z)<0)ty=max(ty,y);
+   const by=F.low?F.low[0]:.085,edge=y=>{let b=null;for(let z=-.14;z<-.02;z+=.002)for(let x=.17;x>.03;x-=.001)if(F.sd(x*q,y,z)<0){if(!b||x>b[0])b=[x,y,z];break}return b&&[b[0]*q,b[1],b[2]]};
    ys.forEach((t,i)=>{const y=mix(by,ty,t),e=edge(y),e1=edge(y+.008),e0=edge(y-.008);if(!e||!e1||!e0)return;const tg=nz3(sub(e1,e0)),r=.0132-.0016*i,o_=nz3(cr(tg,F.gr(...add(e,[-q*.006,0,0]),.006)).map(v=>v)),out=o_[0]*q>0?o_:o_.map(v=>-v),c=add(e,out,-.0005),z=cr(tg,out),pts=[];for(let j=0;j<=40;j++){const a=j/40*2*PI;pts.push(add(add(c,out,cos(a)*r),z,sin(a)*r))}T.push(...tube([...pts,pts[1]],.0019,12,k),...move(lath([[0,-.0037],[.0022,-.003],[.0035,-.0011],[.0035,.0011],[.0022,.003],[0,.0037]],14,k),add(c,out,r),tg))});if(T.length)L.push(poly(T,()=>[[q>0?JT.earL:JT.earR,1]],lf,1))}return L}};
 /* spiked shoulder pads: three overlapping leather plates edged in steel. The cap rides the shoulder, the lower plates follow the arm */
 const PADS=(k,o)=>glue(HEADFIT[k].sh.map(S_=>{const F=field(S_),L=[],lth=H(o.c||'#1f1917'),C=[-.02,-.035,-.008],q=S_.q,[Js,Ja]=q>0?[JT.shL,JT.armL]:[JT.shR,JT.armR],NA=48,NB=36,a0=-.75,a1=2.35,b1=1.15,dir=(a,b)=>[cos(b)*sin(a),cos(b)*cos(a),sin(b)],G=[];
@@ -455,7 +468,7 @@ Object.assign(BODY,{
 const ax2=(F,y)=>{let a=.085,b=-.085,m=.085,n=-.085;const o=(x,z)=>F.sd(x,y,z)>0;let x=0,z=0;for(let k=0;k<3;k++){a=.085;b=-.085;while(o(a,z)&&a>-.08)a-=.001;while(o(b,z)&&b<a)b+=.001;x=(a+b)/2;m=.085;n=-.085;while(o(x,m)&&m>-.08)m-=.001;while(o(x,n)&&n<m)n+=.001;z=(m+n)/2}return[x,z]};
 // strands are shuffled so that any first part is an even sample; several coats are dealt together to keep it so
 const deal=L=>{const n=L.map(b=>b.byteLength/52),N=n.reduce((a,b)=>a+b,0),o=new Uint8Array(N*52),k=n.map(()=>0);for(let i=0;i<N;i++){let b=0,m=9;for(let j=0;j<L.length;j++){const q=k[j]<n[j]?(k[j]+.5)/n[j]:9;if(q<m){m=q;b=j}}o.set(new Uint8Array(L[b],k[b]++*52,52),i*52)}return o.buffer};
-R.snap=o=>{if(o.m==='pads')return PADS(o.set,o);if(BODY[o.m])return BODY[o.m](o.set,o);const F=fit(o.set),L=PIECE[o.m](F,o).filter(Boolean),a=F.yaw*PI/180,co=cos(a),si=sin(a),H_=[];for(const M of L){F.put(M);const f=M.fur;if(!f)continue;
+R.snap=o=>{if(o.m==='pads')return PADS(o.set,o);if(BODY[o.m])return BODY[o.m](o.set,o);const F=fit(o.set),W=WIDE[o.set]?.[o.m],L=PIECE[o.m](W?scaled(F,W):F,o).filter(Boolean),a=F.yaw*PI/180,co=cos(a),si=sin(a),H_=[];for(const M of L){if(W){const v=new Float32Array(M.v);for(let i=0;i<v.length;i+=18){v[i]=v[i]*W.x+W.dx;v[i+1]=(v[i+1]-W.y)*W.h+W.y;v[i+2]=v[i+2]*W.z+W.dz;const n=nz3([v[i+3]/W.x,v[i+4]/W.h,v[i+5]/W.z]);v[i+3]=n[0];v[i+4]=n[1];v[i+5]=n[2]}}F.put(M);const f=M.fur;if(!f)continue;
   // combs are written in the head's frame
   const wrap=g=>g&&((x,y,z,...r)=>{x-=F.o[0];y-=F.o[1];z-=F.o[2];const e=r.length>1?[co*r[0]-si*r[2],r[1],si*r[0]+co*r[2]]:r,q=g(co*x-si*z,y,si*x+co*z,...e);return Array.isArray(q)?[co*q[0]+si*q[2],q[1],-si*q[0]+co*q[2]]:q});H_.push(hair(M,{...f,comb:wrap(f.comb),lift:wrap(f.lift),stiff:wrap(f.stiff)}))}
  const q=glue(L);if(H_.length)q.h=deal(H_);return q};
