@@ -147,7 +147,7 @@ float gao=1.,lq=0.,lr=.6;vec3 n0=n;if(gnx>.5){vec3 d1=dFdx(W),d2=dFdy(W);vec2 u1
 /* --- skins: whole Tripo characters. Every pixel is fur, leather, cloth or metal, and each answers light in its own way (see groom.js) --- */
 const VSM=VSK.replace('in vec3 p,n;','in vec4 z;out vec4 K;in vec3 p,n;').replace('C=vec4(c.rgb','K=z;C=vec4(c.rgb');
 // where a pose stretches the skin (an armpit under a raised arm) the bent normals can point clean away from the surface and light it like a rim: there the surface's own direction takes over
-const FM=`in vec3 W,N,O,Z;in vec4 C,K;in vec2 M;flat in float E;in float A;out vec4 o;uniform vec3 eye,kd,kc,amb,gnd,fog,lp[4],lc[4],rim,iris;uniform float fd,flip,shOn,lod;uniform mat4 SM;uniform sampler2DShadow sh;uniform sampler2DArray dt;uniform sampler2D gt,gn;uniform vec4 fdy,hdy,eyeA[2],nosA,padA;uniform vec2 eyT;uniform float atl,irs,igl;
+const FM=`in vec3 W,N,O,Z;in vec4 C,K;in vec2 M;flat in float E;in float A;out vec4 o;uniform vec3 eye,kd,kc,amb,gnd,fog,lp[4],lc[4],rim,iris;uniform float fd,flip,shOn,lod;uniform mat4 SM;uniform sampler2DShadow sh;uniform sampler2DArray dt;uniform sampler2D gt,gn;uniform vec4 fdy,hdy,eyeA[2],nosA,padA;uniform vec2 eyT;uniform float atl,irs,igl;uniform vec4 gog;
 ${NOISE}
 @HELP@
 vec4 tri3(float L,float s,vec3 w){vec3 q=O*s;return vec4(dtl(q.zy,L)*w.x+dtl(q.xz,L)*w.y+dtl(q.xy,L)*w.z,1.);}
@@ -159,6 +159,8 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  float mx=max(raw.r,max(raw.g,raw.b))+1e-4,st=(mx-min(raw.r,min(raw.g,raw.b)))/mx,ky=min(K.y*1.275,1.),lea=ky*(1.-fur),clo=(1.-ky)*(1.-fur),met=lea*smoothstep(.24,.42,l)*(1.-far)*smoothstep(.9,.5,st)*smoothstep(.55,.85,ed)*.8;float mk=smoothstep(.9,.96,K.y)*(1.-fur);met=max(met,mk*.9);
  // snap-on gear says outright what it is made of: M.x = 1 + roughness
  float sn=step(1.,M.x)*step(M.x,2.5);if(sn>.5){lea=clo=0.;met=mk;}
+ // googly eyes: white plastic, a black pupil hanging behind the clear dome
+ float gq=step(6.5,M.x)*step(M.x,7.5);if(gq>.5){sn=1.;lea=clo=met=mk=0.;bool L_=Z.x>15.;vec2 q=vec2(Z.x-(L_?20.:10.),Z.y);q-=(L_?gog.zw:gog.xy);float r=length(q),w=max(fwidth(r),.004);a=mix(vec3(.012),vec3(.80,.79,.76)*mix(.72,1.,smoothstep(.0,.35,1.-length(vec2(Z.x-(L_?20.:10.),Z.y)))),smoothstep(.50-w,.50+w,r));a*=mix(.62,1.,smoothstep(.50,.62,length(q+vec2(.03,.05)))+step(r,.5));}
  // printed cotton: a bandana's teardrops, dots and borders, drawn from where the point lies on the cloth (snap.js, cotton)
  if(M.x>3.5&&Z.x<-1.5){float w5=step(4.5,M.x),c=mix(.026,.022,w5),s=-3.-Z.x,row=floor(Z.y/c),X=s/c+mod(row,2.)*.5,i=floor(X),aa=max(length(vec2(length(dFdx(Z.xy)),length(dFdy(Z.xy)))),1e-5)*.8;vec2 q=vec2(X-i-.5,Z.y/c-row-.5)*c;float an=(mod(i+row,2.)*2.-1.)*.7+(h1(vec2(i,row)+7.)-.5)*.9,ca=cos(an),sa=sin(an);vec2 r=vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
   #define LN(d,w) (1.-smoothstep(-aa,aa,abs(d)-(w)))
@@ -171,7 +173,7 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  // a dyed jacket takes the colour everywhere it is leather (red patches and metal keep theirs); the painted-on highlights are pressed flat first so they don't show as bare blotches
  if(hdy.a>0.){float ly=dot(a,vec3(.3,.59,.11)),pt=smoothstep(.68,.8,1.-max(raw.g,raw.b)/mx)*smoothstep(.03,.07,ly);a=mix(a,tone(hdy.rgb,(.34+.62*pow(ly/(ly+.09),.8))*(.55+.45*cav)),smoothstep(.3,.7,C.a)*lea*(1.-met)*(1.-pt));}
  // what the scan painted as bright chips on leather are studs, zips and buckles; warm ones are brass
- vec3 w3=pow(abs(normalize(cross(dFdx(O),dFdy(O)))),vec3(4.));w3/=w3.x+w3.y+w3.z;float px=length(fwidth(O)),near=1.-smoothstep(.0012,.0042,px),ro=sn>.5?M.x-1.:.8,f0=.04;vec3 fz=vec3(0.);
+ vec3 w3=pow(abs(normalize(cross(dFdx(O),dFdy(O)))),vec3(4.));w3/=w3.x+w3.y+w3.z;float px=length(fwidth(O)),near=1.-smoothstep(.0012,.0042,px),ro=gq>.5?mix(.07,.3,step(length(vec2(Z.x-(Z.x>15.?20.:10.),Z.y)-(Z.x>15.?gog.zw:gog.xy)),.5)):sn>.5?M.x-1.:.8,f0=.04;vec3 fz=vec3(0.);
  if(fur<.98){
   if(lea>.02){vec3 g3=tri3(0.,17.,w3).rgb;float cr=rdg(O*vec3(34.,52.,34.)+n3(O*13.)*2.)*.6+rdg(O*88.)*.4,wear=smoothstep(.62,.95,ed+(n3(O*60.)-.5)*.35);n=mix(n,bmp(n,((g3.r-.5)*.00055+cr*.0005)*near),lea);
    float ly=dot(a,vec3(.3,.59,.11));float pn=smoothstep(.5,.72,st)*step(.5,atl);vec3 q=mix(a,vec3(ly),hdy.a>0.?.0:.55*(1.-pn));q*=mix(1.,mix(.5,.85,pn),smoothstep(.04,.18,ly)*step(hdy.a,.5));q*=(.72+.4*mix(.5,g3.r,near))*(.82+.3*n3(O*19.));q=mix(q,q*1.5+vec3(.03,.024,.019),wear*.55);a=mix(a,q,lea*(1.-met));ro=mix(ro,clamp(.58+.2*(n3(O*24.)-.5)+.16*wear+.12*(1.-cav)-.1*(g3.r-.5),.4,.85),lea);f0=mix(f0,.042,lea);}
