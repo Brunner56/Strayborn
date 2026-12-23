@@ -11,8 +11,10 @@ const field=F=>{const b=atob(F.d),D=new Int8Array(b.length);for(let i=0;i<b.leng
  // from outside, along a ray leaving c: the first place d above the skin
  const hit=(c,dir,d=0,far=.26)=>{dir=nz3(dir);for(let t=far;t>0;t-=.002){const p=c.map((v,k)=>v+dir[k]*t);if(sd(...p)<d)return c.map((v,k)=>v+dir[k]*(t+.001))}return c};
  return{sd,gr,lift,hit}};
+// small round ears low on the side of the head: [bottom, top] of the rim the rings go through (tall pointed ears are found by themselves)
+const LOWEAR={meerkat_punk:[.012,.088]};
 const FITS={},fit=k=>FITS[k]??=(()=>{const F=HEADFIT[k],{sd,gr,lift,hit}=field(F);
- const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
+ const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,low:LOWEAR[k],sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
 const metal=(h,r=.3)=>[...H(h),1,1+r,0],hard=(h,r=.4,e=0)=>[...H(h),0,1+r,e],leather=h=>[...H(h),.784,3,0],lf=()=>[-1,-1,0],JT={head:4,earL:5,earR:6,jaw:7,shL:8,armL:9,shR:12,armR:13},HEAD=()=>[[JT.head,1]],
  STL=metal('#b4b7bd',.3),DRK=metal('#4c4f56',.38),GLD=metal('#c79a56',.32),LTH=leather('#241d1b'),sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // a closed solid whose triangles face inward is turned right side out
@@ -159,8 +161,8 @@ const PIECE={
     // safety pins through the band
     for(const[a,r]of[[.62,.5],[.84,-.35],[1.02,.25]]){const[p,n]=at(a,.0165,.0022),x=nz3(cr([0,1,0],n)),y=cr(n,x),q=(u,v,d=0)=>add(add(add(p,x,u*cos(r)-v*sin(r)),y,u*sin(r)+v*cos(r)),n,d);T.push(...tube(crv([q(-.0125,-.0018,.001),q(0,-.0022,.0016),q(.0115,-.002,.001),q(.0142,0,.001),q(.0115,.0022,.001),q(0,.0026,.0016),q(-.012,.002,.001)],40),.00072,8,STL),...move(brick(.0026,.0036,.0014,.0009,STL),q(-.0135,.0001,.001),y.map((v,k)=>v*cos(r)-x[k]*sin(r)),n))}}}),
  /* rings through the rim of the ear */
- rings:(F,o)=>{const k=metal(o.c||'#b9bcc2',.22),L=[];for(const q of[1,-1]){const T=[],ys=q>0?[.42,.56,.7]:[.5];let ty=0;for(let y=.08;y<.25;y+=.002)for(let x=.03;x<.14;x+=.004)for(let z=-.13;z<-.03;z+=.004)if(F.sd(x*q,y,z)<0)ty=max(ty,y);
-   const by=.085,edge=y=>{let b=null;for(let z=-.14;z<-.02;z+=.002)for(let x=.17;x>.03;x-=.001)if(F.sd(x*q,y,z)<0){if(!b||x>b[0])b=[x,y,z];break}return b&&[b[0]*q,b[1],b[2]]};
+ rings:(F,o)=>{const k=metal(o.c||'#b9bcc2',.22),L=[];for(const q of[1,-1]){const T=[],ys=q>0?[.42,.56,.7]:[.5];let ty=F.low?F.low[1]:0;if(!ty)for(let y=.08;y<.25;y+=.002)for(let x=.03;x<.14;x+=.004)for(let z=-.13;z<-.03;z+=.004)if(F.sd(x*q,y,z)<0)ty=max(ty,y);
+   const by=F.low?F.low[0]:.085,edge=y=>{let b=null;for(let z=-.14;z<-.02;z+=.002)for(let x=.17;x>.03;x-=.001)if(F.sd(x*q,y,z)<0){if(!b||x>b[0])b=[x,y,z];break}return b&&[b[0]*q,b[1],b[2]]};
    ys.forEach((t,i)=>{const y=mix(by,ty,t),e=edge(y),e1=edge(y+.008),e0=edge(y-.008);if(!e||!e1||!e0)return;const tg=nz3(sub(e1,e0)),r=.0132-.0016*i,o_=nz3(cr(tg,F.gr(...add(e,[-q*.006,0,0]),.006)).map(v=>v)),out=o_[0]*q>0?o_:o_.map(v=>-v),c=add(e,out,-.0005),z=cr(tg,out),pts=[];for(let j=0;j<=40;j++){const a=j/40*2*PI;pts.push(add(add(c,out,cos(a)*r),z,sin(a)*r))}T.push(...tube([...pts,pts[1]],.0019,12,k),...move(lath([[0,-.0037],[.0022,-.003],[.0035,-.0011],[.0035,.0011],[.0022,.003],[0,.0037]],14,k),add(c,out,r),tg))});if(T.length)L.push(poly(T,()=>[[q>0?JT.earL:JT.earR,1]],lf,1))}return L}};
 /* spiked shoulder pads: three overlapping leather plates edged in steel. The cap rides the shoulder, the lower plates follow the arm */
 const PADS=(k,o)=>glue(HEADFIT[k].sh.map(S_=>{const F=field(S_),L=[],lth=H(o.c||'#1f1917'),C=[-.02,-.035,-.008],q=S_.q,[Js,Ja]=q>0?[JT.shL,JT.armL]:[JT.shR,JT.armR],NA=48,NB=36,a0=-.75,a1=2.35,b1=1.15,dir=(a,b)=>[cos(b)*sin(a),cos(b)*cos(a),sin(b)],G=[];
