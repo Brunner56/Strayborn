@@ -1,0 +1,116 @@
+# bind.py dir : close the cuffs, give every vertex its bones and its material
+import sys;sys.path.insert(0,'/tmp/sk')
+import bpy,numpy as np
+from collections import defaultdict
+from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix,diags
+from PIL import Image
+from old import load
+from cfg import CFG
+Image.MAX_IMAGE_PIXELS=None
+D=sys.argv[1];c=CFG[D];z=np.load(D+'/cut.npz');P,N,C,I=z['P'].astype(float),z['N'],z['C'].astype(float),z['I'];s=z['s']
+old=load(f'/home/user/Strayborn/src/models/{c["animal"]}_punk/body.glb');R=dict(zip(old['names'],old['rest']));names=list(old['names'])
+# cuffs: each open loop round a wrist gets a dark lid set back inside the sleeve
+E=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);n=len(P);k=E[:,0]*n+E[:,1];kr=E[:,1]*n+E[:,0];bd=E[~np.isin(k,kr)];nx=defaultdict(list)
+for a,b in bd:nx[a].append(b)
+used=set();VP,VF,VC,lid=[],[],[],0
+for a in list(nx):
+  if a in used:continue
+  lp=[a];used.add(a)
+  while True:
+    q=[b for b in nx.get(lp[-1],[]) if b not in used]
+    if not q:break
+    lp.append(q[0]);used.add(q[0])
+  lp=np.array(lp);ce=P[lp].mean(0);sd='L' if ce[0]>0 else 'R';h=R['hand.'+sd];ax=h-R['forearm.'+sd];ax/=np.linalg.norm(ax)
+  if len(lp)<40 or np.linalg.norm(ce-h)>.13:continue
+  lid+=1;m=len(lp);base=n+sum(len(v) for v in VP);r1=P[lp]*.93+ce*.07-ax*.006;r2=P[lp]*.6+ce*.4-ax*.016;VP.append(np.concatenate([r1,r2,[ce-ax*.018]]));VC.append(np.concatenate([C[lp]*.35,np.full((m+1,3),.03)]))
+  j=np.arange(m);jn=(j+1)%m;o=lp;A,B=base,base+m
+  VF.append(np.concatenate([np.c_[o[jn],o[j],A+j],np.c_[o[jn],A+j,A+jn],np.c_[A+jn,A+j,B+j],np.c_[A+jn,B+j,B+jn],np.c_[B+jn,B+j,np.full(m,B+m)]]))
+nb=n
+if VP:P=np.concatenate([P]+VP);C=np.concatenate([C]+VC);I=np.concatenate([I]+VF);N=np.concatenate([N,np.zeros((len(P)-n,3))])
+n=len(P);print('lids',lid,'verts',n,'faces',len(I))
+E=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);A=coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(n,n)).tocsr();A.data[:]=1;A=diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
+def sm(X,it,a=.6):
+  for _ in range(it):X=X*(1-a)+(A@X)*a
+  return X
+h=np.load(D+'/heat.npz');G=list(h['G']);d,k=cKDTree(h['Q']).query(P,k=6,workers=-1);w=1/(d+2e-3)**2;w/=w.sum(1,keepdims=True);Wh=(h['W'][k]*w[...,None]).sum(1);W=np.zeros((n,len(names)));
+for i,g in enumerate(G):W[:,names.index(g)]=Wh[:,i]
+g=names.index;st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def segd(P,a,b):
+  v=b-a;t=np.clip((P-a)@v/(v@v),0,1);return np.linalg.norm(P-a-t[:,None]*v,axis=1)
+# an arm bone never pulls anything that isn't sleeve: hem, belt and chains hang close by
+for sd in 'LR':
+  dd=np.minimum(segd(P,R['forearm.'+sd],R['hand.'+sd]),segd(P,R['upper_arm.'+sd],R['forearm.'+sd]));far=st(c.get('arm',.105),c.get('arm',.105)+.02,dd)
+  for b in('forearm.','hand.'):W[:,g(b+sd)]*=1-far
+  # the cuff rides the forearm: only the last bit gives to the hand
+  a=R['forearm.'+sd];hh=R['hand.'+sd];L=np.linalg.norm(hh-a);t=((P-a)@(hh-a))/L**2;mv=W[:,g('hand.'+sd)]*(1-c.get('cuff',.25));W[:,g('hand.'+sd)]-=mv;W[:,g('forearm.'+sd)]+=mv
+from sleeve import sleeve
+for sd in 'LR':
+  S_,E_,H_=R['upper_arm.'+sd],R['forearm.'+sd],R['hand.'+sd];sl=sm(sleeve(P,S_,E_,H_),3);sl=np.clip(sl*1.6-.3,0,1);side=P[:,0]*np.sign(H_[0])>.05;low=st(S_[1]-.17,S_[1]-.27,P[:,1])*side
+  ai=[g(x+sd) for x in('upper_arm.','forearm.','hand.')];off=W[:,ai].sum(1)*low*(1-sl);W[:,ai]*=(1-low*(1-sl))[:,None];W[:,g('spine') if 'spine' in names else g('chest')]+=off*st(R['hips'][1]+.12,R['hips'][1]+.2,P[:,1]);W[:,g('hips')]+=off*(1-st(R['hips'][1]+.12,R['hips'][1]+.2,P[:,1]))
+  # and the sleeve below the armpit answers to nothing but the arm
+  ot=[i for i in range(len(names)) if i not in ai];mv=W[:,ot].sum(1)*low*sl;W[:,ot]*=(1-low*sl)[:,None];te=np.clip(((P-S_)@(E_-S_))/((E_-S_)@(E_-S_)),0,2);W[:,ai[0]]+=mv*(te<1);W[:,ai[1]]+=mv*(te>=1)
+# clothing over the hips stays on the hips
+hy=R['hips'][1];th=[i for i,x in enumerate(names) if x[:5] in('thigh','shin.')];bk=st(hy+.045,hy+.10,P[:,1])*(P[:,1]<hy+.36);mv=W[:,th].sum(1)*bk;W[:,th]*=(1-bk)[:,None];W[:,g('hips')]+=mv
+# webs the generator left between arm and jacket would stretch into rags when the arm lifts: cut them
+arms=[g(x+sd) for sd in 'LR' for x in('upper_arm.','forearm.','hand.')];aw=W[:,arms].sum(1)/np.maximum(W.sum(1),1e-9);lowf=P[I][:,:,1].max(1)<R['upper_arm.L'][1]-.17;web=lowf&(np.ptp(aw[I],axis=1)>.42)&(np.abs(P[I][:,:,0]).mean(1)>.1);print('webs cut',web.sum());WEB=web
+# a coat's skirt swings from the hips and thighs, never folds at the knee, and its back panel shares the two legs smoothly
+# materials: 0 cloth 1 coat 2 fleece 3 leather 4 metal 5 inside
+u8=lambda f:np.asarray(Image.open(D+'/'+f))
+gm=np.load(D+'/game.npz');orm=u8('orm.png');U=gm['U'];tr=cKDTree(np.load(D+'/fit.npy').astype(float));dd,kk=tr.query(P,k=8,workers=-1);uv=U[kk];px=orm[np.clip((uv[...,1]*4096).astype(int),0,4095),np.clip((uv[...,0]*4096).astype(int),0,4095)].astype(float).mean(1)/255
+lum=C@[.3,.59,.11];mx=C.max(1);sat=(mx-C.min(1))/np.maximum(mx,.02);nk=R['neck'];hd=R['head']
+r=np.hypot(P[:,0]-nk[0]*.5,P[:,2]-nk[2]-.02);yv=c.get('vee',nk[1]-.09);cw=c.get('crew')
+warm=(sat>.35)&(C[:,1]/np.maximum(C[:,0],.02)>.3)&(C[:,0]>.2)
+K=np.zeros(n,int);fl=c.get('fleece')
+if fl:K[(lum>.5)&(sat<.16)]=2
+K[(lum<.17)&(sat<.45)]=3;red=(C[:,0]-np.maximum(C[:,1],C[:,2])>.12)&(C[:,1]<C[:,2]*1.5+.02);gold=(C[:,1]>C[:,2]*1.25)&(C[:,1]>C[:,0]*.6)&(sat>.18)&(lum>.2);ax=np.abs(P[:,0])
+coat=np.zeros(n,bool)
+if c.get('coat'):
+  # the innermost surface round each leg is the trousers, whatever hangs outside it is the coat
+  y0,y1=c['coat'];ks=[]
+  for sd in 'LR':
+    pt=np.array([R['foot.'+sd],R['shin.'+sd],R['thigh.'+sd]]);cx=np.interp(P[:,1],pt[:,1],pt[:,0]);cz=np.interp(P[:,1],pt[:,1],pt[:,2]);sg=np.sign(pt[0,0]);m=(P[:,1]>y0-.02)&(P[:,1]<y1)&(P[:,0]*sg>-.01);rr=np.hypot(P[:,0]-cx,P[:,2]-cz);an=((np.arctan2(P[:,2]-cz,P[:,0]-cx)+np.pi)/(2*np.pi)*24).astype(int)%24;yy=((P[:,1]-y0+.02)/.02).astype(int).clip(0,60);cell=yy*24+an;mn=np.full(61*24,9.);np.minimum.at(mn,cell[m],rr[m]);coat|=m&((rr>mn[cell]+.022)|(rr>.125))
+  h_=coat.astype(float)
+  for _ in range(6):h_=h_*.4+(A@h_)*.6
+  coat=(h_>.5)&(P[:,1]>y0-.02)
+if not fl:
+  K[:]=0;tor=(P[:,1]>R['hips'][1]+.13);tee=(ax<.085)&(P[:,2]>R['chest'][2]-.02)
+  if c.get('coat'):K[(tor&~((lum>.27)&(sat<.3)&(ax<.12)))|coat|(P[:,1]<.25)|(ax>.235)&(P[:,1]>R['hand.L'][1]-.02)]=3
+  else:K[(tor&(lum>.12)&(ax<.24))|(P[:,1]<.27)]=3
+for a_,b_,x0,x1,l0 in c['metal']:
+  q=(P[:,1]>a_)&(P[:,1]<b_)&(ax>=x0)&(ax<x1)&~red&(lum>l0)&(sat<.35)
+  if not fl and a_>.5 and b_<1.1 and q.any():
+    # faded denim is as pale as a chain, but it is a broad smooth patch where a chain is thin and stands proud
+    j=np.nonzero(q)[0];ps=sm(P,40);pr=np.linalg.norm(P-ps,axis=1);t_=cKDTree(P);nb_=t_.query_ball_point(P[j],.016,workers=-1);fr=np.array([q[k].mean() for k in nb_]);rg=np.array([pr[k].mean() for k in nb_]);q[j[(fr>.8)|(rg<.0011)]]=False;print('metal box kept',q.sum(),'of',len(j),'rough',np.percentile(rg,[10,50,90]).round(5))
+  K[q]=4
+K[gold&(P[:,1]>c['gold'][0])&(P[:,1]<c['gold'][1])&(ax<.27)]=4
+fur=(P[:,1]>yv)&(P[:,2]>nk[2]-.02)&(np.abs(P[:,0]-nk[0])<(np.full(n,cw) if cw else np.interp(P[:,1],[yv,yv+.03,nk[1]+.02,nk[1]+.09],[.012,.03,.062,.105])))&(r<.12)&(warm|(lum>c['furl'])&(sat<.3) if c['animal']=='fox' else (lum>c['furl'])&(sat<.35)) if not c.get('nofur') else np.zeros(n,bool)
+K[fur]=1;K[nb:]=5
+if coat.any():
+  sh=0
+  for sd in 'LR':
+    for b_ in('shin.','foot.'):sh=sh+W[:,g(b_+sd)]*coat;W[:,g(b_+sd)]*=~coat
+    
+  tl_,tr_=W[:,g('thigh.L')]*coat,W[:,g('thigh.R')]*coat;tt_=tl_+tr_+sh;lf=st(-.12,.12,P[:,0]);bkp=st(R['hips'][2]-.02,R['hips'][2]-.07,P[:,2]);fl_=np.where(tl_+tr_>1e-6,tl_/np.maximum(tl_+tr_,1e-6),lf);fl_=fl_*(1-bkp)+lf*bkp;low=st(R['hips'][1]+.05,R['hips'][1]-.25,P[:,1]);tot=tt_+W[:,g('hips')]*coat;th_=tot*(.10+.62*low);W[coat,g('thigh.L')]=(th_*fl_)[coat];W[coat,g('thigh.R')]=(th_*(1-fl_))[coat];W[coat,g('hips')]=(tot-th_)[coat]
+# tidy: majority vote among neighbours
+H=np.eye(6)[K]
+for _ in range(4):H=H*.5+(A@H)*.5
+K2=H.argmax(1);K=np.where((K==4)|(K2==4)&(H[:,4]<.6),K,K2);K[nb:]=5
+# clothes at the neck follow the chest, not the head; the throat fur follows the old throat it runs up into
+cl=sm((K!=1).astype(float),6);cl=np.clip(cl*1.5-.25,0,1)
+for a,b,q in(('head','neck',1.),('neck','chest',.8)):mv=W[:,g(a)]*cl*q;W[:,g(a)]-=mv;W[:,g(b)]+=mv
+W=sm(W,4);bad=W.sum(1)<1e-4;W[bad]=W[~bad][cKDTree(P[~bad]).query(P[bad])[1]] if bad.any() else 0;W/=np.maximum(W.sum(1,keepdims=True),1e-9)
+hw=old['W'];oj=old['J'];OW=np.zeros((len(hw),len(names)));np.add.at(OW,(np.repeat(np.arange(len(hw)),4),oj.ravel()),hw.ravel());hn=[g('head'),g('neck'),g('jaw')];sel=OW[:,hn].sum(1)>.5;t2=cKDTree(old['P'][sel]);dd,kk=t2.query(P,k=8,workers=-1);T=OW[sel][kk].mean(1);f=st(nk[1]-.01,c['col'][0]-.03,P[:,1])*sm((K==1).astype(float),3);W=W*(1-f[:,None])+T*f[:,None]
+if nb<n: # lids turn with their sleeve
+  j=cKDTree(P[:nb]).query(P[nb:],4)[1];W[nb:]=W[:nb][j].mean(1)
+o=np.argsort(-W,1);r_=np.take_along_axis(W,o,1);r_[:,4:]=0;r_/=r_.sum(1,keepdims=True);F=np.zeros_like(W);np.put_along_axis(F,o,r_,1)
+# and whatever still tears when the arms are lifted sideways and forward
+WEB2=np.zeros(len(I),bool);l0=np.linalg.norm(P[I]-P[np.roll(I,1,1)],axis=2)
+for ax_ in((0,0,1.),(1.,0,0)):
+  Q=P*0;ax_=np.array(ax_);tot=np.zeros(n)
+  for sd in 'LR':
+    S_=R['upper_arm.'+sd];an=np.radians(75)*(np.sign(S_[0]) if ax_[2] else -1);wa=F[:,[g(x+sd) for x in('upper_arm.','forearm.','hand.')]].sum(1);v=P-S_;v=v*np.cos(an)+np.cross(ax_,v)*np.sin(an)+ax_*(v@ax_)[:,None]*(1-np.cos(an));Q+=(v+S_)*wa[:,None];tot+=wa
+  Q+=P*(1-tot)[:,None];l1=np.linalg.norm(Q[I]-Q[np.roll(I,1,1)],axis=2);WEB2|=((l1>np.maximum(l0,.002)*5)&(l1>.012)).any(1)
+WEB=WEB|WEB2&(P[I][:,:,1].max(1)<R['upper_arm.L'][1]-.10);print('torn faces',WEB2.sum(),'cut',WEB.sum());TI=np.sort(I[WEB],1);I=I[~WEB];print('kinds',np.bincount(K,minlength=6));X=np.stack([P[:,0],-P[:,2],P[:,1]],1)
+np.savez(D+'/heat2.npz',P=X.astype('f4'));np.savez(D+'/wts2.npz',F=F.astype('f4'),names=np.array(names),tl=np.zeros(n));np.savez(D+'/bind.npz',P=P,I=I,C=C,K=K,nb=nb,cut=TI)
+bpy.ops.wm.read_factory_settings(use_empty=True);me=bpy.data.meshes.new('low');me.from_pydata(X.tolist(),[],I.tolist());me.uv_layers.new(name='UVMap');me.shade_smooth();ob=bpy.data.objects.new('low',me);bpy.context.collection.objects.link(ob);bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/sk/{D}/low2.blend')

@@ -22,7 +22,7 @@ async def main():
         W=j.get('w',900);cols=j.get('cols',2);L=j['shots'];im=Image.new('RGB',(W*cols,W*((len(L)+cols-1)//cols)))
         for i,q in enumerate(L):
           u=await pg.evaluate("""async q=>{const X=T.ev('X3'),z=document.getElementById('zz'),ch={animal:q.a||'fox',eq:{...T.ev('fresh')(q.a||'fox'),...q.e}},pt=q.p||'s';const o={part:pt,yaw:q.y||0,zoom:q.z||'',v:0};window.CAM=null;const c=q.c;if(c){const a=(c[0])*Math.PI/180,el=c[1]*Math.PI/180,d=c[3]||1.2,t=c[2];window.CAM={e:[t[0]+Math.sin(a)*Math.cos(el)*d,t[1]+Math.sin(el)*d,t[2]+Math.cos(a)*Math.cos(el)*d],a:t,f:(c[4]||30)*Math.PI/180}}
-           for(let i=0;i<200;i++){X.studio(z,ch,o);if(z.dataset.busy!=='1')break;await new Promise(r=>setTimeout(r,500))}for(let i=0;i<2;i++)X.studio(z,ch,o);return document.getElementById('gl').toDataURL('image/jpeg',.95)}""",q)
+           for(let i=0;i<200;i++){X.studio(z,ch,o);if(z.dataset.busy!=='1')break;await new Promise(r=>setTimeout(r,500))}if(q.n){/* run the clock by hand, for trails, smoke and sparks */const R=performance.now.bind(performance);let b=R();performance.now=()=>b;for(let i=0;i<q.n;i++){b+=q.ms||40;X.studio(z,ch,o)}performance.now=R}else for(let i=0;i<2;i++)X.studio(z,ch,o);return document.getElementById('gl').toDataURL('image/jpeg',.95)}""",q)
           im.paste(Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).resize((W,W)),(i%cols*W,i//cols*W))
         im.save(j['out'])
       except Exception as e:errs.append(repr(e)[:800]);pg=None
