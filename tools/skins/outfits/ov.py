@@ -4,7 +4,7 @@ import numpy as np
 from old import load,dens
 from PIL import Image,ImageDraw
 Image.MAX_IMAGE_PIXELS=None
-D,a=sys.argv[1:3];H={'fox':1.70,'wolf':1.85}[a];z=np.load(f'/tmp/sk/{D}/raw.npz');P=z['P'];N=z['N'];U=z['U'];C=np.asarray(Image.open(f'/tmp/sk/{D}/color.png'));c=C[np.clip((U[:,1]*4096).astype(int),0,4095),np.clip((U[:,0]*4096).astype(int),0,4095)].astype(float)
+D,a=sys.argv[1:3];H={'fox':1.70,'wolf':1.85,'meerkat':1.70}[a];z=np.load(f'/tmp/sk/{D}/raw.npz');P=z['P'];N=z['N'];U=z['U'];C=np.asarray(Image.open(f'/tmp/sk/{D}/color.png'));c=C[np.clip((U[:,1]*4096).astype(int),0,4095),np.clip((U[:,0]*4096).astype(int),0,4095)].astype(float)
 s=H/(P[:,1].max()-P[:,1].min());Q=np.stack([-P[:,2]*s,(P[:,1]-P[:,1].min())*s,P[:,0]*s],1);M=np.stack([-N[:,2],N[:,1],N[:,0]],1)
 d=load(f'/home/user/Strayborn/src/models/{a}_punk/body.glb');p,n,k=dens(d['P'],d['N'],d['U'],d['I'],d['im'])
 print('head front z old/new',p[p[:,1]>1.3][:,2].max(),Q[Q[:,1]>1.3][:,2].max(),'x mid',(p[p[:,1]<.1][:,0].min()+p[p[:,1]<.1][:,0].max())/2,(Q[Q[:,1]<.1][:,0].min()+Q[Q[:,1]<.1][:,0].max())/2)

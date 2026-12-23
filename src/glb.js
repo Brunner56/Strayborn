@@ -41,15 +41,17 @@ const GLBX=(()=>{
  // coat 1 = head and tail (all fur), .5 = arms (fur only where the texture is warm: gloves and bracers share those bones); jacket ends at the rolled-up cuffs and above the belt
  // open = half the width of the shirt showing between the lapels, which keeps its own colour
  // outfits: clothes made for an existing skin. They bring the body from the neck down; the head, tail and hands stay the original's
- const OUTFIT=Object.fromEntries(['santa','vest','trench'].flatMap(s=>['fox','wolf'].map(a=>[a+'_'+s,{of:a+'_punk',arm:.86}])));
- const OPEN={fox_punk:.066,wolf_punk:.088};
+ const OUTFIT=Object.fromEntries(['santa','vest','trench'].flatMap(s=>['fox','wolf','meerkat'].map(a=>[a+'_'+s,{of:a+'_punk',...(a!=='meerkat'||s==='santa'?{arm:.86}:{arm:.82,bare:s==='vest'?.93:.9})}])));
+ const OPEN={fox_punk:.066,wolf_punk:.088,meerkat_punk:.07};
  // hem: height the jacket ends at, so its colour stops short of the belt
- const HEM={fox_punk:.985,wolf_punk:1.045};
- const ZONE=(m,P,open,hem=0)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
+ const HEM={fox_punk:.985,wolf_punk:1.045,meerkat_punk:.906};
+ // jackets whose ribbed hem hangs over the hips: [half the gap between the fronts low down, height below which that counts, height the hem ends at the back]
+ const LONG={meerkat_punk:[.112,.985,.922]};
+ const ZONE=(m,P,open,hem=0,long=null)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
   arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
   for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
    const tail=Math.min(1,w[2]+(w[5]+w[0])*sst(hp[2]-.11,hp[2]-.15,z)*sst(hp[1]+.1,hp[1]+.04,y)*.85),A=arm[x*(arm[0].e[0]||1)>0?0:1],t=(x-A.e[0])*A.d[0]+(y-A.e[1])*A.d[1]+(z-A.e[2])*A.d[2];
-   o[i*2]=Math.min(1,w[1]+tail+(w[3]+w[0]+(w[4]+w[5])*sst(hp[2]-.03,hp[2]-.07,z)*sst(hp[1]+.24,hp[1]+.18,y))*.5);o[i*2+1]=(w[3]*sst(.42,.28,t)+w[4]+w[5]*sst(hp[1]+.07,hp[1]+.1,y))*(1-tail)*(z>hp[2]&&w[3]<.5?sst(open-.012,open+.012,Math.abs(x-hp[0])):1)*(hem&&w[3]<.5?sst(hem-.004,hem+.004,y):1)}return o};
+   o[i*2]=Math.min(1,w[1]+tail+(w[3]+w[0]+(w[4]+w[5])*sst(hp[2]-.03,hp[2]-.07,z)*sst(hp[1]+.24,hp[1]+.18,y))*.5);o[i*2+1]=(w[3]*sst(.42,.28,t)+w[4]+w[5]*(long?1:sst(hp[1]+.07,hp[1]+.1,y)))*(1-tail)*(z>hp[2]&&w[3]<.5?sst(open-.012,open+.012,Math.abs(x-hp[0])-(long?(long[0]-open)*sst(long[1]+.012,long[1]-.012,y):0)):1)*(hem&&w[3]<.5?sst(-.004,.004,y-(long&&z<=hp[2]?long[2]:hem)):1)}return o};
  // replace one forearm and hand with a mirror image of the other, laid along the arm it replaces
  const MIRROR=(m,P,{from,top,cut})=>{const{rinv,sub,nz,cr,basis,add,dot,mm,ap}=KIN,to=from==='R'?'L':'R',J=n=>P.names.indexOf(n),hd=n=>{const w=rinv(Array.from(P.ibm.slice(J(n)*16,J(n)*16+16)));return[w[12],w[13],w[14]]},
   // the same hand frame fit() uses, so the copy sits on the instrument exactly as the good hand does
@@ -141,13 +143,13 @@ const GLBX=(()=>{
   // torso surface points (model rest), so straps and other worn-over gear can be laid on top of the real clothes
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),of=file==='body'&&OUTFIT[set],pieces=[];
-  const add=async(P,T,set,G)=>{for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set]):null,gr=null;
+  const add=async(P,T,set,G)=>{for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set],LONG[set]):null,gr=null;
    // clothes keep their own colours: only the coat showing at the neck takes a fur dye
    if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1?1:0;zone[i*2+1]=0}
    if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
    pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}};
   await add(P,T,set,file==='body'&&GROOMS[of?of.of:set]);
-  if(of){const B=await geo(of.of,file);delete gc[of.of+file];delete raw[of.of+file];await add(B,await maps(B),of.of,{...GROOMS[of.of],keep:{arm:of.arm}})}
+  if(of){const B=await geo(of.of,file);delete gc[of.of+file];delete raw[of.of+file];await add(B,await maps(B),of.of,{...GROOMS[of.of],keep:of})}
 return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
  // a set whose file turned out broken or unreachable: the animal goes back to its built character
  const fail=set=>{ok[set+'!']=false};
