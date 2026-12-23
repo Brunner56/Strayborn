@@ -11,7 +11,7 @@ async def main():
      ok('all locked at the start',ev('EARNED')().every(([,q])=>!owns(q[0])));c.cash=1e6;ok('cash does not open earned gear',!owns('tp3'));
      c.gigs=5;ok('rings at 5 gigs',owns('rg1')&&!owns('ir3'));c.rivals={0:2,1:1};ok('blades at 3 rivals',owns('tp1')&&!owns('ir2'));
      c.stars={'5-0':5,'5-1':5};ok('crown needs the whole set',!owns('tp3'));c.stars['5-2']=5;ok('crown',owns('tp3'));
-     c.stars={'2-0':4,'2-1':4,'2-2':3};ok('mask needs all',!owns('ey2'));c.stars['2-2']=4;ok('mask',owns('ey2'));
+     c.stars={'2-0':4,'2-1':4,'2-2':3};ok('pads need all',!owns('sp1'));c.stars['2-2']=4;ok('pads',owns('sp1'));
      ok('missing fields are fine',!ev('done')({},'rival3')&&!ev('done')({},'coli5'));
      const had=ev('earned')(c);c.fans=12000;ev('hasSkin')('fox')&&ok('announced',/Gold rings/.test(ev('gearNews')(c,had)));ok('quiet otherwise',ev('gearNews')(c,ev('earned')(c))==='');
      ok('every need exists',ev('EARNED')().every(([,q])=>ev('FEAT')[q[3].need]));

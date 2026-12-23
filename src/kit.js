@@ -27,11 +27,13 @@ const LOOK={
 const venStars=(c,v,n)=>[VEN[v].set.filter((_,j)=>(c.stars?.[v+'-'+j]||0)>=n).length,VEN[v].set.length],beaten=c=>Object.values(c.rivals||{}).reduce((a,n)=>a+n,0);
 const FEAT={
  gigs5:{t:'Play 5 gigs',at:c=>[c.gigs||0,5]},
+ gigs15:{t:'Play 15 gigs',at:c=>[c.gigs||0,15]},
  gigs30:{t:'Play 30 gigs',at:c=>[c.gigs||0,30]},
  rival3:{t:'Outplay a rival band 3 times',at:c=>[beaten(c),3]},
  rival10:{t:'Outplay a rival band 10 times',at:c=>[beaten(c),10]},
  battle4:{t:'Get 4 stars on every song at Battle of the bands',at:c=>venStars(c,2,4)},
  fives8:{t:'Get 5 stars on 8 tour songs',at:c=>[Object.values(c.stars||{}).filter(s=>s>=5).length,8]},
+ fans3k:{t:'Win 3,000 fans',at:c=>[c.fans||0,3000]},
  fans10k:{t:'Win 10,000 fans',at:c=>[c.fans||0,10000]},
  coli5:{t:'Get 5 stars on every song at Coliseum night',at:c=>venStars(c,5,5)}},
  done=(c,k)=>{const[a,b]=FEAT[k].at(c);return a>=b},EARNED=()=>Object.entries(WEAR).flatMap(([s,[,L]])=>L.filter(o=>o[3].need).map(o=>[s,o])),
@@ -43,9 +45,10 @@ const WEAR={
  // colour jobs for skins: dye recolours the coat, hide recolours the jacket. The baked detail and shading stay (see dye() in gfx.js)
  dye:['Fur dye',[['dy0','Natural',0,{}],['dy1','Ash grey',150,{c:'#7c808a'}],['dy2','Blood red',280,{c:'#8a0f1a'}],['dy3','Midnight blue',280,{c:'#22366e'}],['dy4','Toxic green',700,{c:'#4a9626'}],['dy5','Royal purple',700,{c:'#5a2a96'}],['dy6','Hot pink',700,{c:'#cc3580'}],['dy7','Ghost white',1800,{c:'#eef1f7'}],['dy8','Void black',3200,{c:'#24222b'}],['dy9','Solid gold',9000,{c:'#b87a1c'}]]],
  hide:['Jacket colour',[['jc0','Natural',0,{}],['jc1','Saddle tan',220,{c:'#8a5a30'}],['jc2','Oxblood',420,{c:'#7a1620'}],['jc3','Navy',420,{c:'#1f3560'}],['jc4','Bottle green',900,{c:'#1f5038'}],['jc5','Violet',1400,{c:'#54288c'}],['jc6','Bone white',2600,{c:'#cfc6b4'}],['jc7','Gilded',7600,{c:'#94691c'}]]],
- // gear that snaps onto a skin's head (sculpted to fit in snap.js), and eye colours
- top:['Headgear',[['tp0','Nothing',0,{}],['tp1','Blade hawk',1700,{m:'blades',c:'#9ea2a9',need:'rival3'}],['tp2','Devil horns',2600,{m:'horns',need:'fives8'}],['tp3','Crooked crown',6000,{m:'crown',c:'#bd8c48',need:'coli5'}]]],
- eyes:['Face gear',[['ey0','Nothing',0,{}],['ey1','Gold aviators',650,{m:'aviator',c:'#c79a56'}],['ey2','Grinder mask',2600,{m:'grinder',c:'#8d9097',need:'battle4'}]]],
+ // gear that snaps onto a skin (sculpted to fit in snap.js), and eye colours
+ top:['Headgear',[['tp0','Nothing',0,{}],['tp4','Brow bandana',180,{m:'band',c:'#17161a'}],['tp5','Outlaw hat',1500,{m:'outlaw',c:'#1d1715'}],['tp6','Battered top hat',2200,{m:'tophat',c:'#18161b',need:'fans3k'}],['tp1','Blade hawk',1700,{m:'blades',c:'#9ea2a9',need:'rival3'}],['tp2','Devil horns',2600,{m:'horns',need:'fives8'}],['tp3','Crooked crown',6000,{m:'crown',c:'#bd8c48',need:'coli5'}]]],
+ eyes:['Face gear',[['ey0','Nothing',0,{}],['ey1','Gold aviators',650,{m:'aviator',c:'#c79a56'}],['ey3','Outlaw bandana',300,{m:'bandana',c:'#6a0c14'}],['ey4','Eye patch',900,{m:'patch',c:'#1c1614',need:'gigs15'}]]],
+ pads:['Shoulder pads',[['sp0','Nothing',0,{}],['sp1','Spiked shoulder pads',2600,{m:'pads',c:'#1f1917',need:'battle4'}]]],
  ring:['Ear rings',[['rg0','Nothing',0,{}],['rg1','Steel rings',380,{m:'rings',c:'#b9bcc2',need:'gigs5'}],['rg2','Gold rings',2800,{m:'rings',c:'#c79a56',need:'fans10k'}]]],
  iris:['Eye colour',[['ir0','Natural',0,{}],['ir1','Ice',400,{c:'#3f9fe0',g:.15}],['ir2','Hellfire',3000,{c:'#ff3a0c',g:2.2,need:'rival10'}],['ir3','Venom',3000,{c:'#5dff2a',g:1.6,need:'gigs30'}]]],
  head:['Headwear',[['h0','Nothing',0,{}],['h1','Old beanie',30,{m:'beanie',c:'#4a4f5c'}],['h2','Trucker cap',60,{m:'cap',c:'#7a2a24'}],['h3','Headband',90,{m:'band',c:'#c3141f'}],['h4','Dusty cowboy hat',380,{m:'cow',c:'#5a3a22'}],['h5','Top hat',700,{m:'top',c:'#15131a'}],['h6','Steel mohawk',1700,{m:'hawk',c:'#cfd3da'}],['h7','Horned helm',3600,{m:'helm',c:'#6d727e'}],['h8','Crown of fire',11000,{m:'crown',c:'#e3a030',fx:'fire'}],['h9','Storm crown',16000,{m:'crown',c:'#7fd4ff',e:1.2,fx:'volt'}]]],

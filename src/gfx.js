@@ -159,6 +159,14 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  float mx=max(raw.r,max(raw.g,raw.b))+1e-4,st=(mx-min(raw.r,min(raw.g,raw.b)))/mx,ky=min(K.y*1.275,1.),lea=ky*(1.-fur),clo=(1.-ky)*(1.-fur),met=lea*smoothstep(.24,.42,l)*(1.-far)*smoothstep(.9,.5,st)*smoothstep(.55,.85,ed)*.8;float mk=smoothstep(.9,.96,K.y)*(1.-fur);met=max(met,mk*.9);
  // snap-on gear says outright what it is made of: M.x = 1 + roughness
  float sn=step(1.,M.x)*step(M.x,2.5);if(sn>.5){lea=clo=0.;met=mk;}
+ // printed cotton: a bandana's teardrops, dots and borders, drawn from where the point lies on the cloth (snap.js, cotton)
+ if(M.x>3.5&&Z.x<-1.5){float w5=step(4.5,M.x),c=mix(.026,.022,w5),s=-3.-Z.x,row=floor(Z.y/c),X=s/c+mod(row,2.)*.5,i=floor(X),aa=max(length(vec2(length(dFdx(Z.xy)),length(dFdy(Z.xy)))),1e-5)*.8;vec2 q=vec2(X-i-.5,Z.y/c-row-.5)*c;float an=(mod(i+row,2.)*2.-1.)*.7+(h1(vec2(i,row)+7.)-.5)*.9,ca=cos(an),sa=sin(an);vec2 r=vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
+  #define LN(d,w) (1.-smoothstep(-aa,aa,abs(d)-(w)))
+  #define DOT(d,w) (1.-smoothstep(-aa,aa,(d)-(w)))
+  float yb=r.y+.0025,up=max(yb,0.);vec2 t=vec2((r.x-50.*up*up)*(1.+up*95.),yb*.8);float d=length(t),th=atan(t.y,t.x),w=max(LN(d-.0066,.00055),max(LN(d-.0044-.0005*cos(th*9.),.00035),DOT(length(vec2(t.x,t.y-.0004)),.0016)));w=max(w,DOT(abs(d-.0082)+.004*abs(fract(th*2.2282)-.5),.0009)*step(yb,.002));
+  float cu=(fract(X+.5)-.5)*c;w=max(w,max(DOT(length(vec2(cu,q.y)),.0012),max(DOT(length(vec2(cu,abs(q.y)-.0045)),.0007),LN(length(vec2(cu,q.y))-.0026,.0003))));w*=smoothstep(0.,aa*2.,Z.z-mix(.0125,.0056,w5));
+  w=max(w,LN(Z.z-mix(.0105,.0042,w5),.0005));if(w5<.5)w=max(w,max(LN(Z.z-.0024,.00035),DOT(length(vec2((fract(s/.0072)-.5)*.0072,Z.z-.0064)),.0019)-DOT(length(vec2((fract(s/.0072)-.5)*.0072,Z.z-.0064)),.0008)));
+  float wv=.5+.5*sin(s*7000.)*sin(Z.y*7000.);a*=mix(1.,.8+.4*wv,1.-smoothstep(.00012,.0004,aa));a=mix(a,vec3(.56,.49,.38)*M.y*(.75+.25*n3(O*150.)),w*.85*smoothstep(.1,.5,n3(O*70.)+.25));}
  if(fdy.a>0.&&fur>.4)a=mix(a,dye(a,max(Z.z,.9),0.),smoothstep(.4,.6,fur));
  // a dyed jacket takes the colour everywhere it is leather (red patches and metal keep theirs); the painted-on highlights are pressed flat first so they don't show as bare blotches
  if(hdy.a>0.){float ly=dot(a,vec3(.3,.59,.11)),pt=smoothstep(.68,.8,1.-max(raw.g,raw.b)/mx)*smoothstep(.03,.07,ly);a=mix(a,tone(hdy.rgb,(.34+.62*pow(ly/(ly+.09),.8))*(.55+.45*cav)),smoothstep(.3,.7,C.a)*lea*(1.-met)*(1.-pt));}
