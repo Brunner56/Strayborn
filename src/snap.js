@@ -15,6 +15,8 @@ const field=F=>{const[nx,ny,nz]=F.n,D=unpack(F.d,nx*ny*nz);let E=D;if(F.blur){E=
  return{sd,gr,lift,hit}};
 // small round ears low on the side of the head: [bottom, top] of the rim the rings go through (tall pointed ears are found by themselves)
 const LOWEAR={meerkat_punk:[.012,.088]};
+// a broad flat skull: these hats are cut wider (scale across the head, shift across it, lift) than the fox and wolf need
+const WIDE={meerkat_punk:{outlaw:[1.18,.011,.007],tophat:[1.16,.010,.005],steam:[1.18,.011,.008],cap:[1.2,.010,.010],beanie:[1.2,.010,0],santa:[1.2,.010,0]}};
 const FITS={},fit=k=>FITS[k]??=(()=>{const F=HEADFIT[k],{sd,gr,lift,hit}=field(F);
  const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,low:LOWEAR[k],sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
 const metal=(h,r=.3)=>[...H(h),1,1+r,0],hard=(h,r=.4,e=0)=>[...H(h),0,1+r,e],leather=h=>[...H(h),.784,3,0],lf=()=>[-1,-1,0],JT={hips:0,spine:1,chest:2,neck:3,head:4,earL:5,earR:6,jaw:7,shL:8,armL:9,foreL:10,handL:11,shR:12,armR:13,foreR:14,handR:15,tail:16,thighL:20,shinL:21,footL:22,thighR:23,shinR:24,footR:25},HEAD=()=>[[JT.head,1]],
@@ -457,7 +459,7 @@ Object.assign(BODY,{
 const ax2=(F,y)=>{let a=.085,b=-.085,m=.085,n=-.085;const o=(x,z)=>F.sd(x,y,z)>0;let x=0,z=0;for(let k=0;k<3;k++){a=.085;b=-.085;while(o(a,z)&&a>-.08)a-=.001;while(o(b,z)&&b<a)b+=.001;x=(a+b)/2;m=.085;n=-.085;while(o(x,m)&&m>-.08)m-=.001;while(o(x,n)&&n<m)n+=.001;z=(m+n)/2}return[x,z]};
 // strands are shuffled so that any first part is an even sample; several coats are dealt together to keep it so
 const deal=L=>{const n=L.map(b=>b.byteLength/52),N=n.reduce((a,b)=>a+b,0),o=new Uint8Array(N*52),k=n.map(()=>0);for(let i=0;i<N;i++){let b=0,m=9;for(let j=0;j<L.length;j++){const q=k[j]<n[j]?(k[j]+.5)/n[j]:9;if(q<m){m=q;b=j}}o.set(new Uint8Array(L[b],k[b]++*52,52),i*52)}return o.buffer};
-R.snap=o=>{if(o.m==='pads')return PADS(o.set,o);if(BODY[o.m])return BODY[o.m](o.set,o);const F=fit(o.set),L=PIECE[o.m](F,o).filter(Boolean),a=F.yaw*PI/180,co=cos(a),si=sin(a),H_=[];for(const M of L){F.put(M);const f=M.fur;if(!f)continue;
+R.snap=o=>{if(o.m==='pads')return PADS(o.set,o);if(BODY[o.m])return BODY[o.m](o.set,o);const F=fit(o.set),L=PIECE[o.m](F,o).filter(Boolean),a=F.yaw*PI/180,co=cos(a),si=sin(a),H_=[];const W=WIDE[o.set]?.[o.m];for(const M of L){if(W){const v=new Float32Array(M.v);for(let i=0;i<v.length;i+=18){v[i]=v[i]*W[0]+W[1];v[i+1]+=W[2]}}F.put(M);const f=M.fur;if(!f)continue;
   // combs are written in the head's frame
   const wrap=g=>g&&((x,y,z,...r)=>{x-=F.o[0];y-=F.o[1];z-=F.o[2];const e=r.length>1?[co*r[0]-si*r[2],r[1],si*r[0]+co*r[2]]:r,q=g(co*x-si*z,y,si*x+co*z,...e);return Array.isArray(q)?[co*q[0]+si*q[2],q[1],-si*q[0]+co*q[2]]:q});H_.push(hair(M,{...f,comb:wrap(f.comb),lift:wrap(f.lift),stiff:wrap(f.stiff)}))}
  const q=glue(L);if(H_.length)q.h=deal(H_);return q};

@@ -41,7 +41,7 @@ const GLBX=(()=>{
  // coat 1 = head and tail (all fur), .5 = arms (fur only where the texture is warm: gloves and bracers share those bones); jacket ends at the rolled-up cuffs and above the belt
  // open = half the width of the shirt showing between the lapels, which keeps its own colour
  // outfits: clothes made for an existing skin. They bring the body from the neck down; the head, tail and hands stay the original's
- const OUTFIT=Object.fromEntries(['santa','vest','trench'].flatMap(s=>['fox','wolf'].map(a=>[a+'_'+s,{of:a+'_punk',arm:.86}])));
+ const OUTFIT=Object.fromEntries(['santa','vest','trench'].flatMap(s=>['fox','wolf','meerkat'].map(a=>[a+'_'+s,{of:a+'_punk',arm:.86}])));
  const OPEN={fox_punk:.066,wolf_punk:.088,meerkat_punk:.07};
  // hem: height the jacket ends at, so its colour stops short of the belt
  const HEM={fox_punk:.985,wolf_punk:1.045,meerkat_punk:.906};

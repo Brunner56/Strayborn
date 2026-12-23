@@ -64,6 +64,11 @@ warm=(sat>.35)&(C[:,1]/np.maximum(C[:,0],.02)>.3)&(C[:,0]>.2)
 K=np.zeros(n,int);fl=c.get('fleece')
 if fl:K[(lum>.5)&(sat<.16)]=2
 K[(lum<.17)&(sat<.45)]=3;red=(C[:,0]-np.maximum(C[:,1],C[:,2])>.12)&(C[:,1]<C[:,2]*1.5+.02);gold=(C[:,1]>C[:,2]*1.25)&(C[:,1]>C[:,0]*.6)&(sat>.18)&(lum>.2);ax=np.abs(P[:,0])
+# brown boots and belt are leather too
+if c.get('brown'):K[(C[:,1]>.45*C[:,0])&(lum<.42)&((P[:,1]<c['brown'][0])|(P[:,1]>c['brown'][1])&(P[:,1]<c['brown'][2]))]=3
+if fl:
+  from scipy.sparse.csgraph import connected_components
+  e_=E[(K[E]==2).all(1)];L_=connected_components(coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),shape=(n,n)),directed=False)[1];sz_=np.bincount(L_,K==2);sm_=(K==2)&(sz_[L_]<c.get('tuftmin',700));print('small pale patches',sm_.sum());K[sm_]=4
 coat=np.zeros(n,bool)
 if c.get('coat'):
   # the innermost surface round each leg is the trousers, whatever hangs outside it is the coat
@@ -84,7 +89,7 @@ for a_,b_,x0,x1,l0 in c['metal']:
     j=np.nonzero(q)[0];ps=sm(P,40);pr=np.linalg.norm(P-ps,axis=1);t_=cKDTree(P);nb_=t_.query_ball_point(P[j],.016,workers=-1);fr=np.array([q[k].mean() for k in nb_]);rg=np.array([pr[k].mean() for k in nb_]);q[j[(fr>.8)|(rg<.0011)]]=False;print('metal box kept',q.sum(),'of',len(j),'rough',np.percentile(rg,[10,50,90]).round(5))
   K[q]=4
 K[gold&(P[:,1]>c['gold'][0])&(P[:,1]<c['gold'][1])&(ax<.27)]=4
-fur=(P[:,1]>yv)&(P[:,2]>nk[2]-.02)&(np.abs(P[:,0]-nk[0])<(np.full(n,cw) if cw else np.interp(P[:,1],[yv,yv+.03,nk[1]+.02,nk[1]+.09],[.012,.03,.062,.105])))&(r<.12)&(warm|(lum>c['furl'])&(sat<.3) if c['animal']=='fox' else (lum>c['furl'])&(sat<.35)) if not c.get('nofur') else np.zeros(n,bool)
+fur=(P[:,1]>yv)&(P[:,2]>nk[2]-.02)&(np.abs(P[:,0]-nk[0])<(np.full(n,cw) if cw else np.interp(P[:,1],[yv,yv+.03,nk[1]+.02,nk[1]+.09],[.012,.03,.062,.105])))&(r<.12)&(warm|(lum>c['furl'])&(sat<.3) if c['animal']!='wolf' else (lum>c['furl'])&(sat<.35)) if not c.get('nofur') else np.zeros(n,bool)
 K[fur]=1;K[nb:]=5
 if coat.any():
   sh=0
@@ -95,10 +100,25 @@ if coat.any():
 # tidy: majority vote among neighbours
 H=np.eye(6)[K]
 for _ in range(4):H=H*.5+(A@H)*.5
+
+if fl:
+  # a red speck inside the fleece is a painting slip
+  h2=(K==2).astype(float)
+  for _ in range(14):h2=h2*.4+(A@h2)*.6
+  K[(h2>.62)&(K==0)]=2;pk=(P[:,1]>1.31)&(np.abs(P[:,0])<.125)&(h2>.3)&(K==0)&(C@np.array([.3,.59,.11])>(1.45*np.median((C@np.array([.3,.59,.11]))[K==0])));print('pink',pk.sum());K[pk]=2;H[:]=np.eye(6)[K]
+  for _ in range(4):H=H*.5+(A@H)*.5
 K2=H.argmax(1);K=np.where((K==4)|(K2==4)&(H[:,4]<.6),K,K2);K[nb:]=5
 # clothes at the neck follow the chest, not the head; the throat fur follows the old throat it runs up into
 cl=sm((K!=1).astype(float),6);cl=np.clip(cl*1.5-.25,0,1)
 for a,b,q in(('head','neck',1.),('neck','chest',.8)):mv=W[:,g(a)]*cl*q;W[:,g(a)]-=mv;W[:,g(b)]+=mv
+# round the armpit the share between sleeve and jacket fades over a few centimetres of cloth, or it creases into shards
+if c.get('pit'):
+  sy=R['upper_arm.L'][1];pm=st(sy-.40,sy-.33,P[:,1])*st(sy+.02,sy-.04,P[:,1])*st(.08,.115,np.abs(P[:,0]))*st(c['pit']+.04,c['pit'],np.abs(P[:,0]));pm=(pm*.6)[:,None]
+  for _ in range(320):W=W*(1-pm)+(A@W)*pm
+  # and the crumpled cloth the generator left where the two touched is ironed flat
+  pq=pm*st(sy-.02,sy-.09,P[:,1])[:,None]*st(.125,.15,np.abs(P[:,0]))[:,None];P0_=P.copy()
+  for _ in range(60):P=P*(1-pq)+(A@P)*pq
+  P=P0_+(P-P0_)*(np.clip(.03/np.maximum(np.linalg.norm(P-P0_,axis=1),1e-6),0,1))[:,None]
 W=sm(W,4);bad=W.sum(1)<1e-4;W[bad]=W[~bad][cKDTree(P[~bad]).query(P[bad])[1]] if bad.any() else 0;W/=np.maximum(W.sum(1,keepdims=True),1e-9)
 hw=old['W'];oj=old['J'];OW=np.zeros((len(hw),len(names)));np.add.at(OW,(np.repeat(np.arange(len(hw)),4),oj.ravel()),hw.ravel());hn=[g('head'),g('neck'),g('jaw')];sel=OW[:,hn].sum(1)>.5;t2=cKDTree(old['P'][sel]);dd,kk=t2.query(P,k=8,workers=-1);T=OW[sel][kk].mean(1);f=st(nk[1]-.01,c['col'][0]-.03,P[:,1])*sm((K==1).astype(float),3);W=W*(1-f[:,None])+T*f[:,None]
 if nb<n: # lids turn with their sleeve

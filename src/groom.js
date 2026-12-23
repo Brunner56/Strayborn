@@ -67,9 +67,10 @@ const GROOM=()=>{
   if(c.wool){Wo=smooth(Wo,1,6);for(let j=0;j<M;j++)Wo[j]=ss(.4,.65,Wo[j])}
   // an outfit made for this body says what every point is: 1 coat, 2 fleece trim, 3 leather, 4 metal
   const Fl=new Float32Array(M);if(o.kind)for(let j=0;j<M;j++){const k=o.kind[rep[j]];F[j]=k===1||k===2?1:0;tl[j]=0;Mt[j]=k===4?1:0;Fl[j]=k===2?1:0}
-  F=smooth(F,1,3);for(let j=0;j<M;j++)F[j]=ss(.35,.65,F[j]);
+  // a bare forearm has few, large triangles: smoothing would eat into the fur from the sleeve and the glove
+  const Fa=c.sleeve&&!o.kind?F.slice():null;F=smooth(F,1,3);if(Fa)for(let j=0;j<M;j++)if(W[j*7+3]>.5)F[j]=max(F[j],Fa[j]);for(let j=0;j<M;j++)F[j]=ss(.35,.65,F[j]);
   // under an outfit only the head, the tail and the hands of the original skin are drawn
-  if(c.keep){const kp=new Uint8Array(M);for(let j=0;j<M;j++){const x=P[j*3],w=j*7;kp[j]=F[j]>.5&&W[w+1]+W[w+4]>.5||tl[j]>.3||W[w+3]>.5&&seg([x,P[j*3+1],P[j*3+2]],...arm[x>0?0:1])[0]>c.keep.arm?1:0}
+  if(c.keep){const kp=new Uint8Array(M);for(let j=0;j<M;j++){const x=P[j*3],w=j*7;kp[j]=F[j]>.5&&W[w+1]+W[w+4]>.5||tl[j]>.3||c.tailw&&W[w+2]>.5||W[w+3]>.5&&seg([x,P[j*3+1],P[j*3+2]],...arm[x>0?0:1])[0]>c.keep.arm?1:0}
    const ix=[];for(let t=0;t<T*3;t+=3){Kt[t/3]=kp[I[t]]&&kp[I[t+1]]&&kp[I[t+2]]?1:0;if(Kt[t/3])ix.push(idx[t],idx[t+1],idx[t+2])}kidx=Uint32Array.from(ix)}
   /* regions of the head, for length and direction of growth */
   const tips=[1,-1].map(s=>{let b=null,h=-9;for(let j=0;j<M;j++)if(P[j*3]*s>.02&&P[j*3+1]>h&&W[j*7+1]>.5){h=P[j*3+1];b=[P[j*3],h,P[j*3+2]]}return b||hd(s>0?'ear.L':'ear.R').map((v,i)=>v+(i===1?.1:0))}),ears=[hd('ear.L'),hd('ear.R')],eyeY=(c.eyes[0][1]+c.eyes[1][1])/2,eyeZ=c.eyeZ;

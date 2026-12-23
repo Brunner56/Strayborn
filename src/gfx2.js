@@ -76,18 +76,23 @@ function aura(c,b,s){if(calm||FXT<=0)return;const G=c.glb.pieces[0]?.g;if(!G)ret
 // jacket back prints, loaded when first worn
 const BART={},backArt=i=>{if(BART[i]!==undefined)return BART[i];BART[i]=null;const m=new Image();m.onload=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,m);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);BART[i]=t};m.onerror=()=>{BART[i]=false};m.src=BACKART[i-1];return null};
 const SNAPS=['top','eyes','mask','prc','pads','ring','arm','glv','boot','neck','belt','cape','brush'];
-function snapOn(c,set,L){if(!L.length)return;const M=L.map(q=>make('snap',{set:GLBX.base(set),m:q.m,c:q.c,...q.k&&{k:q.k},...q.v&&{v:q.v}},{snap:1})),g=c.glb,q={ready:0,bad:0};c.snap=M;q.p=Promise.all([g.p,...M.map(m=>m.p)]).then(()=>{if(!g.bad)g.pieces=g.pieces.map(p=>p.h&&p.hb?{...p,h:hairVao(trim(p.hb,M.filter(m=>m.v)))}:p);c.trimmed=g.pieces.filter(p=>p.hb).map(p=>p.h);q.ready=1}).catch(e=>{console.error('gear',e);q.ready=1});c.all.push(...M,q)}
-function trim(hb,M){const C=.004,G=new Set(),k=(x,y,z)=>(Math.floor(x/C)+512)*1048576+(Math.floor(y/C)+512)*1024+Math.floor(z/C)+512;let lo=[9,9,9],hi=[-9,-9,-9];
- for(const{v,ix}of M)for(let t=0;t<ix.length;t+=3){const a=ix[t]*18,b=ix[t+1]*18,d=ix[t+2]*18,e=Math.max(Math.hypot(v[a]-v[b],v[a+1]-v[b+1],v[a+2]-v[b+2]),Math.hypot(v[a]-v[d],v[a+1]-v[d+1],v[a+2]-v[d+2])),n=Math.max(1,Math.ceil(e/.003));for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const p=i/n,q=j/n,r=1-p-q,P=[0,1,2].map(s=>v[a+s]*r+v[b+s]*p+v[d+s]*q);G.add(k(...P));for(let s=0;s<3;s++){lo[s]=Math.min(lo[s],P[s]);hi[s]=Math.max(hi[s],P[s])}}}
+function snapOn(c,set,L){if(!L.length)return;const M=L.map(q=>make('snap',{set:GLBX.base(set),m:q.m,c:q.c,...q.k&&{k:q.k},...q.v&&{v:q.v}},{snap:1})),g=c.glb,q={ready:0,bad:0};c.snap=M;q.p=Promise.all([g.p,...M.map(m=>m.p)]).then(()=>{if(!g.bad)g.pieces=g.pieces.map(p=>p.h&&p.hb?{...p,h:hairVao(trim(p.hb,M.filter(m=>m.v),M.filter((m,i)=>HATS.has(L[i].m))))}:p);c.trimmed=g.pieces.filter(p=>p.hb).map(p=>p.h);q.ready=1}).catch(e=>{console.error('gear',e);q.ready=1});c.all.push(...M,q)}
+const HATS=new Set(['santa','beanie','cap','outlaw','tophat','steam']);
+function trim(hb,M,T=[]){const C=.004,G=new Set(),U=new Set(),k=(x,y,z)=>(Math.floor(x/C)+512)*1048576+(Math.floor(y/C)+512)*1024+Math.floor(z/C)+512;let lo=[9,9,9],hi=[-9,-9,-9];
+ for(const q_ of M)for(let{v,ix}=q_,ht=T.includes(q_),t=0;t<ix.length;t+=3){const a=ix[t]*18,b=ix[t+1]*18,d=ix[t+2]*18,e=Math.max(Math.hypot(v[a]-v[b],v[a+1]-v[b+1],v[a+2]-v[b+2]),Math.hypot(v[a]-v[d],v[a+1]-v[d+1],v[a+2]-v[d+2])),n=Math.max(1,Math.ceil(e/.003));for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const p=i/n,q=j/n,r=1-p-q,P=[0,1,2].map(s=>v[a+s]*r+v[b+s]*p+v[d+s]*q);G.add(k(...P));if(ht)U.add(k(...P));for(let s=0;s<3;s++){lo[s]=Math.min(lo[s],P[s]);hi[s]=Math.max(hi[s],P[s])}}}
  const f=new DataView(hb),s=new Uint8Array(hb),out=new Uint8Array(s.length),D=new DataView(out.buffer),n=s.length/52,m_=.05;let m=0;for(let i=0;i<n;i++){const o=i*52,x=f.getFloat32(o,true),y=f.getFloat32(o+4,true),z=f.getFloat32(o+8,true);let L=(s[o+36]/255)**2*.25;
   if(x>lo[0]-m_&&x<hi[0]+m_&&y>lo[1]-m_&&y<hi[1]+m_&&z>lo[2]-m_&&z<hi[2]+m_){const d=[f.getInt8(o+16)/127,f.getInt8(o+17)/127,f.getInt8(o+18)/127],nn=[f.getInt8(o+12)/127,f.getInt8(o+13)/127,f.getInt8(o+14)/127];
    // under a piece: look straight out from the root as well as along the hair
-   for(let t=0;t<.066;t+=.003)if(G.has(k(x+nn[0]*t,y+nn[1]*t,z+nn[2]*t))){if(!t)L=0;else if(t<.004)L=Math.min(L,.0035);else L=Math.min(L,t<.012?t*1.1:t*.75);break}
+   for(let t=0;t<.066;t+=.003)if(G.has(k(x+nn[0]*t,y+nn[1]*t,z+nn[2]*t))){if(t<.004)L=0;else L=Math.min(L,t<.012?t*1.1:t*.75);break}
    // the top of the head inside a hat: flattened, however tall the crown above it
    if(L>.007&&nn[1]>.35)for(let t=.004;t<.12;t+=.0035)if(G.has(k(x,y+t,z))){L=.007;break}
+   // however steep the forehead is there, no hair reaches the hat straight above it
+   if(L&&U.size)for(let t=0;t<.06;t+=.003)if(U.has(k(x,y+t,z))){L=t<.007?0:Math.min(L,t*.45);break}
+   // a lump of scalp just outside a hat: the crown of the hat is right under it
+   if(L&&U.size)for(let t=0;t<.036;t+=.0035)if(t<.021&&U.has(k(x-nn[0]*t,y-nn[1]*t,z-nn[2]*t))||nn[1]>.35&&U.has(k(x,y-t,z))){L=0;break}
    if(L)for(let t=.0015;t<=L;t+=.0015){const w=t*t/Math.max(L,.001)*.35,X=x+d[0]*(t-w)-nn[0]*w*.5,Y=y+d[1]*(t-w)-nn[1]*w*.5,Z=z+d[2]*(t-w)-nn[2]*w*.5;
     // a hair running just under the piece would sway out through it, so a little headroom counts too
-    if(G.has(k(X,Y,Z))||t>.004&&G.has(k(X+nn[0]*.004,Y+nn[1]*.004,Z+nn[2]*.004))){L=Math.max(t*.8-.002,.003);break}}}
+    if(G.has(k(X,Y,Z))||t>.004&&G.has(k(X+nn[0]*.004,Y+nn[1]*.004,Z+nn[2]*.004))){L=t<.004?0:Math.max(t*.8-.002,.003);break}}}
   if(!L)continue;out.set(s.subarray(o,o+52),m*52);D.setUint8(m*52+36,Math.round(Math.sqrt(L/.25)*255));m++}return out.slice(0,m*52).buffer}
 const ready=L=>Promise.all(L.flatMap(c=>c.all.map(m=>m.p)));
 for(const[u,n]of[[0,'fan0'],[1,'fan1'],[2,'fan2']])for(let h=0;h<3;h++){make('fan',{u,h},{ml:n+h});make('fan',{u,h,l:1},{ml:n+h+'l'})}
