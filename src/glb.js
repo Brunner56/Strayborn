@@ -11,7 +11,7 @@ const GLBX=(()=>{
    if(st===sz*n&&o0%sz===0){const C={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5122:Int16Array,5121:Uint8Array,5120:Int8Array}[a.componentType],v=new C(buf,o0,a.count*n);if(nm===1){out.set(v);return out}for(let i=0;i<v.length;i++)out[i]=v[i]/nm;return out}
    for(let k=0;k<a.count;k++)for(let c=0;c<n;c++)out[k*n+c]=dv[fn](o0+k*st+c*sz,true)/nm;return out};
   const sk=J.skins[0],names=sk.joints.map(i=>J.nodes[i].name),par=sk.joints.map(i=>sk.joints.findIndex(k=>(J.nodes[k].children||[]).includes(i))),ibm=acc(sk.inverseBindMatrices),meshes={};
-  for(const nd of J.nodes){if(nd.mesh==null)continue;J.meshes[nd.mesh].primitives.forEach((p,k)=>{const A=p.attributes;meshes[nd.name+(k?'#'+k:'')]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),idx:Uint32Array.from(acc(p.indices)),mat:p.material||0}})}
+  for(const nd of J.nodes){if(nd.mesh==null)continue;J.meshes[nd.mesh].primitives.forEach((p,k)=>{const A=p.attributes;meshes[nd.name+(k?'#'+k:'')]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),kind:A._KIND!=null?acc(A._KIND).filter((_,i)=>i%4===0):null,idx:Uint32Array.from(acc(p.indices)),mat:p.material||0}})}
   const blob=t=>{if(!t)return null;const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];return new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})};
   // per material: base colour, normal map, and ORM (occlusion R, roughness G, metallic B, as Blender writes it into metallicRoughnessTexture)
   const mats=(J.materials||[{}]).map(mt=>{const pb=mt.pbrMetallicRoughness||{};return{img:blob(pb.baseColorTexture),nrm:blob(mt.normalTexture),orm:blob(pb.metallicRoughnessTexture||mt.occlusionTexture),ao:!!mt.occlusionTexture}});
@@ -40,6 +40,8 @@ const GLBX=(()=>{
  // which part of a skin a vertex belongs to, for the locker's colour jobs: [coat, jacket] weights per vertex.
  // coat 1 = head and tail (all fur), .5 = arms (fur only where the texture is warm: gloves and bracers share those bones); jacket ends at the rolled-up cuffs and above the belt
  // open = half the width of the shirt showing between the lapels, which keeps its own colour
+ // outfits: clothes made for an existing skin. They bring the body from the neck down; the head, tail and hands stay the original's
+ const OUTFIT=Object.fromEntries(['santa','vest','trench'].flatMap(s=>['fox','wolf'].map(a=>[a+'_'+s,{of:a+'_punk',arm:.86}])));
  const OPEN={fox_punk:.066,wolf_punk:.088};
  // hem: height the jacket ends at, so its colour stops short of the belt
  const HEM={fox_punk:.985,wolf_punk:1.045};
@@ -130,7 +132,7 @@ const GLBX=(()=>{
  // only the reply's headers are read; the 25 MB file itself is fetched when someone wears it
  const reach=async set=>{const c=new AbortController();try{const r=await fetch(typeof GLB_URLS!=='undefined'&&GLB_URLS[set]?.body||`models/${set}/body.glb`,{signal:c.signal});return r.ok}catch(e){return false}finally{c.abort()}};
  const ok={},probe=set=>ok[set]??=(typeof GLB_FILES==='undefined'||!GLB_FILES[set]?Promise.resolve(false):typeof GLB_DATA!=='undefined'&&GLB_DATA[set]?Promise.resolve(true):reach(set)).then(v=>(ok[set+'!']=v,v));
- const raw={},geo=(set,file)=>raw[set+file]??=get(set,file).then(parse),piece=(set,file,gloss,under)=>cache[set+file+(under?'~'+under:'')]??=(async()=>{const OV=under?await geo(set,under):null,P=under?parse(await get(set,file)):await geo(set,file);if(!OV){delete gc[set+file];delete raw[set+file]}const T=await Promise.all(P.mats.map(async m=>{const[tex,nrm,orm]=await Promise.all([m.img,m.nrm,m.orm].map(b=>b?texture(b):null));return{tex,nrm,orm,ao:m.ao}})),hp=P.names.indexOf('hips'),tl=new Set(P.names.map((n,i)=>/^tail/.test(n)?i:-1));
+ const raw={},geo=(set,file)=>raw[set+file]??=get(set,file).then(parse),piece=(set,file,gloss,under)=>cache[set+file+(under?'~'+under:'')]??=(async()=>{const OV=under?await geo(set,under):null,P=under?parse(await get(set,file)):await geo(set,file);if(!OV){delete gc[set+file];delete raw[set+file]}const maps=P=>Promise.all(P.mats.map(async m=>{const[tex,nrm,orm]=await Promise.all([m.img,m.nrm,m.orm].map(b=>b?texture(b):null));return{tex,nrm,orm,ao:m.ao}})),T=await maps(P),hp=P.names.indexOf('hips'),tl=new Set(P.names.map((n,i)=>/^tail/.test(n)?i:-1));
   // clothing never follows the tail: auto-weighting often binds the back hem to tail.0, which lifts it off the belt
   if(file!=='body'&&hp>=0)for(const m of Object.values(P.meshes))for(let i=0;i<m.jt.length;i++)if(tl.has(m.jt[i]))m.jt[i]=hp;
   if(file==='pants')for(const m of Object.values(P.meshes))SEAT(m,P);
@@ -138,9 +140,14 @@ const GLBX=(()=>{
   if(OV)for(const m of Object.values(P.meshes))tuck(m,P,OV);
   // torso surface points (model rest), so straps and other worn-over gear can be laid on top of the real clothes
   const TJ=new Set(P.names.map((n,i)=>/^(hips|spine|chest|neck|shoulder\.)/.test(n)?i:-1)),tor=[];for(const m of Object.values(P.meshes))for(let i=0;i<m.pos.length/3;i+=2){let w=0;for(let k=0;k<4;k++)if(TJ.has(m.jt[i*4+k]))w+=m.wt[i*4+k];if(w>.6)tor.push(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2])}
-  const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),G=file==='body'&&GROOMS[set],pieces=[];
-  for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set]):null,gr=null;if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
-   pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}
+  const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),of=file==='body'&&OUTFIT[set],pieces=[];
+  const add=async(P,T,set,G)=>{for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set]):null,gr=null;
+   // clothes keep their own colours: only the coat showing at the neck takes a fur dye
+   if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1?1:0;zone[i*2+1]=0}
+   if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
+   pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}};
+  await add(P,T,set,file==='body'&&GROOMS[of?of.of:set]);
+  if(of){const B=await geo(of.of,file);delete gc[of.of+file];delete raw[of.of+file];await add(B,await maps(B),of.of,{...GROOMS[of.of],keep:{arm:of.arm}})}
 return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
  // a set whose file turned out broken or unreachable: the animal goes back to its built character
  const fail=set=>{ok[set+'!']=false};
@@ -182,4 +189,4 @@ return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch
    let need=mx+clr;if(mx>0&&need<dl&&pull)need=dl+(need-dl)*pull;return need>dl||pull&&mx>0?[o[0]+d[0]*need,o[1]+d[1]*need,o[2]+d[2]*need]:p}};
  // every model set in the build (skins: <animal>_<skin>) is checked once at start, so dress() knows which ones this copy can reach
  if(typeof GLB_FILES!=='undefined')for(const s of Object.keys(GLB_FILES))probe(s);
- return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,fail,free,get shared(){return[TX.size,[...TX.values()].reduce((a,e)=>a+e.n,0)]},get sets(){return Object.keys(cache).length},has:set=>!!ok[set+'!']}})();
+ return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,fail,free,get shared(){return[TX.size,[...TX.values()].reduce((a,e)=>a+e.n,0)]},get sets(){return Object.keys(cache).length},has:set=>!!ok[set+'!']&&(!OUTFIT[set]||!!ok[OUTFIT[set].of+'!']),base:set=>OUTFIT[set]?.of||set}})();

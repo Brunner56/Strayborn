@@ -183,7 +183,7 @@ rep("$('sMode').onchange=","$('sLyr').onchange=e=>{S.set.lyr=e.target.checked;sa
 # ===== 3D =====
 rep("let W=0,Hh=0,bgc=null,bgv=-1;","let W=0,Hh=0,bgc=null,bgv=-1;const K=5;")
 rep("const K=5;const prj=","const prj=")
-rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+(';const GLB_URLS='+os.environ['MODEL_URLS'] if os.environ.get('MODEL_URLS') else '')+';\n'+R('groom.js')+R('glb.js')+R('drumboard.js')+R('gfx2.js')+"function frame(){if(!G")
+rep("function frame(){if(!G",R('sculpt.js')+R('sculpt2.js')+R('sculpt3.js')+R('headfit.js')+R('snap.js')+R('rig.js')+R('poses.js')+R('logo.js')+R('paint.js')+R('gfx.js')+'const BACKART='+json.dumps(['data:image/webp;base64,'+base64.b64encode(open('backart/'+f+'.webp','rb').read()).decode() for f in('wolf','moth','horns','reaper')])+';const GLB_FILES='+json.dumps({k:list(v) for k,v in GD.items()})+(';const GLB_DATA='+json.dumps(GD) if os.environ.get('EMBED_MODELS') else '')+(';const GLB_URLS='+os.environ['MODEL_URLS'] if os.environ.get('MODEL_URLS') else '')+';\n'+R('groom.js')+R('glb.js')+R('drumboard.js')+R('gfx2.js')+"function frame(){if(!G")
 rep("p.streak%50===0)shout(p,p.streak+' in a row');","p.streak%50===0){shout(p,p.streak+' in a row');FX('streak',p);X3?.mile(p)}X3?.hit(p,n,l);")
 rep("p.streak=0;p.crowd-=[","X3?.miss(p);p.streak=0;p.crowd-=[")
 rep("p.fires++;shout(p,'Voltage!');","p.fires++;shout(p,'Voltage!');X3?.volt(p);")
@@ -282,6 +282,8 @@ rep("const o={song:set[i],crew,venue:v,gear:c.gear,","const o={song:set[i],crew,
 rep("${V.c}. Pays up to","${V.c}.${V.kind===4?` Tonight: ${FEST.places[FEST.of(c)]}.`:''} Pays up to")
 rep("const cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)),fans=Math.round(V.fans*q*(c.gear.van?1.25:1));","const tw=TOUR.after(v,c,rs,night),cash=Math.round((V.pay*q+(met?V.pay*.5:0))*(c.gear.merch?1.25:1)*tw.cm),fans=Math.round(V.fans*q*(c.gear.van?1.25:1)*tw.fm)+tw.fa;")
 rep("Your bandmates are dressing better too.</p>","${TOUR.story[r1]}</p>")
+rep("goal.n,before=total(c);","goal.n,before=total(c),had=earned(c);")
+rep("+unlocks(v);save();","+unlocks(v)+gearNews(c,had);save();")
 rep(" just opened up.</b>':''}</p>${news}`"," just opened up.</b>':''}</p>${tw.html}${news}`")
 
 rep("<p>${esc(extra)}</p><p>${tip}</p>`,acts)}","${BRK.html(r,o)}<p>${esc(extra)}</p><p>${tip}</p>`,BRK.acts(r,o,acts))}")
