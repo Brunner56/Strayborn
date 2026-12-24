@@ -10,7 +10,9 @@ Each piece is sculpted against `HEADFIT`, a distance grid of the bare head, so o
    `(self.DUMP??={})[set]={m,names:P.names,rest,hair:gr&&gr.hair.slice(0)};`
 2. Show each skin once, then run `dump.js` in the page and save what it returns as `dump.json`.
 3. Add the skin's eyes, nose and head turn to `E` in `headfit.py` and run `python3 headfit.py dump.json ../../../src/headfit.js`.
-   The dump must hold every skin, because the file is rewritten whole.
+   Skins that are not in the dump keep what `headfit.js` already has.
+   A head, trunk or paw bigger than the fox's needs its own grid size in `BIG`. Thick or touching fingers cannot be found by themselves (`hv.py` draws what was found over the hand):
+   give the hand scale in `PAW` and each knuckle and fingertip in `FING`.
 
 **A new piece:** add a function to `PIECE` in `snap.js` that returns meshes in the head's frame (origin between the eyes, +z forward).
 Use `F.sd` (distance to skin), `F.hit` and `F.lift` to lay things on the head. Colours are `metal()`, `hard()` or `leather()`.
@@ -32,3 +34,12 @@ Eye trails, foot smoke and streak sparks are `aura()` in gfx2.js. To see them in
 ## Hats on a skull of another shape
 The hats were drawn for the fox and wolf: a narrow oval between tall ears. On a broad, boxy head they stop at the first touch and perch on top. Give such a skin an entry in `WIDE` (snap.js): its own size, height over the eyes, lean and tilt. The hat then also swells over the corners of the skull and is only cut open round the ears (`ears`). Check every hat from the front, both sides and the back: the band should sit on the brow, with no bald line under the back edge.
 Glasses use the distance between the eyes (`aviator`), so wide-set eyes get wider frames that wrap closer.
+
+## Broad animals (bear)
+Start every search for the skin from outside: the grids call the hollow inside of a head or jacket "outside" too, so a piece that starts in there stays in there.
+- `WIDE.<skin>.ear`: the box the ears fill, so brims are cut open only there. `BROW`: height of a brow band.
+- `SKULL`: the bone mask's outline seen from the side, its size (`k`), nose hole, teeth, straps and how far the brow thins out under a low cap (`thin`). Fox, wolf, meerkat and bear have one. Skins without an entry get the older, square-cut mask. Check it under every hat: the spiked cap sits lowest.
+- `NECK`: how wide, how high and how far down the chest neck pieces hang, for a neck hidden in fur.
+- `trim(...thick)` in gfx2.js slopes a thick coat under a brim. On short coats that slope grows hair through the hat, so it is only on for skins in `BROAD`.
+- `BROAD.<skin>.grip` in glb.js: where a drumstick lies in a big hand.
+After changing shared code here, look at the hats on the meerkat as well.

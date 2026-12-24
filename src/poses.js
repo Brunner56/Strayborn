@@ -101,7 +101,7 @@ const gest=(n,b,C)=>{const[p,y,z,o]=GEST[n](b);return{m:palm(C,p,y,z),o}};
 const singer=s=>{const{bt,hy,on=0,out=0,o=0,ar=0,calm,jump=0,fb=0}=s,e=calm?0:lerp(.55+.45*hy,.1,out)*(s.port?.4:1),sing=o>0?1:0,St=s.st,q=min(1,(s.dt||.016)*7);St.l=(St.l||0)+(sing-(St.l||0))*q;const L=St.l,dn=(s.down||0),dr=calm?0:drift(bt,5),J=leap(jump);
  const S_=calm||s.port?{bt:calm?0:bt,ch:PORT}:s,V=at('v',S_,-1),p=body(V,e,{h:.955,y:-L*.012-on*.02-out*.03-J.sq*.09+J.air*.05,lean:L*.045*(1-ar)-on*.03+out*.1+J.sq*.06,tw:-.1+dr*.03,hp:lerp(.05,.5,out)-L*.07-ar*.1+dn*-.02+fb*.12,hy:.06*(1-L)+dr*.12,hr:L*.05+fb*.08+dr*.03,roll:dr*.012});p.kn=.55;p.mo=.05+o*.62;
  if(J.air>0){const a=J.air;for(const i of[0,1]){p.ft[i][1]+=.3*a;p.ft[i][2]-=(i?.08:.2)*a;p.ft[i][3]+=.6*a}for(const c of[p.pel,p.ch])c[1]+=.04*a}
- const R0=K.pose({...p,mo:.05+L*.22,hd:[tr(-.3,1,.2),tr(.3,1,.2)],meta:s.meta}),mouth=ap(R0.M[16],[0,1.6,(s.meta?.mz||.28)+.035]),hf=nz([R0.M[3][8],R0.M[3][9],R0.M[3][10]]),ax=nz(add(add([0,-.78,0],hf,.62),R0.r,.16)),C=chest(p);
+ const R0=K.pose({...p,mo:.05+L*.22,hd:[tr(-.3,1,.2),tr(.3,1,.2)],meta:s.meta}),mouth=ap(R0.M[16],[0,s.meta?.my||1.6,(s.meta?.mz||.28)+.035]),hf=nz([R0.M[3][8],R0.M[3][9],R0.M[3][10]]),ax=nz(add(add([0,-.78,0],hf,.62),R0.r,.16)),C=chest(p);
  // resting, the mic drops to chest height, still pointing up at the chin
  const c=mix(add(mouth,ax,.145),ap(C,[.17,-.25,.37]),dn),micUp=nz(mix(ax.map(v=>-v),nz(add(add([0,.9,0],R0.f,.12),R0.r,-.3)),dn));p.wl=[.72,9];
  const mic=grip(1,c,micUp,nz(add(add([0,0,0],R0.r,-1),hf,-.45)));
@@ -116,7 +116,7 @@ const drummer=s=>{const{bt,hy,out=0,calm,A,Z,kp=0,rest=0,count=0,fb=0}=s,e=calm?
  [A,Z].forEach(({pt,li},i)=>{const q=i?1:-1,sh=[q*.2,1.08,-.97],fl=nz([sh[0]+q*.16-pt[0],0,sh[2]-pt[2]]),a=.1+li*1.9,tip=add(pt,[0,1,0],.012+li*.62);let d=nz([-fl[0]*cos(a),sin(a)-.25*(1-li*2),-fl[2]*cos(a)]),c=add(tip,d,-.335),pl=[q*-.45,-1,0];
   if(rest>0){const w=calm?0:whip(b),r=sm(0,1,rest);c=add(mix(c,[x+q*.4,1.56-w*.07,-.8+w*.04],r),[q*.1,0,.06],sin(r*PI));d=nz(mix(d,nz([q*-.42,1,.12+w*.2]),r));pl=mix(pl,[q*-.5,-.1,1],r)}
   if(count>0){const o=1-pow(abs(cos(b*PI)),6);c=mix(c,[q*(.2+.07*o),1.2+.03*o,-.62],count);d=nz(mix(d,nz([-q*.72,.62,.3-q*.1]),count));pl=mix(pl,[q*-.6,-.7,-.2],count)}
-  p.hd[i]=grip(q,c,d,pl);st.push({c,d})});return{p,st}};
+  p.hd[i]=grip(q,c,d,pl,s.meta?.grip);st.push({c,d})});return{p,st}};
 /* --- at ease, for the mirror: weight from one leg to the other, a look around, now and then horns at the glass. T in seconds --- */
 const stand=s=>{const calm=s.calm,T=calm?0:s.T??s.bt*.5,b=calm?0:sin(T*1.7)*.005,N=6.5,i=floor(T/N),u=T-i*N,sd=j=>calm?.25:(j&1?-1:1)*(.7+.3*hash(j*5+1)),w=lerp(sd(i-1),sd(i),sm(0,1.1,u)),go=[0,1].map(f=>pulse(u,f?.15:.35,f?.75:.95)*(calm?0:.6)),lookAt=j=>calm?-.04:(hash(j*9+2)-.5)*.9,g=lerp(lookAt(2*i-1+(u>N/2?1:0)),lookAt(2*i+(u>N/2?1:0)),sm(0,.45,u>N/2?u-N/2:u)),nod=calm?0:hash(i*3+8)<.4?pulse(u,3.4,4.6)*.22:0,act=!calm&&i%4===2?sm(1.6,2.3,u)*(1-sm(4.7,5.5,u)):0;
  const p={leg:1.12,pel:[.02+w*.045,.995-abs(w)*.006,.012],ch:[.012+w*.018,1.512+b,.014],tw:.04+w*-.05+g*.12,hipTw:w*.07,roll:w*-.035+act*.03,ft:[[-.2-(w>0?.02:0)*abs(w),go[0]*.03,.02+max(0,w)*.05,go[0]*.25,-.12],[.205,go[1]*.03,-.01+max(0,-w)*.05,go[1]*.25,.1]],kn:.35,hp:-.03+nod-act*.06+(calm?0:sin(T*.6)*.02),hy:g*(1-act*.7),hr:w*.05+g*-.08,mo:act*.35,td:1.12,tc:.06,po:[mix([-.5,-.2,-.9],[-1,-.45,.05],act),[.5,-.2,-.9]]},sg=calm?0:sin(T*1.7-.6)*.006;
