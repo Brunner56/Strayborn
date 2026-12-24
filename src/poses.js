@@ -101,7 +101,7 @@ const gest=(n,b,C)=>{const[p,y,z,o]=GEST[n](b);return{m:palm(C,p,y,z),o}};
 const singer=s=>{const{bt,hy,on=0,out=0,o=0,ar=0,calm,jump=0,fb=0}=s,e=calm?0:lerp(.55+.45*hy,.1,out)*(s.port?.4:1),sing=o>0?1:0,St=s.st,q=min(1,(s.dt||.016)*7);St.l=(St.l||0)+(sing-(St.l||0))*q;const L=St.l,dn=(s.down||0),dr=calm?0:drift(bt,5),J=leap(jump);
  const S_=calm||s.port?{bt:calm?0:bt,ch:PORT}:s,V=at('v',S_,-1),p=body(V,e,{h:.955,y:-L*.012-on*.02-out*.03-J.sq*.09+J.air*.05,lean:L*.045*(1-ar)-on*.03+out*.1+J.sq*.06,tw:-.1+dr*.03,hp:lerp(.05,.5,out)-L*.07-ar*.1+dn*-.02+fb*.12,hy:.06*(1-L)+dr*.12,hr:L*.05+fb*.08+dr*.03,roll:dr*.012});p.kn=.55;p.mo=.05+o*.62;
  if(J.air>0){const a=J.air;for(const i of[0,1]){p.ft[i][1]+=.3*a;p.ft[i][2]-=(i?.08:.2)*a;p.ft[i][3]+=.6*a}for(const c of[p.pel,p.ch])c[1]+=.04*a}
- const R0=K.pose({...p,mo:.05+L*.22,hd:[tr(-.3,1,.2),tr(.3,1,.2)],meta:s.meta}),mouth=ap(R0.M[16],[0,1.6,(s.meta?.mz||.28)+.035]),hf=nz([R0.M[3][8],R0.M[3][9],R0.M[3][10]]),ax=nz(add(add([0,-.78,0],hf,.62),R0.r,.16)),C=chest(p);
+ const R0=K.pose({...p,mo:.05+L*.22,hd:[tr(-.3,1,.2),tr(.3,1,.2)],meta:s.meta}),mouth=ap(R0.M[16],[0,s.meta?.my||1.6,(s.meta?.mz||.28)+.035]),hf=nz([R0.M[3][8],R0.M[3][9],R0.M[3][10]]),ax=nz(add(add([0,-.78,0],hf,.62),R0.r,.16)),C=chest(p);
  // resting, the mic drops to chest height, still pointing up at the chin
  const c=mix(add(mouth,ax,.145),ap(C,[.17,-.25,.37]),dn),micUp=nz(mix(ax.map(v=>-v),nz(add(add([0,.9,0],R0.f,.12),R0.r,-.3)),dn));p.wl=[.72,9];
  const mic=grip(1,c,micUp,nz(add(add([0,0,0],R0.r,-1),hf,-.45)));

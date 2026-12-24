@@ -85,7 +85,7 @@ const AXES={
  d:['Drum kits',[['d0','Yard-sale kit',0,{c:'#7a6a56'}],['d1','Red starter',150,{c:'#a3141f'}],['d2','Black sparkle',450,{c:'#1a1a26',k:47}],['d3','Chrome',1600,{c:'#cfd3da',metal:1}],['d4','Toxic',3400,{c:'#3fae1a',e:.35}],['d5','Gold',6800,{c:'#e3a832',metal:1,fx:'gold'}],['d6','Inferno',14500,{c:'#2a1512',k:46,fx:'fire'}]]],
  v:['Microphones',[['m0','Taped-up mic',0,{c:'#6a6a66'}],['m1','Stage mic',60,{c:'#23232b'}],['m2','Red mic',240,{c:'#c3141f'}],['m3','Chrome classic',850,{c:'#dfe3ea',metal:1}],['m4','Bone mic',2500,{c:'#e9e0c8'}],['m5','Gold mic',5200,{c:'#e3a832',metal:1,fx:'gold'}],['m6','Torch',11500,{c:'#ff6a14',e:1,fx:'fire'}]]]};
 // animals whose tail is too short to show, so nothing can be worn on it
-const NOTAIL=new Set(['bear']);
+const NOTAIL=new Set(['bear','rabbit']);
 const CAT={...LOOK,...WEAR,...AXES},skinOf=(an,eq)=>{const o=opt('skin',eq?.skin)[3],G=typeof X3!=='undefined'&&X3?._?.GLBX,set=o.set&&an+'_'+o.set;if(!G||!o.set||S.set.modfox==='off')return null;return G.has(set)?set:G.has(an+'_punk')?an+'_punk':null},
 // gear an outfit leaves no room for (its own collar, cuffs, belt or boots are there)
 slotOff=(s,an,eq)=>{const k=skinOf(an,eq),o=opt('skin',eq?.skin)[3];return!!(k&&s==='brush'&&NOTAIL.has(an)||k&&o.off&&k.endsWith('_'+o.set)&&o.off.includes(s))},

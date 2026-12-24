@@ -42,18 +42,20 @@ const GLBX=(()=>{
  // open = half the width of the shirt showing between the lapels, which keeps its own colour
  // outfits: clothes made for an existing skin. They bring the body from the neck down; the head, tail and hands stay the original's
  const OUTFIT=Object.fromEntries(['santa','vest','trench'].flatMap(s=>['fox','wolf','meerkat'].map(a=>[a+'_'+s,{of:a+'_punk',...(a!=='meerkat'||s==='santa'?{arm:.86}:{arm:.82,bare:s==='vest'?.93:.9})}])));
- const OPEN={fox_punk:.066,wolf_punk:.088,meerkat_punk:.07,bear_punk:.075,panther_punk:.085};
+ const OPEN={fox_punk:.066,wolf_punk:.088,meerkat_punk:.07,bear_punk:.075,rabbit_punk:0,panther_punk:.085};
  // hem: height the jacket ends at, so its colour stops short of the belt
- const HEM={fox_punk:.985,wolf_punk:1.045,meerkat_punk:.906,bear_punk:.9,panther_punk:.96};
+ const HEM={fox_punk:.985,wolf_punk:1.045,meerkat_punk:.906,bear_punk:.9,rabbit_punk:1.0,panther_punk:.96};
  // jackets whose ribbed hem hangs over the hips: [half the gap between the fronts low down, height below which that counts, height the hem ends at the back]
  const LONG={meerkat_punk:[.112,.985,.922]};
- // broad animals. fy: where the locker's face camera looks; sw: how much further out than the game's own skeleton their arms are rooted; mz: how far the mouth stands out;
+ // broad animals. fy: where the locker's face camera looks; sw: how much further out than the game's own skeleton their arms are rooted; mz: how far the mouth stands out; my: height of the mouth; thick: a long coat that has to slope under a hat's brim;
  // shk: how much of the upper arm's turn the shoulder takes along (.25 for the others; a vest hung on the ribs wants less);
  // grip: where a drumstick lies in a hand bigger than the game's own (between his thumb and fingertips);
  // leg, hy and dn: shorter legs, hip joints lower on the body, and how far the rest of the body comes down on them when standing
  // _SEAM: how far a point is from the edge of a sleeveless jacket's armhole, in metres (+ = jacket), so its dye ends in a smooth line and not at the nearest triangle
  const SEAM=d=>Math.max(0,Math.min(1,.5+d/.010));
- const BROAD={bear_punk:{sw:.05,shk:.08,mz:.26,leg:.80,hy:-.037,dn:.16,fy:-.25,grip:[0,.153,.057]}};
+ const BROAD={bear_punk:{thick:1,sw:.05,shk:.08,mz:.26,leg:.80,hy:-.037,dn:.16,fy:-.25,grip:[0,.153,.057]},
+  // narrow shoulders: a negative sw roots the arms further in
+  rabbit_punk:{thick:1,sw:-.020,shk:.10,mz:.145,my:1.525}};
  const ZONE=(m,P,open,hem=0,long=null)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
   arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
   for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
@@ -152,7 +154,7 @@ const GLBX=(()=>{
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),of=file==='body'&&OUTFIT[set],pieces=[];
   const add=async(P,T,set,G)=>{for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set],LONG[set]):null,gr=null;
    // clothes keep their own colours: only the coat showing at the neck takes a fur dye
-   if(zone&&m.kind)for(let i=0,vv=m.kind.includes(8);i<m.kind.length;i++){/* a velvet jacket is marked outright, and is the only thing the jacket colours touch */zone[i*2]=m.kind[i]===1||m.kind[i]===6?1:0;zone[i*2+1]=OUTFIT[set]?0:m.seam&&m.seam[i]<.03?SEAM(m.seam[i]):vv?+(m.kind[i]>=8):m.kind[i]===3||m.kind[i]===7?zone[i*2+1]:0}
+   if(zone&&m.kind)for(let i=0,vv=m.kind.includes(10);i<m.kind.length;i++){/* a velvet jacket is marked outright, and is the only thing the jacket colours touch */zone[i*2]=m.kind[i]===1||m.kind[i]===6?1:0;zone[i*2+1]=OUTFIT[set]?0:m.seam&&m.seam[i]<.03?SEAM(m.seam[i]):vv?+(m.kind[i]>=10):m.kind[i]===3||m.kind[i]===7?zone[i*2+1]:0}
    if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,seam:m.seam,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
    pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}};
   await add(P,T,set,file==='body'&&GROOMS[of?of.of:set]);
