@@ -15,11 +15,12 @@ const GLBX=(()=>{
   const blob=t=>{if(!t)return null;const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];return new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})};
   // per material: base colour, normal map, and ORM (occlusion R, roughness G, metallic B, as Blender writes it into metallicRoughnessTexture)
   const mats=(J.materials||[{}]).map(mt=>{const pb=mt.pbrMetallicRoughness||{};return{img:blob(pb.baseColorTexture),nrm:blob(mt.normalTexture),orm:blob(pb.metallicRoughnessTexture||mt.occlusionTexture),ao:!!mt.occlusionTexture}});
-  return{names,par,ibm,meshes,mats}};
+  const H=J.extras?.hair,hv=H&&J.bufferViews[H.view],hair=H?{...H,buf:buf.slice(bo+(hv.byteOffset||0),bo+(hv.byteOffset||0)+hv.byteLength)}:null; // long hair, strand by strand (see locks in gfx2.js)
+  return{names,par,ibm,meshes,mats,hair}};
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  // one interleaved buffer in the layout the skinned shader reads (see skinVao): p n c m i0(uv,0,1) joints weights
  const upload=(m,gloss,lay,zone,gr)=>{const n=m.pos.length/3,D=new ArrayBuffer(n*72),F=new Float32Array(D),U=new Uint8Array(D);
-  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];if(gr){F[f+6]=gr.col[i*3];F[f+7]=gr.col[i*3+1];F[f+8]=gr.col[i*3+2]}else F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:zone?-zone[i*2]:0;if(zone)F[f+9]=zone[i*2+1];F[f+15]=1;
+  for(let i=0;i<n;i++){const f=i*18;F[f]=m.pos[i*3];F[f+1]=m.pos[i*3+1];F[f+2]=m.pos[i*3+2];F[f+3]=m.nrm[i*3];F[f+4]=m.nrm[i*3+1];F[f+5]=m.nrm[i*3+2];if(gr){F[f+6]=gr.col[i*3];F[f+7]=gr.col[i*3+1];F[f+8]=gr.col[i*3+2]}else F[f+6]=F[f+7]=F[f+8]=1;F[f+9]=0;F[f+10]=gloss;F[f+11]=gr?.mane?gr.mane[i]:0;F[f+12]=m.uv[i*2];F[f+13]=m.uv[i*2+1];F[f+14]=lay?lay[i]:zone?-zone[i*2]:0;if(zone)F[f+9]=zone[i*2+1];F[f+15]=1;
    const w=[0,1,2,3].map(k=>m.wt[i*4+k]),s=w.reduce((a,b)=>a+b,0)||1,q=w.map(x=>Math.round(x/s*255));q[q.indexOf(Math.max(...q))]+=255-q.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){U[i*72+64+k]=m.jt[i*4+k];U[i*72+68+k]=q[k]}}
   const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);const V=skinVao(vb,m.idx);if(!gr)return{...V,vb,ready:1};const kb=gl.createBuffer();gl.bindVertexArray(V.vao);gl.bindBuffer(gl.ARRAY_BUFFER,kb);gl.bufferData(gl.ARRAY_BUFFER,gr.k,gl.STATIC_DRAW);gl.enableVertexAttribArray(8);gl.vertexAttribPointer(8,4,gl.UNSIGNED_BYTE,true,0,0);gl.bindVertexArray(null);return{...V,vb,kb,h:hairVao(gr.hair),ready:1}};
  // characters cut from the same sheet carry identical images: each picture is uploaded once and shared (4K maps are ~85 MB apiece on the card)
@@ -154,16 +155,16 @@ const GLBX=(()=>{
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),of=file==='body'&&OUTFIT[set],pieces=[];
   const add=async(P,T,set,G)=>{for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set],LONG[set]):null,gr=null;
    // clothes keep their own colours: only the coat showing at the neck takes a fur dye
-   if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1||m.kind[i]===6?1:0;zone[i*2+1]=OUTFIT[set]?0:m.seam&&m.seam[i]<.03?SEAM(m.seam[i]):m.kind[i]===3||m.kind[i]===7?zone[i*2+1]:0}
-   if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,seam:m.seam,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
-   pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}};
+   if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1||m.kind[i]===6||m.kind[i]===10?1:0;zone[i*2+1]=OUTFIT[set]?0:m.seam&&m.seam[i]<.03?SEAM(m.seam[i]):m.kind[i]===3||m.kind[i]===7?zone[i*2+1]:0}
+   if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,seam:m.seam,strands:!!P.hair,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
+   const lk=gr&&P.hair&&m.kind&&m.kind.includes(9)?{...P.hair,j:P.names.indexOf('head')}:null;pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,lk,lh:lk&&locksVao(lk.buf),...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}};
   await add(P,T,set,file==='body'&&GROOMS[of?of.of:set]);
   if(of){const B=await geo(of.of,file);delete gc[of.of+file];delete raw[of.of+file];await add(B,await maps(B),of.of,{...GROOMS[of.of],keep:of})}
 return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch(e=>{delete cache[set+file+(under?'~'+under:'')];throw e});
  // a set whose file turned out broken or unreachable: the animal goes back to its built character
  const fail=set=>{ok[set+'!']=false};
  // give back the graphics memory of every set not in keep
- const free=keep=>{for(const k in cache){if([...keep].some(s=>k.startsWith(s)))continue;const p=cache[k];delete cache[k];p.then(o=>{for(const q of o.pieces){gl.deleteVertexArray(q.vao);gl.deleteBuffer(q.vb);gl.deleteBuffer(q.ib);if(q.kb)gl.deleteBuffer(q.kb);if(q.h){gl.deleteVertexArray(q.h.vao);gl.deleteBuffer(q.h.vb)}for(const t of[q.tex,q.nrm,q.orm])if(t)drop(t)}},()=>{})}};
+ const free=keep=>{for(const k in cache){if([...keep].some(s=>k.startsWith(s)))continue;const p=cache[k];delete cache[k];p.then(o=>{for(const q of o.pieces){gl.deleteVertexArray(q.vao);gl.deleteBuffer(q.vb);gl.deleteBuffer(q.ib);if(q.kb)gl.deleteBuffer(q.kb);if(q.h){gl.deleteVertexArray(q.h.vao);gl.deleteBuffer(q.h.vb)}if(q.lh){gl.deleteVertexArray(q.lh.vao);gl.deleteBuffer(q.lh.vb)}for(const t of[q.tex,q.nrm,q.orm])if(t)drop(t)}},()=>{})}};
  /* retarget: build the constant per-joint matrices for a skeleton */
  const fit=(names,rest,o={})=>{const K=KIN,{mm,tr,sc,orth,rinv,sub,len,nz,cr,basis,ap}=K,B=K.bind,ix=n=>names.indexOf(n),P=n=>rest[ix(n)],
   // torso, neck, head, shoulders, jaw and ears: one shared map from the model's rest into game bind space
