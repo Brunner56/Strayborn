@@ -34,11 +34,22 @@ const hairVao=b=>{const a=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVer
    A strand starts and ends with its end point twice, the last one marked 255 */
 const locksVao=b=>{const a=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);for(const[l,t,n,o]of[[0,gl.UNSIGNED_SHORT,false,0],[1,gl.UNSIGNED_SHORT,false,12],[2,gl.UNSIGNED_SHORT,false,24],[3,gl.UNSIGNED_SHORT,false,36],[4,gl.BYTE,true,20],[5,gl.BYTE,true,32]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,t,n,12,o);gl.vertexAttribDivisor(l,1)}gl.bindVertexArray(null);return{vao:a,n:b.byteLength/12-3,vb}};
 // strands under gear: what lies inside a hat or a mask is left out (outside a bandana, Cl, too: it is tied over the hair), and the rest of the strand goes on from its edge
+const ROOM=[[0,0,0]];for(const q of[.0035,.007])for(let i=0;i<6;i++)ROOM.push([0,1,2].map(a=>a===i>>1?i&1?-q:q:0));
 function locksTrim(lk,{G,U,k},Cl=U){const S=new Uint16Array(lk.buf),B=new Int8Array(lk.buf),n=S.length/6,out=new Uint8Array(lk.buf.byteLength*2),src=new Uint8Array(lk.buf);let m=0;const P=i=>[0,1,2].map(c=>lk.lo[c]+lk.ex[c]*S[i*6+c]/65535),put=(i,w)=>{out.set(src.subarray(i*12,i*12+12),m*12);if(w!=null)out[m*12+7]=w;m++},
   hid=(p,i)=>{const v=[B[i*12+8]/127,B[i*12+9]/127,B[i*12+10]/127];for(let t=0;t<.0075;t+=.0015)if(G.has(k(p[0]+v[0]*t,p[1]+v[1]*t,p[2]+v[2]*t)))return true;for(let t=0;t<.03;t+=.002)if(Cl.has(k(p[0]-v[0]*t,p[1]-v[1]*t,p[2]-v[2]*t)))return true;for(let t=0;t<.03;t+=.0035)if(U.has(k(p[0]-v[0]*t,p[1]-v[1]*t,p[2]-v[2]*t))||v[1]>.35&&U.has(k(p[0],p[1]-t,p[2])))return true;return false};
+ // 0 in the open, 1 below part of a hat, 2 inside it (cloth above and around); worked out once per cell
+ const seen=new Map(),within=p=>{if(!U.size)return 0;const c=k(...p);let w=seen.get(c);if(w===undefined){const ray=(x,y,z)=>{for(let t=0;t<.14;t+=.002)if(U.has(k(p[0]+x*t,p[1]+y*t,p[2]+z*t)))return 1;return 0};w=ray(0,1,0);if(w&&ray(1,0,0)+ray(-1,0,0)+ray(0,0,1)+ray(0,0,-1)>1)w=2;seen.set(c,w)}return w};
  for(let a=0;a<n;){let e=a+1;while(e<n&&S[e*6+3]>>8!==255)e++; // a .. e: one strand with its doubled ends
-  const h=[];for(let i=a+1;i<e;i++)h.push(hid(P(i),i));for(let i=a+1;i<e-1;i++){if(h[i-a-1]||h[i-a])continue;const p=P(i),q=P(i+1);if(hid(p.map((v,c)=>(v+q[c])/2),i))h[i-a-1]=true}
-  let r=-1;for(let i=a+1;i<=e;i++){const on=i<e&&!h[i-a-1];if(on&&r<0)r=i;if(!on&&r>=0){if(i-r>2){put(r,0);for(let q=r;q<i;q++)put(q);put(i-1,255)}r=-1}}a=e+1}
+  let still=0;const h=[];for(let i=a+1;i<e;i++)h.push(hid(P(i),i));for(let i=a+1;i<e-1;i++){if(h[i-a-1]||h[i-a])continue;const p=P(i),q=P(i+1);if(hid(p.map((v,c)=>(v+q[c])/2),i))h[i-a-1]=true}
+  if(U.size&&!(S[(a+1)*6+3]&1))for(let i=a+1;i<e-1;i++){if(h[i-a-1]&&h[i-a])continue;const p=P(i),q=P(i+1),w=Math.max(1,Math.ceil(Math.hypot(...p.map((v,k)=>q[k]-v))/.0015));for(let j=0;j<=w;j++){const x=p.map((v,k)=>v+(q[k]-v)*j/w);if(U.has(k(...x))||U.has(k(x[0],x[1]+.0045,x[2]))){h[i-a-1]=true;if(!hid(q,i+1))h[i-a]=j>w*.6;break}}}
+  if(U.size&&!(S[(a+1)*6+3]&1))for(let i=a+1;i<e;i++)if(!h[i-a-1]&&within(P(i))>1)h[i-a-1]=true;
+  // hair that stands up ends where it meets the gear: followed in 1 mm steps, a wall is only one cell thick
+  if(S[(a+1)*6+3]&1){let c=h.indexOf(true);if(c<0)c=h.length;for(let i=a+1;i<e-1&&i-a-1<c;i++){const p=P(i),q=P(i+1),w=Math.max(1,Math.ceil(Math.hypot(...p.map((v,k)=>q[k]-v))/.001));for(let j=0;j<=w;j++){const x=p.map((v,k)=>v+(q[k]-v)*j/w);if(ROOM.some(o=>G.has(k(x[0]+o[0],x[1]+o[1],x[2]+o[2])))){c=i-a-3;break}}} // well short of it, and held still (below): the new end would sway like a tip
+   // and where the scalp itself comes through a hat, none grows
+   const r=P(a+1),d=P(e-2).map((v,k)=>v-r[k]),l=Math.hypot(...d)||1;for(let t=0;t<.03;t+=.0015)if(U.has(k(...r.map((v,k)=>v-d[k]/l*t)))||U.has(k(r[0],r[1]-t,r[2]))){c=0;break}
+   // inside a hat (cloth above and around it) none is drawn at all
+   const w=within(r);if(w>1)c=0;if(c<h.length||w)still=1;h.fill(true,Math.max(0,c))}
+  let r=-1;for(let i=a+1;i<=e;i++){const on=i<e&&!h[i-a-1];if(on&&r<0)r=i;if(!on&&r>=0){if(i-r>2){put(r,0);for(let q=r;q<i;q++)put(q);put(i-1,255);if(still)for(let q=m-(i-r)-2;q<m;q++)out[q*12+6]&=254}r=-1}}a=e+1}
  return out.slice(0,m*12).buffer}
 // how far the tips of long hair swing: a weight on a spring that wants to hang straight down from the head, wherever the head goes
 function swing(c,b,G,T){const w=G.swing;if(!w)return null;if(self.SWINGO)return SWINGO; // set by hand for pictures
