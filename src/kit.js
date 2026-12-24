@@ -10,7 +10,7 @@ const ZOO={
  panther:{n:'Panther',at:3,fur:'#23202e',lt:'#3b3648',ml:.08,mw:.088,ear:'cat',eye:'#8dff5a',tail:.8,d:'Velvet and claws'},
  ram:{n:'Ram',at:4,fur:'#cfc6b4',lt:'#efe9dc',ml:.135,mw:.085,ear:'side',horn:'ram',eye:'#ffb21a',tail:.2,d:'Headbangs for real'},
  lion:{n:'Lion',at:5,fur:'#c4883a',lt:'#f0d9a8',ml:.11,mw:.094,ear:'rd',mane:'#5a2a10',big:1.06,eye:'#ffcf3a',tail:.7,d:'Rock royalty'},
- hell:{n:'Hellhound',at:6,fur:'#1b151a',lt:'#4a1a12',ml:.18,mw:.08,ear:'pt',horn:'hell',eye:'#ff3a10',eg:3,tuft:7,th:'#ff5a14',tail:1.1,d:'Came up from below to play'}};
+ cat:{n:'Cat',at:6,fur:'#1b1a20',lt:'#f0eeea',hair:{m:'death',c:'#5a2a8e'},pierce:1,ml:.085,mw:.07,ear:'cat',eye:'#c8cf4a',nose:'#c47a78',slim:.92,tuft:3,tail:1,d:'Nine lives, all of them loud'}};
 // options: [id, name, price, properties]
 const FUR=['#c8521c','#a07e58','#757a88','#a87f56','#3a3238','#e6dccb'].map((c,i)=>['f'+i,['Rust','Sand','Slate','Hazel','Charcoal','Cream'][i],0,{c}]).concat([['f6','Blood red',180,{c:'#9c1420'}],['f7','Midnight blue',180,{c:'#23356e'}],['f8','Toxic green',450,{c:'#4fae2a'}],['f9','Royal purple',450,{c:'#6a2fb0'}],['f10','Hot pink',450,{c:'#e0368c'}],['f11','Ghost white',1200,{c:'#f4f6fb'}],['f12','Void black',2400,{c:'#0b0a10'}],['f13','Solid gold',8000,{c:'#e0a028',fx:'gold'}]]);
 const LOOK={
@@ -84,9 +84,11 @@ const AXES={
  b:['Basses',[['l0','Borrowed bass',0,{s:'off',c:'#7c6a52'}],['l1','Cream four-string',120,{s:'off',c:'#e0d2ae'}],['l2','Midnight bass',360,{s:'off',c:'#16161c'}],['l3','Crimson V',1050,{s:'vee',c:'#9c1420'}],['l4','Coffin',2700,{s:'coff',c:'#1a1320'}],['l5','Chrome bat',5400,{s:'bat',c:'#c2c7d1',metal:1}],['l6','Abyss',13000,{s:'bat',c:'#2a1a70',k:47,fx:'smoke'}]]],
  d:['Drum kits',[['d0','Yard-sale kit',0,{c:'#7a6a56'}],['d1','Red starter',150,{c:'#a3141f'}],['d2','Black sparkle',450,{c:'#1a1a26',k:47}],['d3','Chrome',1600,{c:'#cfd3da',metal:1}],['d4','Toxic',3400,{c:'#3fae1a',e:.35}],['d5','Gold',6800,{c:'#e3a832',metal:1,fx:'gold'}],['d6','Inferno',14500,{c:'#2a1512',k:46,fx:'fire'}]]],
  v:['Microphones',[['m0','Taped-up mic',0,{c:'#6a6a66'}],['m1','Stage mic',60,{c:'#23232b'}],['m2','Red mic',240,{c:'#c3141f'}],['m3','Chrome classic',850,{c:'#dfe3ea',metal:1}],['m4','Bone mic',2500,{c:'#e9e0c8'}],['m5','Gold mic',5200,{c:'#e3a832',metal:1,fx:'gold'}],['m6','Torch',11500,{c:'#ff6a14',e:1,fx:'fire'}]]]};
+// animals whose tail is too short to show, so nothing can be worn on it
+const NOTAIL=new Set(['bear','rabbit']);
 const CAT={...LOOK,...WEAR,...AXES},skinOf=(an,eq)=>{const o=opt('skin',eq?.skin)[3],G=typeof X3!=='undefined'&&X3?._?.GLBX,set=o.set&&an+'_'+o.set;if(!G||!o.set||S.set.modfox==='off')return null;return G.has(set)?set:G.has(an+'_punk')?an+'_punk':null},
 // gear an outfit leaves no room for (its own collar, cuffs, belt or boots are there)
-slotOff=(s,an,eq)=>{const k=skinOf(an,eq),o=opt('skin',eq?.skin)[3];return!!(k&&o.off&&k.endsWith('_'+o.set)&&o.off.includes(s))},
+slotOff=(s,an,eq)=>{const k=skinOf(an,eq),o=opt('skin',eq?.skin)[3];return!!(k&&s==='brush'&&NOTAIL.has(an)||k&&o.off&&k.endsWith('_'+o.set)&&o.off.includes(s))},
 // outfits made for only some of the animals
 madeFor=(o,an)=>!o[3]?.set||typeof X3==='undefined'||!X3?._?.GLBX||X3._.GLBX.has(an+'_'+o[3].set),hasSkin=an=>{const G=typeof X3!=='undefined'&&X3?._?.GLBX;return!!G&&CAT.skin[1].some(o=>o[3].set&&G.has(an+'_'+o[3].set))},opt=(s,id)=>CAT[s][1].find(o=>o[0]===id)||CAT[s][1][0],TIER=p=>p>=4500?3:p>=800?2:p>=100?1:0,TN=['Street','Club','Headliner','Legend'],FXN={fire:'Fire effect',volt:'Lightning effect',spark:'Spark effect',smoke:'Smoke effect',gold:'Shimmer effect'};
 // slots that have to come off when o goes on: some pieces name what they can't share a face with (no: [...])
@@ -97,5 +99,6 @@ const HOUSE={g:['meerkat',[{shirt:'c0',pants:'n0'},{shirt:'c1',pants:'n2',shoes:
 const house=(p,t)=>(p=p==='g'&&S.car?.animal==='meerkat'&&S.car.part!=='g'?'g2':p,{animal:HOUSE[p][0],eq:{...fresh(HOUSE[p][0]),...HOUSE[p][1][t]},npc:1});
 const RANK=[[0,'Broke nobody'],[4,'Garage hopeful'],[10,'Bar regular'],[20,'Local name'],[32,'Theatre act'],[46,'Festival favourite'],[60,'Headliner'],[90,'Complete rockstar']],rankOf=c=>RANK.reduce((a,r,i)=>total(c)>=r[0]?i:a,0),tierOf=c=>c?Math.min(3,rankOf(c)/2|0):2;
 const charBy=id=>(S.chars||[]).find(c=>c.id===id)||null,zoo=a=>!ZOO[a].at||(S.zoo||[]).includes(a),owns=(c,s,o)=>!o[2]||(o[3]?.need?done(c,o[3].need):!!c.own?.[o[0]]);
-function rebind(){S.chars??=[];if(S.car&&!S.car.id){const c=S.car,a={g:'rabbit',b:'wolf',d:'meerkat',v:'fox'}[c.part]||'fox';Object.assign(c,{id:'c'+Date.now().toString(36),animal:a,eq:fresh(a),own:{},who:'The Original'});S.chars.push(c);S.cur=c.id}S.car=charBy(S.cur)}
+function rebind(){S.chars??=[];for(const c of S.chars)if(c.animal==='hell')c.animal='cat';if(S.zoo)S.zoo=S.zoo.map(a=>a==='hell'?'cat':a); // the hellhound gave its place to the cat
+ if(S.car&&!S.car.id){const c=S.car,a={g:'rabbit',b:'wolf',d:'meerkat',v:'fox'}[c.part]||'fox';Object.assign(c,{id:'c'+Date.now().toString(36),animal:a,eq:fresh(a),own:{},who:'The Original'});S.chars.push(c);S.cur=c.id}S.car=charBy(S.cur)}
 const pack=()=>{const{car,...r}=S;return JSON.stringify(r)};

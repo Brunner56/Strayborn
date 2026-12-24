@@ -1,0 +1,1 @@
+cd /tmp/w; bash go2.sh 1 > go2.log 2>&1; v/bin/python rab/dump.py dump.json cat; P=$PWD/v/bin/python; $P /home/user/Strayborn/tools/skins/gear/headfit.py dump.json hf_new.js > hf.log; python3 mrg.py; cd /home/user/Strayborn/src; bash build.sh > /dev/null; echo ALLDONE
