@@ -14,19 +14,23 @@ const field=F=>{const[nx,ny,nz]=F.n,D=unpack(F.d,nx*ny*nz);let E=D;if(F.blur){E=
  const hit=(c,dir,d=0,far=.26)=>{dir=nz3(dir);for(let t=far;t>0;t-=.002){const p=c.map((v,k)=>v+dir[k]*t);if(sd(...p)<d)return c.map((v,k)=>v+dir[k]*(t+.001))}return c};
  return{sd,gr,lift,hit}};
 // how steeply a headband drops towards the nape: a long skull on a thick neck needs a flatter one, or the knot ends up in the collar
-const BROW={bear_punk:.17};
+const BROW={bear_punk:.17,rabbit_punk:.20};
 // a thick neck that slopes straight into the shoulders: w = how much wider chains hang, y, dip = height of a dog collar and how far it drops at the throat, in = how far out from the middle the neck may be
+// a slim neck under big cheeks: the dog collar sits lower, [height, how far out the search for the neck may start]
+const SLIM={rabbit_punk:[.040,.105]};
 const NECK={bear_punk:{w:1.35,y:.120,dip:.105,z:0,in:.20}};
-// small round ears low on the side of the head: [bottom, top, furthest back, furthest out] of the rim the rings go through (tall pointed ears are found by themselves)
-const LOWEAR={meerkat_punk:[.012,.088],bear_punk:[.090,.150,-.21,.20]};
+// small round ears low on the side of the head: [bottom, top, furthest back, furthest out, height share of the single ring on the right ear] of the rim the rings go through (tall pointed ears are found by themselves)
+const LOWEAR={meerkat_punk:[.012,.088],bear_punk:[.090,.150,-.21,.20],rabbit_punk:[.115,.235,-.215,.17,.12]};
 // the bone mask on a broad face: line = its outline seen from the side [forward, up], top and arch = the brow, nose = the nose hole (half width, height, depth, shift), teeth = [out, back, down from the nose], ties = [height, where it starts round the head]
-// k = the size of the bones against the bear's. thin = how far the brow tapers down from its top, so that a low cap goes over it. Without nose or teeth the mask takes the plain ones, made for a short, narrow muzzle
+// k = the size of the bones against the bear's. side = widest reach, where hair hangs beside the face. thin = how far the brow tapers down from its top, so that a low cap goes over it. Without nose or teeth the mask takes the plain ones, made for a short, narrow muzzle
 const SKULL={fox_punk:{k:.72,line:[[.20,-.070],[.075,-.071],[.042,-.069],[.020,-.061],[.002,-.049],[-.020,-.042],[-.044,-.035],[-.060,-.026],[-.046,-.018],[-.027,-.012],[-.019,.004],[-.023,.021],[-.034,.038],[-.039,.054],[-.030,.092],[.20,.092]],
   top:.064,arch:2.2,thin:.030,nose:[.0235,.0165,.032,-.003],arch_:-.027,ties:[[.044,.78],[-.027,1.00]],box:[-.115,-.092,-.090,.115,.090,.105]},
  wolf_punk:{k:.78,line:[[.20,-.082],[.085,-.083],[.046,-.080],[.022,-.070],[.002,-.056],[-.022,-.047],[-.048,-.039],[-.065,-.029],[-.050,-.020],[-.029,-.013],[-.020,.004],[-.024,.022],[-.036,.040],[-.041,.057],[-.032,.096],[.20,.096]],
   top:.079,arch:2.4,arch_:-.030,ties:[[.046,.78],[-.030,1.02]],box:[-.120,-.104,-.092,.120,.095,.118]},
  meerkat_punk:{k:.80,line:[[.20,-.079],[.072,-.081],[.034,-.080],[.014,-.070],[-.002,-.057],[-.022,-.049],[-.050,-.042],[-.072,-.033],[-.062,-.024],[-.048,-.016],[-.041,.003],[-.043,.022],[-.049,.040],[-.050,.057],[-.040,.096],[.20,.096]],
   top:.064,arch:2.0,thin:.030,arch_:-.030,ties:[[.046,.86],[-.030,1.20]],box:[-.120,-.101,-.092,.120,.095,.108]},
+ rabbit_punk:{k:.80,side:.100,line:[[.20,-.0755],[.066,-.0775],[.036,-.0755],[.014,-.066],[-.004,-.054],[-.022,-.046],[-.042,-.039],[-.056,-.030],[-.053,-.021],[-.047,-.013],[-.044,.004],[-.046,.022],[-.049,.038],[-.049,.052],[-.040,.090],[.20,.090]],
+  top:.062,arch:2.0,thin:.030,nose:[.0235,.0165,.032,-.003],arch_:-.027,ties:[[.042,.92],[-.027,1.20]],box:[-.125,-.095,-.100,.125,.090,.100]},
  bear_punk:{k:1,line:[[.20,-.118],[.12,-.120],[.060,-.117],[.026,-.108],[.004,-.085],[-.022,-.067],[-.055,-.052],[-.072,-.036],[-.058,-.024],[-.034,-.016],[-.024,.004],[-.030,.026],[-.044,.046],[-.050,.066],[-.040,.105],[.20,.105]],
   top:.084,arch:2.2,arch_:-.036,nose:[.040,.036,.055,-.002],teeth:[.014,-.030,.038],ties:[[.050,.88],[-.036,1.27]],box:[-.150,-.142,-.095,.150,.100,.165]}};
 // a skull of another shape: x, z = scale across and front to back, h = scale in height, dx, dz = shift, y = height of the sweatband over the eyes, roll = lean to the side (as the head itself leans), tilt = lean back.
@@ -34,7 +38,9 @@ const SKULL={fox_punk:{k:.72,line:[[.20,-.070],[.075,-.071],[.042,-.069],[.020,-
 const wide=(o,L)=>Object.fromEntries(Object.entries(L).map(([k,[x,z,h,y,dz=o.dz]])=>[k,{...o,x,z,h,y,dz}]));
 // ear = the box the ears need: inner side, front, back, top (each edge fades over a centimetre)
 const WIDE={meerkat_punk:wide({dx:.006,cx:.006,dz:.008,roll:-.10,tilt:.08,ear:[.066,-.054,-.180,.101]},{outlaw:[1.22,1.27,1.15,.062],tophat:[1.27,1.33,1.05,.062],steam:[1.27,1.33,1.05,.062],cap:[1.17,1.23,1.35,.061],beanie:[1.12,1.17,1.22,.055],santa:[1.22,1.28,1.1,.061],crown:[1.72,1.76,1.45,.108,.064]}),
- bear_punk:wide({dx:0,cx:0,dz:-.028,roll:0,tilt:.08,ear:[.106,-.112,-.225,.170]},{outlaw:[1.62,1.36,1.35,.062],tophat:[1.66,1.42,1.2,.062],steam:[1.66,1.42,1.2,.062],cap:[1.57,1.44,1.5,.068,-.008],beanie:[1.52,1.40,1.4,.063,-.020],santa:[1.62,1.36,1.3,.060],crown:[2.2,2.2,1.6,.115,.040]})};
+ bear_punk:wide({dx:0,cx:0,dz:-.028,roll:0,tilt:.08,ear:[.106,-.112,-.225,.170]},{outlaw:[1.62,1.36,1.35,.062],tophat:[1.66,1.42,1.2,.062],steam:[1.66,1.42,1.2,.062],cap:[1.57,1.44,1.5,.068,-.008],beanie:[1.52,1.40,1.4,.063,-.020],santa:[1.62,1.36,1.3,.060],crown:[2.2,2.2,1.6,.115,.040]}),
+ // long ears close together on the crown: they come up through every hat
+ rabbit_punk:wide({dx:.004,cx:0,dz:.012,roll:0,tilt:.17,ear:[.024,-.056,-.222,.40]},{outlaw:[1.24,1.26,1.2,.066],tophat:[1.28,1.32,1.1,.066],steam:[1.28,1.32,1.1,.066],cap:[1.2,1.24,1.35,.066],beanie:[1.16,1.2,1.3,.062],santa:[1.24,1.28,1.15,.066],crown:[1.7,1.7,1.4,.112,.050]})};
 const scaled=(F,W)=>({...F,seat:W.y,roll:W.roll,tilt:W.tilt,ears:(x,y,z)=>{const X=abs(x*W.x+W.dx-W.cx),Z=z*W.z+W.dz,[ex,zf,zb,yt]=W.ear;return ss(ex,ex+.010,X)*ss(zf,zf-.010,Z)*ss(zb,zb+.012,Z)*ss(yt,yt-.010,(y-W.y)*W.h+W.y)},sd:(x,y,z)=>F.sd(x*W.x+W.dx,(y-W.y)*W.h+W.y,z*W.z+W.dz)/((W.x+W.z)/2)});
 // ... and where such a skull is squarer than the hat's oval, the hat swells over it: distance to a shell g outside the skull, left open round the ears
 const swell=(F,x,y,z,g)=>F.seat?F.sd(x,y,z)-g+.05*F.ears(x,y,z):9,cut=(F,x,y,z)=>F.seat?(1-F.ears(x,y,z))*.05:0;
@@ -298,7 +304,7 @@ const PIECE={
    // cut like a real skull seen from the side: along the lip, up under the cheek, back along the cheekbone to a point, in behind the socket and round over the brow
    OL=W&&(Q=>{const n=Q.length,o=[];for(let i=0;i<n;i++){const s=crv([Q[(i+n-1)%n],Q[i],Q[(i+1)%n],Q[(i+2)%n]],15);o.push(...s.slice(5,10))}return o})(W.line),
    line=(z,y)=>{let d=9,c=-1;for(let i=0,n=OL.length;i<n;i++){const a=OL[i],b=OL[(i+1)%n],ez=b[0]-a[0],ey=b[1]-a[1],wz=z-a[0],wy=y-a[1],t=cl((wz*ez+wy*ey)/(ez*ez+ey*ey));d=min(d,hypot(wz-ez*t,wy-ey*t));if(a[1]>y!==b[1]>y&&z<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=-c}return d*-c},
-   edge=W?(x,y,z)=>sx(line(z,y),y-W.top+W.arch*x*x,.012):(x,y,z)=>{const X=abs(x);// lower edge: along the lip, up across the cheekbone, over the brow
+   edge=W?(x,y,z)=>{const e=sx(line(z,y),y-W.top+W.arch*x*x,.012);return W.side?sx(e,abs(x)-W.side,.012):e}:(x,y,z)=>{const X=abs(x);// lower edge: along the lip, up across the cheekbone, over the brow
      const lo=ny-.012+.30*max(0,.03-z)*ss(.0,.05,X)*.0-.0,back=-.052+.35*max(0,y-.02)-.25*max(0,-.03-y),top=.082-1.6*X*X;return max(max(lo-y,back-z),y-top)},
    sock=(x,y,z)=>{let b=9;for(const q of[0,1]){const e=E[q],s=q?1:-1,u=(x-e[0])*s,v=y-e[1],a=.30,c=cos(a),n=sin(a),U=u*c+v*n,V=-u*n+v*c;b=min(b,hypot((U-.002)/.0265,V/.0195)-1)}return b},
    f=(x,y,z)=>{const s=F.sd(x,y,z);if(s>.045||z<-.10)return max(.02,s-.02);const X=abs(x),k=sock(x,y,z),np=W?.nose?hypot(x/W.nose[0],(y-ny-W.nose[3])/W.nose[1],(z-nzz)/W.nose[2])-1:hypot((x-0)/.0245,(y-ny-.001)/.0205,(z-nzz)/.032)-1;
@@ -321,7 +327,7 @@ const PIECE={
  pierce:(F,o)=>{const k=metal(o.c||'#c3c6cc',.2),T=[],[,ny,nzz]=F.nose,c=[0,ny-.0125,nzz-.001],r=.0098,P=[];let z=c[2];while(F.sd(0,ny-.012,z)>-.001&&z>.02)z-=.001;c[2]=z+.0035;for(let i=0;i<=30;i++){const a=-PI/2+.42+i/30*(2*PI-.84);P.push([cos(a)*r*.98,c[1]-.0035+sin(a)*r,c[2]+.0015-.0035*sin(a)])}T.push(...tube(P,.00165,12,k));const ball=r=>lath([[0,-r],[r*.5,-r*.866],[r*.866,-r*.5],[r,0],[r*.866,r*.5],[r*.5,r*.866],[0,r]],16,k);for(const p of[P[0],P[30]])T.push(...move(ball(.0030),p,[0,1,0]));
   const e=F.eye[1];for(const[x,y]of[[.012,.022],[.022,.0195]]){for(const dy of[.0055,-.0055]){const p=F.hit([e[0]*.4,e[1]+y+dy,-.08],[e[0]*.6+x,0,.09],.0026,.2);T.push(...move(ball(.0029),p,[0,1,0]))}}return[poly(T,HEAD,lf,1)]},
  /* rings through the rim of the ear */
- rings:(F,o)=>{const k=metal(o.c||'#b9bcc2',.22),L=[];for(const q of[1,-1]){const T=[],ys=q>0?[.42,.56,.7]:[.5];let ty=F.low?F.low[1]:0;if(!ty)for(let y=.08;y<.25;y+=.002)for(let x=.03;x<.14;x+=.004)for(let z=-.13;z<-.03;z+=.004)if(F.sd(x*q,y,z)<0)ty=max(ty,y);
+ rings:(F,o)=>{const k=metal(o.c||'#b9bcc2',.22),L=[];for(const q of[1,-1]){const T=[],ys=q>0?[.42,.56,.7]:[F.low?.[4]??.5];let ty=F.low?F.low[1]:0;if(!ty)for(let y=.08;y<.25;y+=.002)for(let x=.03;x<.14;x+=.004)for(let z=-.13;z<-.03;z+=.004)if(F.sd(x*q,y,z)<0)ty=max(ty,y);
    const by=F.low?F.low[0]:.085,edge=y=>{let b=null;for(let z=F.low?.[2]??-.14;z<(F.low?.[2]!=null?-.12:-.02);z+=.002)for(let x=F.low?.[3]??.17;x>.03;x-=.001)if(F.sd(x*q,y,z)<0){if(!b||x>b[0])b=[x,y,z];break}return b&&[b[0]*q,b[1],b[2]]};
    ys.forEach((t,i)=>{const y=mix(by,ty,t),e=edge(y),e1=edge(y+.008),e0=edge(y-.008);if(!e||!e1||!e0)return;const tg=nz3(sub(e1,e0)),r=.0132-.0016*i,o_=nz3(cr(tg,F.gr(...add(e,[-q*.006,0,0]),.006)).map(v=>v)),out=o_[0]*q>0?o_:o_.map(v=>-v),c=add(e,out,-.0005),z=cr(tg,out),pts=[];for(let j=0;j<=40;j++){const a=j/40*2*PI;pts.push(add(add(c,out,cos(a)*r),z,sin(a)*r))}T.push(...tube([...pts,pts[1]],.0019,12,k),...move(lath([[0,-.0037],[.0022,-.003],[.0035,-.0011],[.0035,.0011],[.0022,.003],[0,.0037]],14,k),add(c,out,r),tg))});if(T.length)L.push(poly(T,()=>[[q>0?JT.earL:JT.earR,1]],lf,1))}return L}};
 /* spiked shoulder pads: three overlapping leather plates edged in steel. The cap rides the shoulder, the lower plates follow the arm */
@@ -448,7 +454,7 @@ const trunk=k=>{const S_=HEADFIT[k].bd;return{S_,F:{...field(S_),k},wf:follow(S_
  tag=(w,l,t,r,k,e)=>{const P=[];for(const[sx_,sz,a0]of[[1,1,0],[-1,1,PI/2],[-1,-1,PI],[1,-1,PI*1.5]])for(let i=0;i<=8;i++){const a=a0+i/8*PI/2;P.push([sx_*(w-r)+cos(a)*r,sz*(l-r)+sin(a)*r])}const T=[],n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],q=(p,y,s=1)=>[p[0]*s,y,p[1]*s];T.push([q(a,0),q(a,t),q(b,t),e||k],[q(a,0),q(b,t),q(b,0),e||k],[q(a,t),[0,t,0],q(b,t),k],[q(a,0),q(b,0),[0,0,0],k])}return solid(T)};
 Object.assign(BODY,{
  /* a wide studded dog collar */
- collar:(k,o)=>{const{F,wf,put}=trunk(k),T=[],B=NECK[k],yc=B?B.y:.090,c=()=>[0,B?B.z:-.018],W=girth(F,c,B?-.01:.05,B?.15:.125,B?14:8,.004,{inner:B?B.in:.13,span:4,hull:.95,soft:14}),wd=.030,ya=a=>B?yc-B.dip*pow(max(0,cos(a)),1.5):yc-.008*cos(a),U=160,V=10,P=[...Array(V+1)].map((_,j)=>[...Array(U+1)].map((_,i)=>{const a=i/U*2*PI;return W.at(a,ya(a)+(j/V-.5)*wd,.0012*sin(j/V*PI))})),b=H(o.c||'#191412'),N=a=>{const n=W.nr(a,ya(a));return nz3([n[0],n[1]*.4,n[2]])};
+ collar:(k,o)=>{const{F,wf,put}=trunk(k),T=[],B=NECK[k],sl=SLIM[k],yc=B?B.y:sl?sl[0]:.090,c=()=>[0,B?B.z:-.018],W=girth(F,c,B?-.01:.05,B?.15:.125,B?14:8,.004,{inner:B?B.in:sl?sl[1]:.13,span:4,hull:.95,soft:14}),wd=.030,ya=a=>B?yc-B.dip*pow(max(0,cos(a)),1.5):yc-.008*cos(a),U=160,V=10,P=[...Array(V+1)].map((_,j)=>[...Array(U+1)].map((_,i)=>{const a=i/U*2*PI;return W.at(a,ya(a)+(j/V-.5)*wd,.0012*sin(j/V*PI))})),b=H(o.c||'#191412'),N=a=>{const n=W.nr(a,ya(a));return nz3([n[0],n[1]*.4,n[2]])};
   const L=[sheet(P,(j,i)=>grain(P[j][i],b,j<1||j>V-1?.7:1),{th:.0044,wf,mid:[0,yc,.012]})];for(let i=0;i<17;i++){const a=(i+1)/18*2*PI;T.push(...move(cone(.0066,.030,STL),W.at(a,ya(a),.0030),N(a)))}for(const s of[-1,1])for(let i=0;i<40;i++){const a=(i+.5)/40*2*PI;if(abs(((a+PI)%(2*PI))-PI)<.17)continue;T.push(...move(rivet(.0021,STL),W.at(a,ya(a)+s*(wd/2-.0045),.0024),N(a)))}
   {const p=W.at(0,ya(0),.0034),n=N(0),x=[1,0,0],y=nz3(cr(n,x)),R_=[];T.push(...move(tag(.013,.013,.0022,.003,STL),p,n));for(let i=0;i<=28;i++){const a=i/28*2*PI;R_.push(add(add(add(p,x,sin(a)*.0145),y,(cos(a)*.0145-.0135)*(y[1]>0?1:-1)),n,.0045))}T.push(...tube([...R_,R_[1]],.0024,10,STL))}
   return put([...L,poly(T,wf,lf,1)])},
@@ -458,8 +464,8 @@ Object.assign(BODY,{
   G.push(...move(lath([[.0052,0],[.0052,.0010],[.0044,.0014],[0,.0014]],22,STL),at(0,.036,z0+.0078),n),...move(brick(.0008,.0004,.0026,.0002,hard('#0a0908',.7)),at(0,.037,z0+.0093),n,y));for(const a of[-.0145,.0145])for(const b of[.0215,.0465])G.push(...move(rivet(.0014,br),at(a,b,z0+.0078),n));
   return put([poly(T,wf,lf,1),poly(G,wf,lf,1)])},
  /* two dog tags on a ball chain */
- dogtags:(k,o)=>{const{F,wf,put}=trunk(k),kk=metal(o.c||'#b9bec6',.24),Q=loop(F,-.215,NECK[k]?.0062:.0036,{w:.088}),T=[],L=[0];for(let i=1;i<Q.length;i++)L.push(L[i-1]+hypot(...sub(Q[i],Q[i-1])));const n=floor(L[L.length-1]/.0052);let i=1;for(let q=0;q<n;q++){const s=(q+.5)/n*L[L.length-1];while(L[i]<s)i++;const t=(s-L[i-1])/(L[i]-L[i-1]),p=mix3(Q[i-1],Q[i],t),d=nz3(sub(Q[i],Q[i-1]));T.push(...move(lath([[0,-.0021],[.0014,-.0015],[.0021,0],[.0014,.0015],[0,.0021]],8,kk),p,d))}
-  const e=Q[Q.length-1],G=[],n0=nz3(add(F.gr(e[0],e[1]-.03,e[2],.02),[0,.1,.4]));for(const[r,z,sh]of[[.16,.0012,.0],[-.13,.0042,.004]]){const y0=nz3(sub([sin(r),-cos(r),0],n0.map(v=>v*dot([sin(r),-cos(r),0],n0)))),x=nz3(cr(n0,y0)),at=(a,b,c=0)=>add(add(add(e,x,a),y0,b),n0,c);let z0=z;while([.01,.03,.048].some(b=>[-.013,0,.013].some(a=>F.sd(...at(a,b,z0-.001))<.0008))&&z0<.05)z0+=.0008;
+ dogtags:(k,o)=>{const{F,wf,put}=trunk(k),kk=metal(o.c||'#b9bec6',.24),Q=loop(F,-.215,NECK[k]?.0062:SLIM[k]?.0100:.0036,{w:.088}),T=[],L=[0];for(let i=1;i<Q.length;i++)L.push(L[i-1]+hypot(...sub(Q[i],Q[i-1])));const n=floor(L[L.length-1]/.0052);let i=1;for(let q=0;q<n;q++){const s=(q+.5)/n*L[L.length-1];while(L[i]<s)i++;const t=(s-L[i-1])/(L[i]-L[i-1]),p=mix3(Q[i-1],Q[i],t),d=nz3(sub(Q[i],Q[i-1]));T.push(...move(lath([[0,-.0021],[.0014,-.0015],[.0021,0],[.0014,.0015],[0,.0021]],8,kk),p,d))}
+  const e=Q[Q.length-1],G=[],n0=nz3(add(F.gr(e[0],e[1]-.03,e[2],.02),[0,.1,.4]));for(const[r,z,sh]of[[.16,.0012,.0],[-.13,.0042,.004]]){const y0=nz3(sub([sin(r),-cos(r),0],n0.map(v=>v*dot([sin(r),-cos(r),0],n0)))),x=nz3(cr(n0,y0)),at=(a,b,c=0)=>add(add(add(e,x,a),y0,b),n0,c);let z0=z;while([.01,.03,.048].some(b=>[-.013,0,.013].some(a=>F.sd(...at(a,b,z0-.001))<(SLIM[k]?.0075:.0008)))&&z0<.05)z0+=.0008;
    G.push(...move(tag(.0145,.0250,.0016,.0125,kk,hard('#101012',.6)),at(0,.030+sh,z0),n0,y0),...tube([...Array(13)].map((_,i)=>{const a=i/12*2*PI;return at(sin(a)*.0030,.0055+sh*.5-cos(a)*.0058,z0+.0012+.0016*sin(a))}),.0007,6,kk));for(let q=0;q<4;q++)for(let c=0;c<6-(q===3?2:0);c++)G.push(...move(brick(.0011,.00028,.0008+.0004*((c*7+q*3)%3)/2,.0001,kk),at(-.0088+c*.0034,.020+sh+q*.0062,z0+.0018),n0,y0))}
   return put([poly(T,wf,lf,1),poly(G,wf,lf,1)])},
  /* a belt of brass cartridges slung round the hips */
