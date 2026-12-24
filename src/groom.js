@@ -65,11 +65,11 @@ const GROOM=()=>{
    {const p=i=>[0,1,2].map(k=>np[(i-N)*3+k]),q=(ns+1)*20*3,a=p(g[gp+ns*20*6]),b=p(g[gp+ns*20*6+1]),d=p(g[gp+ns*20*6+2]),u=b.map((v,i)=>v-a[i]),v=d.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*nn[q]+n[1]*nn[q+1]+n[2]*nn[q+2]<0)for(let i=gp;i<g.length;i+=3){const t=g[i+1];g[i+1]=g[i+2];g[i+2]=t}}
    return run({...o,pos:cat(pos,np),nrm:cat(o.nrm,nn),uv:cat(uv,nu),jt:cat(jt,nj),wt:cat(wt,nw),zone:cat(zone,zn),idx:Uint32Array.from([...ix,...g]),t0:N,t1,tc:col})}
   if(c.wool){Wo=smooth(Wo,1,6);for(let j=0;j<M;j++)Wo[j]=ss(.4,.65,Wo[j])}
-  // an outfit made for this body says what every point is: 1 coat, 2 fleece trim, 3 leather, 4 metal, 6 short coat (fingers), 8 leather that takes no dye, 9 hair of the head (c.mane: where it is parted), 10 coat at the edge of that hair, which takes the colour of the coat next to it
-  const Fl=new Float32Array(M),Mn=new Uint8Array(M),Un=new Uint8Array(M);if(o.kind)for(let j=0;j<M;j++){const k=o.kind[rep[j]];F[j]=k===1||k===2||k===6||k===9||k===10?1:0;Mn[j]=k===9?1:0;tl[j]=0;Mt[j]=k===4?1:0;Fl[j]=k===2?1:0}
+  // an outfit made for this body says what every point is: 1 coat, 2 fleece trim, 3 leather, 4 metal, 6 short coat (fingers), 8 leather that takes no dye, 9 hair of the head (c.mane: where it is parted), -1 coat at the edge of that hair, which takes the colour of the coat next to it
+  const Fl=new Float32Array(M),Mn=new Uint8Array(M),Un=new Uint8Array(M);if(o.kind)for(let j=0;j<M;j++){const k=o.kind[rep[j]];F[j]=k===1||k===2||k===6||k===9||k===-1?1:0;Mn[j]=k===9?1:0;tl[j]=0;Mt[j]=k===4?1:0;Fl[j]=k===2?1:0}
   // coat showing through a pinhole in a head of long hair belongs to the hair
-  if(o.strands){const q=smooth(Float32Array.from(Mn),1,14);for(let j=0;j<M;j++)if(q[j]>.62&&!Mn[j]&&o.kind[rep[j]]!==10){Mn[j]=F[j]=1;Mt[j]=0}
-   const ed=[],co=[];for(let j=0;j<M;j++){const k=o.kind[rep[j]];if(k===10)ed.push(j);else if(k===1&&W[j*7+1]>.5&&!Mn[j])co.push(j)}
+  if(o.strands){const q=smooth(Float32Array.from(Mn),1,14);for(let j=0;j<M;j++)if(q[j]>.62&&!Mn[j]&&o.kind[rep[j]]!==-1){Mn[j]=F[j]=1;Mt[j]=0}
+   const ed=[],co=[];for(let j=0;j<M;j++){const k=o.kind[rep[j]];if(k===-1)ed.push(j);else if(k===1&&W[j*7+1]>.5&&!Mn[j])co.push(j)}
    for(const j of ed){const s=[0,0,0];let n=0;for(const q of co){const d=hypot(P[q*3]-P[j*3],P[q*3+1]-P[j*3+1],P[q*3+2]-P[j*3+2]);if(d<.03){const w=d<.008?.02:1;n+=w;for(let a=0;a<3;a++)s[a]+=V[q*3+a]*w}}if(n)for(let a=0;a<3;a++)V[j*3+a]=s[a]/n}
    // coat lying under long hair is kept short, or it pokes out through the locks
    const n_=normals(P),H=new Set(),ky=(x,y,z)=>(floor(x/.005)+400)*640000+(floor(y/.005)+400)*800+floor(z/.005)+400;for(let j=0;j<M;j++)if(Mn[j])for(const a of[-.0025,.0025])for(const b of[-.0025,.0025])for(const d of[-.0025,.0025])H.add(ky(P[j*3]+a,P[j*3+1]+b,P[j*3+2]+d));
