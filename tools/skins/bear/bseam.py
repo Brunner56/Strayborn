@@ -22,4 +22,7 @@ def seam(kd,P,I,C,fl,z0=1.02):
     # scraps of "vest" cut off from the rest, up in the neck fur, are not the vest
     from scipy.sparse.csgraph import connected_components
     q=np.isin(o,[3,4]);k=q[E].all(1);Lc=connected_components(coo_matrix((np.ones(k.sum()),(E[k,0],E[k,1])),shape=(n,n)),directed=False)[1];big=np.bincount(Lc)[Lc]>1500;s=(o==3)&~big&(P[:,2]>1.36);print('scraps',s.sum(),P[s].mean(0) if s.any() else '');o[s]=0
+    # 7: vest leather down inside the armholes. It takes the dye, but stays in the shade when a raised arm turns it to the light
+    from scipy.spatial import cKDTree
+    q=(o==3)&(np.abs(P[:,0])>.19)&(P[:,2]>1.08)&(P[:,2]<1.50);t=np.isin(o,[0,5])&fl&(np.abs(P[:,0])>.19);o[q&((kd==5)|(cKDTree(P[t]).query(P)[0]<.012))]=7;print('armhole edge',(o==7).sum())
     print('to vest',(o==3).sum()-((o==3)&(kd==3)).sum(),'to flannel',((kd==3)&(o!=3)).sum());return o

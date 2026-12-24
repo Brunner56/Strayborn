@@ -10,7 +10,7 @@ elif 0:
 for n,i,q in(('basecolor',bc,91),('rm',rm,88),('normal',nm,90)):i.save(f'x_{n}.jpg',quality=q,subsampling=0)
 bpy.ops.wm.open_mainfile(filepath='/tmp/w/lowuv.blend');low=bpy.data.objects['low'];P=np.load('heat2.npz')['P'];
 # the thinned mesh has small creased slivers on smooth leather that go black under a raking stage light: ease the corners of every face that leans away from its surroundings
-T_=np.empty(len(low.data.polygons)*3,int);low.data.polygons.foreach_get('vertices',T_);T_=T_.reshape(-1,3);P=P.astype(float);P0=P.copy();kv=np.load('kindv.npy');soft=np.isin(np.round(kv),[0,3,5])
+T_=np.empty(len(low.data.polygons)*3,int);low.data.polygons.foreach_get('vertices',T_);T_=T_.reshape(-1,3);P=P.astype(float);P0=P.copy();kv=np.load('kindv.npy');soft=np.isin(np.round(kv),[0,3,5,7])
 E=np.unique(np.sort(np.vstack([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]),1),axis=0);E=np.vstack([E,E[:,::-1]]);deg=np.maximum(np.bincount(E[:,0],minlength=len(P)),1)
 avg=lambda Q:np.stack([np.bincount(E[:,0],Q[E[:,1],k],len(P)) for k in range(3)],1)/deg[:,None]
 def lean():
@@ -33,7 +33,7 @@ low.name='skin';low.data.name='skin';low.data.shade_smooth();low.data.update()
 for a in list(low.data.color_attributes):low.data.color_attributes.remove(a)
 z=np.load('wts2.npz');F=z['F'].astype(float)
 # the leather of the vest hangs on the ribs: most of what the upper arm pulled there goes to the shoulder bone (faded out over the mesh, so nothing tears at the armhole)
-nm_=[str(q) for q in z['names']];v_=(np.round(kv)==3).astype(float)*sx((Z-1.12)/.06)*sx((1.52-Z)/.03)*(abs(X)<.27)
+nm_=[str(q) for q in z['names']];v_=np.isin(np.round(kv),[3,7]).astype(float)*sx((Z-1.12)/.06)*sx((1.52-Z)/.03)*(abs(X)<.27)
 for _ in range(9):v_=.5*v_+.5*np.stack([np.bincount(E[:,0],v_[E[:,1]],len(P))/deg],1)[:,0]
 for q in'LR':
     u,s_=nm_.index('upper_arm.'+q),nm_.index('shoulder.'+q);m=F[:,u]*.65*v_;F[:,u]-=m;F[:,s_]+=m

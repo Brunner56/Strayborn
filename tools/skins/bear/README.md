@@ -8,7 +8,7 @@ Order: the wolf's up to `wlow.py`, then `bpit.py` (cuts the sleeves free), `brig
 For a change to weights or materials only, `bkind.py`, `bfin.py` and `bexport.py` are enough.
 
 What is different, and worth reusing:
-- **`_KIND`** (`bkind.py`, saved in the GLB): what every vertex is. 0 cloth, 1 coat, 2 fleece, 3 leather (takes the jacket colours), 4 metal, 5 lining, 6 short finger fur.
+- **`_KIND`** (`bkind.py`, saved in the GLB): what every vertex is. 0 cloth, 1 coat, 2 fleece, 3 leather (takes the jacket colours), 4 metal, 5 lining, 6 short finger fur, 7 leather in shade (armhole edges).
   The game then no longer guesses fur and leather from height and colour. The generator's roughness is what tells chain from denim.
 - **`bseam.py`**: where the vest stops and the flannel starts. Colour cannot tell a black check from black leather, which left ragged black patches when the vest
   was dyed pale. This floods from both sides and meets in the crease. Always check dyes with the palest colour (`jc6`).

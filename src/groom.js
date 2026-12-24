@@ -95,9 +95,9 @@ const GROOM=()=>{
    VC[j*3]=mix(V[j*3],v[0],F[j]);VC[j*3+1]=mix(V[j*3+1],v[1],F[j]);VC[j*3+2]=mix(V[j*3+2],v[2],F[j])}
   /* leather or cloth */
   let Le=new Float32Array(M);for(let j=0;j<M;j++){const x=P[j*3],y=P[j*3+1],z=P[j*3+2],w=j*7,h=hd('hips')[1],A=arm[x>0?0:1],t=W[w+3]>.5?seg([x,y,z],...A)[0]:0,r=Vs[j*3],g=Vs[j*3+1],b=Vs[j*3+2],mx=max(r,g,b)+1e-4,red=(r-max(g,b))/mx>.6&&r>.05&&y>neck[1]-.12&&abs(x)<.09;
-   Le[j]=o.kind?(o.kind[rep[j]]===3?1:0):red?0:max(zj[j],W[w+3]>.5&&y<c.cuff[0]+.01?1:0,W[w+6]>.5&&y<c.boot?1:0,ss(h-.01,h+.015,y)*ss(h+.1,h+.07,y)*W[w+5],W[w+1]>.3&&F[j]<.5?1:0)}Le=smooth(Le,1,3);
+   Le[j]=o.kind?(o.kind[rep[j]]===3||o.kind[rep[j]]===7?1:0):red?0:max(zj[j],W[w+3]>.5&&y<c.cuff[0]+.01?1:0,W[w+6]>.5&&y<c.boot?1:0,ss(h-.01,h+.015,y)*ss(h+.1,h+.07,y)*W[w+5],W[w+1]>.3&&F[j]<.5?1:0)}Le=smooth(Le,1,3);
   // the lining of an armpit lies deep in shade: without this a raised arm shows it glowing in the stage lights
-  let In=new Float32Array(M);if(c.inner&&o.kind){for(let j=0;j<M;j++)In[j]=o.kind[rep[j]]===5?1:0;In=smooth(In,1,5)}
+  let In=new Float32Array(M);if(c.inner&&o.kind){for(let j=0;j<M;j++)In[j]=o.kind[rep[j]]===5||o.kind[rep[j]]===7?1:0;In=smooth(In,1,5)}
   const oP=new Float32Array(N*3),oN=new Float32Array(N*3),oC=new Float32Array(N*3);for(let i=0;i<N;i++){const j=id[i],m=cl(F[j]*1.5);for(let k=0;k<3;k++){oP[i*3+k]=Q[j*3+k];oN[i*3+k]=mix(o.nrm[i*3+k],n1[j*3+k],m);oC[i*3+k]=VC[j*3+k]}
    const a=cl(1+min(0,h1s[j])/.0032)*.45+cl(1+min(0,h2s[j])/.016)*.55;K[i*4]=round(F[j]*255);K[i*4+1]=Mt[j]?255:round(cl(Le[j])*200);K[i*4+2]=round(cl(mix(a,1,F[j]*.6)*(1-(c.inner||0)*In[j]))*255);K[i*4+3]=round(cl(h1s[j]/.0026)*255)}
   /* grow the hairs */
