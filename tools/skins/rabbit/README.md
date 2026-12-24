@@ -15,6 +15,8 @@ New here, and worth reusing for the cat:
   (stores them in the GLB as `extras.hair`; keep the GLB without strands, `body_nohair.glb`, as the input). `hprev.py` draws a quick preview.
   In the game they are drawn by `locks` in gfx2.js (shader `VSL`/`FSL` in gfx.js), cut at the edge of hats and masks by `locksTrim`, and swung by `swing`.
   Per skin, `GROOMS` needs `hc` (root and tip colour) and `swing`. For the cat: mark her hair as `_KIND` 9, set `PART`, run the four scripts.
+- `hf4.py` (after hf3, before hput) adds the short mohawk from the bangs to the nape: 64 tapered locks along the line `LN`. Its strands carry an odd
+  random number in the file: they rock at the tips instead of hanging, and `locksTrim` in gfx2.js leaves them out inside a hat. `hprev2.py` draws a preview.
 - `_KIND` -1 (set by `hput.py`) is coat at the edge of the hair, where no strand runs.
 - `mane` in `GROOMS` is still needed for hair without strands, and as the switch for hair of the head.
 - **Face** (`GROOMS`): `lash` grows eyelashes along the upper lids, `pup` widens the pupils, `side` draws in the outer half of the iris (eyes round the side

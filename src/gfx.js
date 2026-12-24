@@ -164,11 +164,12 @@ const HANG=`uniform vec3 swy;uniform vec2 hng;float hang(float y){float k=clamp(
 const VSM=HANG+VSK.replace('in vec3 p,n;','in vec4 z;out vec4 K;in vec3 p,n;').replace('C=vec4(c.rgb','K=z;C=vec4(c.rgb').replace('vec4 q=vec4(p,1.);','vec4 q=vec4(p+(pri>.5?swy*hang(p.y)*m.y:vec3(0.)),1.);');
 /* Long hair (locks): every strand is a curve through many points, from the parting to its tip (made by tools/skins/rabbit/hstr.py, stored in the model file).
    One instance draws the stretch between points n and c, bent smoothly by their neighbours p and m, as a ribbon turned to the camera.
-   w of a point = 256 x how far along the strand it is (0..255) + the strand's own random number. Light below nought: a strand of a dyed lock (hcS, hcU) */
+   w of a point = 256 x how far along the strand it is (0..255) + the strand's own random number, which is odd for
+   hair that stands up (a mohawk): it only rocks at the tips where the rest hangs and swings. Light below nought: a strand of a dyed lock (hcS, hcU) */
 const VSL=HANG+`in vec4 p,n,c,m,i0,i1;uniform mat4 VP;uniform vec4 hB[3];uniform vec3 eye,lo,ex;uniform float seg,fat,px,wind,T,wid;out vec3 W,N,TT,O;out vec3 H;
 void main(){float tb=floor(n.w/256.),tc=floor(c.w/256.),rn=mod(n.w,256.)/255.;if(tb>=tc){gl_Position=vec4(2.,2.,2.,1.);return;}int id=gl_VertexID;float u=float(id>>1)/seg,sd=float(id&1)*2.-1.,t=mix(tb,tc,u)/255.;
  vec3 A=p.xyz,B=n.xyz,C=c.xyz,D=m.xyz,q=.5*(2.*B+(C-A)*u+(2.*A-5.*B+4.*C-D)*u*u+(3.*B-A-3.*C+D)*u*u*u),tg=.5*((C-A)+2.*(2.*A-5.*B+4.*C-D)*u+3.*(3.*B-A-3.*C+D)*u*u);q=lo+ex*q/65535.;tg=ex*tg;if(dot(tg,tg)<1e-6)tg=vec3(0.,-1.,0.);
- O=q;q+=swy*hang(q.y)+wind*t*t*.0024*vec3(sin(T*1.9+q.x*20.+rn*2.5),0.,cos(T*1.6+q.y*14.+rn*3.));vec3 nn=mix(i0.xyz,i1.xyz,u);vec4 Q=vec4(q,1.);W=vec3(dot(hB[0],Q),dot(hB[1],Q),dot(hB[2],Q));TT=normalize(vec3(dot(hB[0].xyz,tg),dot(hB[1].xyz,tg),dot(hB[2].xyz,tg)));N=normalize(vec3(dot(hB[0].xyz,nn),dot(hB[1].xyz,nn),dot(hB[2].xyz,nn)));
+ O=q;q+=swy*mix(hang(q.y),t*t*.22,mod(n.w,2.))+wind*t*t*.0024*vec3(sin(T*1.9+q.x*20.+rn*2.5),0.,cos(T*1.6+q.y*14.+rn*3.));vec3 nn=mix(i0.xyz,i1.xyz,u);vec4 Q=vec4(q,1.);W=vec3(dot(hB[0],Q),dot(hB[1],Q),dot(hB[2],Q));TT=normalize(vec3(dot(hB[0].xyz,tg),dot(hB[1].xyz,tg),dot(hB[2].xyz,tg)));N=normalize(vec3(dot(hB[0].xyz,nn),dot(hB[1].xyz,nn),dot(hB[2].xyz,nn)));
  vec3 V=eye-W;float ds=length(V);V/=ds;vec3 S=normalize(cross(TT,V));float w=wid*(.7+.6*fract(rn*5.3))*fat*(.45+.55*smoothstep(0.,.05,t))*(1.-.82*t*t*t);w=max(w,ds*px*.5*(1.-.35*t));W+=S*sd*w;N=normalize(N+S*sd*.35);H=vec3(t,rn+step(i0.w+i1.w,-.001)*2.,abs(mix(i0.w,i1.w,u)));gl_Position=VP*vec4(W,1.);}`;
 // light runs along hair in two bands: a white one off the surface, nearer the tip, and a broader one in the hair's own colour that has passed through it
 const FSL=`in vec3 W,N,TT,O,H;out vec4 o;uniform vec3 eye,kd,kc,amb,gnd,fog,lp[4],lc[4],rim,hcR,hcT,hcS,hcU;uniform float fd,shOn,lod,flip;uniform mat4 SM;uniform sampler2DShadow sh;
