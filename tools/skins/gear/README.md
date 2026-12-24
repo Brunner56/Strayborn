@@ -38,7 +38,7 @@ Glasses use the distance between the eyes (`aviator`), so wide-set eyes get wide
 ## Broad animals (bear)
 Start every search for the skin from outside: the grids call the hollow inside of a head or jacket "outside" too, so a piece that starts in there stays in there.
 - `WIDE.<skin>.ear`: the box the ears fill, so brims are cut open only there. `BROW`: height of a brow band.
-- `SKULL`: the bone mask's outline seen from the side, its nose hole, teeth and straps. Skins without an entry get the older, square-cut mask.
+- `SKULL`: the bone mask's outline seen from the side, its size (`k`), nose hole, teeth, straps and how far the brow thins out under a low cap (`thin`). Fox, wolf, meerkat and bear have one. Skins without an entry get the older, square-cut mask. Check it under every hat: the spiked cap sits lowest.
 - `NECK`: how wide, how high and how far down the chest neck pieces hang, for a neck hidden in fur.
 - `trim(...thick)` in gfx2.js slopes a thick coat under a brim. On short coats that slope grows hair through the hat, so it is only on for skins in `BROAD`.
 - `BROAD.<skin>.grip` in glb.js: where a drumstick lies in a big hand.
