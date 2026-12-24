@@ -10,10 +10,13 @@ import json,base64,sys,numpy as np
 from scipy.spatial import cKDTree
 from scipy.ndimage import label,gaussian_filter1d
 # eyes and nose as in GROOMS (groom.js), model rest pose; ear = joints of the two ears
-E={'fox_punk':([[-.0615,1.5205],[.0195,1.5195]],[-.033,1.462,.352],-9.),'wolf_punk':([[-.0896,1.6535],[.001,1.654]],[-.055,1.584,.355],-6.),'meerkat_punk':([[-.061,1.5305],[.0395,1.5305]],[-.0147,1.463,.336],0.),'bear_punk':([[-.0605,1.6475],[.0605,1.6475]],[0,1.572,.415],0.)}
+E={'fox_punk':([[-.0615,1.5205],[.0195,1.5195]],[-.033,1.462,.352],-9.),'wolf_punk':([[-.0896,1.6535],[.001,1.654]],[-.055,1.584,.355],-6.),'meerkat_punk':([[-.061,1.5305],[.0395,1.5305]],[-.0147,1.463,.336],0.),'bear_punk':([[-.0605,1.6475],[.0605,1.6475]],[0,1.572,.415],0.),'panther_punk':([[-.047,1.7195],[.0545,1.7195]],[.006,1.655,.248],0.)}
 # bigger animals need more room than the usual grids: the box (low corner, high corner) for each part
 BOX={'hd0':([-.2,-.16,-.3],[.2,.26,.14]),'sh':([-.12,-.2,-.14],[.16,.12,.14]),'bd':([-.25,-.66,-.24],[.25,.14,.26]),'fa':([-.09,-.20,-.09],[.09,.06,.09]),'hd':([-.115,-.03,-.09],[.055,.215,.09]),'ft':([-.13,0,-.16],[.13,.30,.27])}
-BIG={'bear_punk':{'hd0':([-.232,-.24,-.34],[.232,.20,.188]),'hd':([-.125,-.03,-.119],[.055,.215,.09]),'sh':([-.12,-.2,-.16],[.16,.12,.16]),'bd':([-.32,-.68,-.28],[.32,.16,.28]),'fa':([-.108,-.22,-.108],[.108,.06,.108]),'ft':([-.14,0,-.19],[.14,.30,.29])}}
+BIG={'bear_punk':{'hd0':([-.232,-.24,-.34],[.232,.20,.188]),'hd':([-.125,-.03,-.119],[.055,.215,.09]),'sh':([-.12,-.2,-.16],[.16,.12,.16]),'bd':([-.32,-.68,-.28],[.32,.16,.28]),'fa':([-.108,-.22,-.108],[.108,.06,.108]),'ft':([-.14,0,-.19],[.14,.30,.29])},
+ 'panther_punk':{'hd':([-.125,-.03,-.119],[.055,.22,.09]),'ft':([-.13,0,-.16],[.13,.30,.36])}}
+# where the tail ends, for a tail that curls back up (the furthest point along its last bone is then not the tip)
+TIP={'panther_punk':[0,.452,-.458]}
 def grid(P,I,O,R,LO,HI,H,front):
   """distance grid around O (R: local -> rest). front: a cell known to be open air"""
   I=I[(np.abs((P[I].mean(1)-O)@R-(LO+HI)/2)<(HI-LO)/2+.05).all(1)];A,B,C=P[I[:,0]],P[I[:,1]],P[I[:,2]];fn=np.cross(B-A,C-A);ar=np.linalg.norm(fn,axis=1)
@@ -97,7 +100,9 @@ def trunk_weights(O,P,bw,jt,wt,names):
 PAW={'bear_punk':1.42}
 # knuckle and tip of thumb, index, middle, ring and little finger, in the hand's frame at that scale: left, right
 FING={'bear_punk':[[[[-.03,.075,-.075],[-.055,.122,-.098]],[[-.012,.110,-.055],[-.053,.166,-.068]],[[-.012,.112,-.033],[-.064,.159,-.045]],[[-.014,.108,-.012],[-.067,.146,-.023]],[[-.020,.100,.010],[-.075,.135,-.001]]],
- [[[-.031,.072,-.047],[-.066,.114,-.068]],[[-.014,.104,-.026],[-.068,.154,-.030]],[[-.014,.106,-.004],[-.085,.148,-.007]],[[-.018,.100,.016],[-.100,.135,.011]],[[-.024,.090,.038],[-.096,.122,.034]]]]}
+ [[[-.031,.072,-.047],[-.066,.114,-.068]],[[-.014,.104,-.026],[-.068,.154,-.030]],[[-.014,.106,-.004],[-.085,.148,-.007]],[[-.018,.100,.016],[-.100,.135,.011]],[[-.024,.090,.038],[-.096,.122,.034]]]],
+ 'panther_punk':[[[[-.025,.08,-.07],[-.078,.156,-.098]],[[-.004,.141,-.036],[-.08,.204,-.063]],[[-.012,.141,-.012],[-.106,.187,-.037]],[[-.022,.138,.011],[-.102,.194,-.011]],[[-.026,.13,.033],[-.108,.17,.005]]],
+ [[[-.023,.08,-.07],[-.08,.157,-.093]],[[-.008,.141,-.036],[-.082,.202,-.064]],[[-.02,.141,-.012],[-.108,.173,-.041]],[[-.036,.138,.011],[-.108,.182,-.015]],[[-.034,.13,.033],[-.112,.164,.008]]]]}
 unit=lambda v:v/np.linalg.norm(v)
 D=json.load(open(sys.argv[1]));H=.008;out={}
 for k,d in D.items():
@@ -132,7 +137,7 @@ for k,d in D.items():
   for q,h_ in zip(out[k]['hd'],HH):q['fg']=[np.round(r,4).tolist() for r in h_[1]]
   tv=P[bw('tail.0','tail.1','tail.2','tail.3')>.6];print('joints',{n:np.round(p,3).tolist() for n,p in zip(d['names'],d['rest'])})
   tail=len(tv)>200 # a stub too short to show carries no tail gear
-  tj=[Jn(f'tail.{i}') for i in range(4)];tj.append(tj[3]) if not tail else tj.append(tv[np.argmax((tv-tj[3])@unit(tj[3]-tj[2]))]);C=np.array(tj);kn=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))];u=np.linspace(0,kn[-1],40);X=np.stack([np.interp(u,kn,C[:,i]) for i in range(3)],1)
+  tj=[Jn(f'tail.{i}') for i in range(4)];tj.append(tj[3]) if not tail else tj.append(np.array(TIP[k]) if k in TIP else tv[np.argmax((tv-tj[3])@unit(tj[3]-tj[2]))]);C=np.array(tj);kn=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))];u=np.linspace(0,kn[-1],40);X=np.stack([np.interp(u,kn,C[:,i]) for i in range(3)],1)
   for _ in range(4*tail):
     dd,ii=cKDTree(X).query(tv);X2=np.array([(tv[ii==i].min(0)+tv[ii==i].max(0))/2 if (ii==i).sum()>12 else X[i] for i in range(40)]);X2=gaussian_filter1d(X2,3,axis=0,mode='nearest');X[1:-1]=X2[1:-1];kn=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))];X=np.stack([np.interp(np.linspace(0,kn[-1],40),kn,X[:,i]) for i in range(3)],1)
   if tail:dd,ii=cKDTree(X).query(tv);r=np.array([np.median(dd[ii==i]) if (ii==i).sum()>4 else np.nan for i in range(40)]);g_=~np.isnan(r);r=gaussian_filter1d(np.interp(np.arange(40),np.arange(40)[g_],r[g_]),1.5);out[k]['tl']=np.c_[X,r].round(4).tolist();print('tail',np.c_[X,r][::6].round(3).tolist())

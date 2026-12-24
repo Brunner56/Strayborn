@@ -18,7 +18,7 @@ const BROW={bear_punk:.17};
 // a thick neck that slopes straight into the shoulders: w = how much wider chains hang, y, dip = height of a dog collar and how far it drops at the throat, in = how far out from the middle the neck may be
 const NECK={bear_punk:{w:1.35,y:.120,dip:.105,z:0,in:.20}};
 // small round ears low on the side of the head: [bottom, top, furthest back, furthest out] of the rim the rings go through (tall pointed ears are found by themselves)
-const LOWEAR={meerkat_punk:[.012,.088],bear_punk:[.090,.150,-.21,.20]};
+const LOWEAR={meerkat_punk:[.012,.088],bear_punk:[.090,.150,-.21,.20],panther_punk:[.052,.118,-.18,.13]};
 // the bone mask on a broad face: line = its outline seen from the side [forward, up], top and arch = the brow, nose = the nose hole (half width, height, depth, shift), teeth = [out, back, down from the nose], ties = [height, where it starts round the head]
 // k = the size of the bones against the bear's. thin = how far the brow tapers down from its top, so that a low cap goes over it. Without nose or teeth the mask takes the plain ones, made for a short, narrow muzzle
 const SKULL={fox_punk:{k:.72,line:[[.20,-.070],[.075,-.071],[.042,-.069],[.020,-.061],[.002,-.049],[-.020,-.042],[-.044,-.035],[-.060,-.026],[-.046,-.018],[-.027,-.012],[-.019,.004],[-.023,.021],[-.034,.038],[-.039,.054],[-.030,.092],[.20,.092]],
@@ -28,13 +28,16 @@ const SKULL={fox_punk:{k:.72,line:[[.20,-.070],[.075,-.071],[.042,-.069],[.020,-
  meerkat_punk:{k:.80,line:[[.20,-.079],[.072,-.081],[.034,-.080],[.014,-.070],[-.002,-.057],[-.022,-.049],[-.050,-.042],[-.072,-.033],[-.062,-.024],[-.048,-.016],[-.041,.003],[-.043,.022],[-.049,.040],[-.050,.057],[-.040,.096],[.20,.096]],
   top:.064,arch:2.0,thin:.030,arch_:-.030,ties:[[.046,.86],[-.030,1.20]],box:[-.120,-.101,-.092,.120,.095,.108]},
  bear_punk:{k:1,line:[[.20,-.118],[.12,-.120],[.060,-.117],[.026,-.108],[.004,-.085],[-.022,-.067],[-.055,-.052],[-.072,-.036],[-.058,-.024],[-.034,-.016],[-.024,.004],[-.030,.026],[-.044,.046],[-.050,.066],[-.040,.105],[.20,.105]],
-  top:.084,arch:2.2,arch_:-.036,nose:[.040,.036,.055,-.002],teeth:[.014,-.030,.038],ties:[[.050,.88],[-.036,1.27]],box:[-.150,-.142,-.095,.150,.100,.165]}};
+  top:.084,arch:2.2,arch_:-.036,nose:[.040,.036,.055,-.002],teeth:[.014,-.030,.038],ties:[[.050,.88],[-.036,1.27]],box:[-.150,-.142,-.095,.150,.100,.165]},
+ panther_punk:{k:.80,line:[[.20,-.081],[.080,-.082],[.044,-.079],[.022,-.070],[.002,-.056],[-.022,-.047],[-.050,-.039],[-.068,-.029],[-.054,-.020],[-.033,-.013],[-.024,.004],[-.028,.021],[-.038,.038],[-.042,.054],[-.033,.092],[.20,.092]],
+  top:.064,arch:2.1,thin:.030,arch_:-.030,ties:[[.044,.84],[-.030,1.15]],box:[-.120,-.104,-.092,.120,.092,.112]}};
 // a skull of another shape: x, z = scale across and front to back, h = scale in height, dx, dz = shift, y = height of the sweatband over the eyes, roll = lean to the side (as the head itself leans), tilt = lean back.
 // The ear holes are cut on the skull as seen through that scale, so the hat is made to measure and not stretched afterwards
 const wide=(o,L)=>Object.fromEntries(Object.entries(L).map(([k,[x,z,h,y,dz=o.dz]])=>[k,{...o,x,z,h,y,dz}]));
 // ear = the box the ears need: inner side, front, back, top (each edge fades over a centimetre)
 const WIDE={meerkat_punk:wide({dx:.006,cx:.006,dz:.008,roll:-.10,tilt:.08,ear:[.066,-.054,-.180,.101]},{outlaw:[1.22,1.27,1.15,.062],tophat:[1.27,1.33,1.05,.062],steam:[1.27,1.33,1.05,.062],cap:[1.17,1.23,1.35,.061],beanie:[1.12,1.17,1.22,.055],santa:[1.22,1.28,1.1,.061],crown:[1.72,1.76,1.45,.108,.064]}),
- bear_punk:wide({dx:0,cx:0,dz:-.028,roll:0,tilt:.08,ear:[.106,-.112,-.225,.170]},{outlaw:[1.62,1.36,1.35,.062],tophat:[1.66,1.42,1.2,.062],steam:[1.66,1.42,1.2,.062],cap:[1.57,1.44,1.5,.068,-.008],beanie:[1.52,1.40,1.4,.063,-.020],santa:[1.62,1.36,1.3,.060],crown:[2.2,2.2,1.6,.115,.040]})};
+ bear_punk:wide({dx:0,cx:0,dz:-.028,roll:0,tilt:.08,ear:[.106,-.112,-.225,.170]},{outlaw:[1.62,1.36,1.35,.062],tophat:[1.66,1.42,1.2,.062],steam:[1.66,1.42,1.2,.062],cap:[1.57,1.44,1.5,.068,-.008],beanie:[1.52,1.40,1.4,.063,-.020],santa:[1.62,1.36,1.3,.060],crown:[2.2,2.2,1.6,.115,.040]}),
+ panther_punk:wide({dx:.002,cx:.002,dz:-.004,roll:0,tilt:.08,ear:[.062,-.056,-.186,.130]},{outlaw:[1.20,1.27,1.05,.060],tophat:[1.25,1.33,1.0,.060],steam:[1.25,1.33,1.0,.060],cap:[1.16,1.25,1.2,.060],beanie:[1.12,1.20,1.12,.054],santa:[1.20,1.28,1.05,.059],crown:[1.72,1.80,1.35,.096,.050]})};
 const scaled=(F,W)=>({...F,seat:W.y,roll:W.roll,tilt:W.tilt,ears:(x,y,z)=>{const X=abs(x*W.x+W.dx-W.cx),Z=z*W.z+W.dz,[ex,zf,zb,yt]=W.ear;return ss(ex,ex+.010,X)*ss(zf,zf-.010,Z)*ss(zb,zb+.012,Z)*ss(yt,yt-.010,(y-W.y)*W.h+W.y)},sd:(x,y,z)=>F.sd(x*W.x+W.dx,(y-W.y)*W.h+W.y,z*W.z+W.dz)/((W.x+W.z)/2)});
 // ... and where such a skull is squarer than the hat's oval, the hat swells over it: distance to a shell g outside the skull, left open round the ears
 const swell=(F,x,y,z,g)=>F.seat?F.sd(x,y,z)-g+.05*F.ears(x,y,z):9,cut=(F,x,y,z)=>F.seat?(1-F.ears(x,y,z))*.05:0;

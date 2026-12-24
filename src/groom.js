@@ -65,8 +65,8 @@ const GROOM=()=>{
    {const p=i=>[0,1,2].map(k=>np[(i-N)*3+k]),q=(ns+1)*20*3,a=p(g[gp+ns*20*6]),b=p(g[gp+ns*20*6+1]),d=p(g[gp+ns*20*6+2]),u=b.map((v,i)=>v-a[i]),v=d.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*nn[q]+n[1]*nn[q+1]+n[2]*nn[q+2]<0)for(let i=gp;i<g.length;i+=3){const t=g[i+1];g[i+1]=g[i+2];g[i+2]=t}}
    return run({...o,pos:cat(pos,np),nrm:cat(o.nrm,nn),uv:cat(uv,nu),jt:cat(jt,nj),wt:cat(wt,nw),zone:cat(zone,zn),idx:Uint32Array.from([...ix,...g]),t0:N,t1,tc:col})}
   if(c.wool){Wo=smooth(Wo,1,6);for(let j=0;j<M;j++)Wo[j]=ss(.4,.65,Wo[j])}
-  // an outfit made for this body says what every point is: 1 coat, 2 fleece trim, 3 leather, 4 metal, 6 short coat (fingers)
-  const Fl=new Float32Array(M);if(o.kind)for(let j=0;j<M;j++){const k=o.kind[rep[j]];F[j]=k===1||k===2||k===6?1:0;tl[j]=0;Mt[j]=k===4?1:0;Fl[j]=k===2?1:0}
+  // an outfit made for this body says what every point is: 1 coat, 2 fleece trim, 3 leather, 4 metal, 6 short coat (fingers), 8 velvet, 9 velvet in shade (inside an armpit)
+  const Fl=new Float32Array(M);if(o.kind)for(let j=0;j<M;j++){const k=o.kind[rep[j]];F[j]=k===1||k===2||k===6?1:0;tl[j]=c.tailk&&k===1&&W[j*7+2]>.35?1:0;Mt[j]=k===4?1:0;Fl[j]=k===2?1:0}
   // a bare forearm has few, large triangles: smoothing would eat into the fur from the sleeve and the glove
   const Fa=c.sleeve&&!o.kind?F.slice():null;F=smooth(F,1,3);if(Fa)for(let j=0;j<M;j++)if(W[j*7+3]>.5)F[j]=max(F[j],Fa[j]);for(let j=0;j<M;j++)F[j]=ss(.35,.65,F[j]);
   // under an outfit only the head, the tail and the hands of the original skin are drawn
@@ -95,9 +95,9 @@ const GROOM=()=>{
    VC[j*3]=mix(V[j*3],v[0],F[j]);VC[j*3+1]=mix(V[j*3+1],v[1],F[j]);VC[j*3+2]=mix(V[j*3+2],v[2],F[j])}
   /* leather or cloth */
   let Le=new Float32Array(M);for(let j=0;j<M;j++){const x=P[j*3],y=P[j*3+1],z=P[j*3+2],w=j*7,h=hd('hips')[1],A=arm[x>0?0:1],t=W[w+3]>.5?seg([x,y,z],...A)[0]:0,r=Vs[j*3],g=Vs[j*3+1],b=Vs[j*3+2],mx=max(r,g,b)+1e-4,red=(r-max(g,b))/mx>.6&&r>.05&&y>neck[1]-.12&&abs(x)<.09;
-   Le[j]=o.kind?(o.kind[rep[j]]===3||o.kind[rep[j]]===7?1:0):red?0:max(zj[j],W[w+3]>.5&&y<c.cuff[0]+.01?1:0,W[w+6]>.5&&y<c.boot?1:0,ss(h-.01,h+.015,y)*ss(h+.1,h+.07,y)*W[w+5],W[w+1]>.3&&F[j]<.5?1:0)}Le=smooth(Le,1,3);if(o.seam)for(let j=0;j<M;j++){const d=o.seam[rep[j]];if(d<.03)Le[j]=cl(.5+d/.010)}
+   Le[j]=o.kind?([3,7,8,9].includes(o.kind[rep[j]])?1:0):red?0:max(zj[j],W[w+3]>.5&&y<c.cuff[0]+.01?1:0,W[w+6]>.5&&y<c.boot?1:0,ss(h-.01,h+.015,y)*ss(h+.1,h+.07,y)*W[w+5],W[w+1]>.3&&F[j]<.5?1:0)}Le=smooth(Le,1,3);if(o.seam)for(let j=0;j<M;j++){const d=o.seam[rep[j]];if(d<.03)Le[j]=cl(.5+d/.010)}
   // the lining of an armpit lies deep in shade: without this a raised arm shows it glowing in the stage lights
-  let In=new Float32Array(M);if(c.inner&&o.kind){for(let j=0;j<M;j++)In[j]=o.kind[rep[j]]===5||o.kind[rep[j]]===7?1:0;In=smooth(In,1,5)}
+  let In=new Float32Array(M);if(c.inner&&o.kind){for(let j=0;j<M;j++)In[j]=[5,7,9].includes(o.kind[rep[j]])?1:0;In=smooth(In,1,5)}
   const oP=new Float32Array(N*3),oN=new Float32Array(N*3),oC=new Float32Array(N*3);for(let i=0;i<N;i++){const j=id[i],m=cl(F[j]*1.5);for(let k=0;k<3;k++){oP[i*3+k]=Q[j*3+k];oN[i*3+k]=mix(o.nrm[i*3+k],n1[j*3+k],m);oC[i*3+k]=VC[j*3+k]}
    const a=cl(1+min(0,h1s[j])/.0032)*.45+cl(1+min(0,h2s[j])/.016)*.55;K[i*4]=round(F[j]*255);K[i*4+1]=Mt[j]?255:round(cl(Le[j])*200);K[i*4+2]=round(cl(mix(a,1,F[j]*.6)*(1-(c.inner||0)*In[j]))*255);K[i*4+3]=round(cl(h1s[j]/.0026)*255)}
   /* grow the hairs */
@@ -131,6 +131,7 @@ const GROOM=()=>{
 /* Where things are on each skin (metres, model rest pose). A new skin needs an entry:
    nose tip and pad size, eyes [x, y, half width, half height, tilt], depth of the eyes, collar line and its slope, throat, bare part of the forearm,
    jl: how many times brighter than the fox's black leather this jacket is, for the jacket colours; tailw: the tail is a clean piece of its own, so its bone weights say what is tail, plus its bare root below this height; cloth: olive cloth touches the fur and must stay bare; sleeve: how far down the forearm the sleeve ends (0 elbow, 1 wrist), for sleeves that don't end level; crest: [height, length] of longer, more upright hair on top of the head; wool: sheepskin trim [lowest height, half width of the shirt, lowest height at the back]; cap: how flat the hair on top of the head lies, so hats sit down on it; earR: ear radius, for round ears; inner: how dark the lining inside the armholes is;
+   nosC: colour of the bare nose, when it isn't black; velvet: the jacket (material code 8) is velvet, with dark braid that keeps its own colour; tailk: the tail is marked in the material codes, so its hair can be combed along it;
    ankle and boot heights, and colour fixes where the texture strays from the concept sheet */
 const GROOMS={
  fox_punk:{art:[0,1.19,.10,.135],nose:[-.033,1.462,.352],pad:[.02,.0155,.02],eyes:[[-.0615,1.5205,.0175,.0072,-.28],[.0195,1.5195,.0175,.0072,.28]],eyeZ:.265,collar:1.405,slope:.42,throat:1.368,cuff:[.995,1.14],ankle:.325,knee:1,boot:.245,crown:9,len:1,iris:[.62,.36,.03],atlas:2,irs:1.32,
@@ -140,6 +141,8 @@ const GROOMS={
  meerkat_punk:{art:[0,1.17,.10,.14],nose:[-.0147,1.463,.336],pad:[.0215,.0175,.02],eyes:[[-.061,1.5305,.0165,.0085,-.5],[.0395,1.5305,.0165,.0085,.5]],eyeZ:.255,collar:1.402,slope:.42,throat:1.38,cuff:[.945,1.05],ankle:.31,knee:1,boot:.262,crown:9,len:.8,iris:[.5,.25,.03],atlas:2,irs:1.3,jl:3.6,tailw:.938,cloth:1,sleeve:.3,crest:[1.605,.034],wool:[1.14,.09,1.33],
   fix:[]},
  bear_punk:{art:[0,1.17,.12,.16],nose:[0,1.572,.415],pad:[.036,.031,.045],eyes:[[-.0605,1.6475,.0155,.0078,-.42],[.0605,1.6475,.0155,.0078,.42]],eyeZ:.262,inner:.72,earR:.046,collar:1.46,slope:.5,throat:1.44,cuff:[.95,1.1],ankle:.1,knee:0,boot:.16,crown:9,len:1.15,cap:[1.62,1.71,.0125],iris:[.78,.27,.02],atlas:2,irs:1.3,grey:1,
+  fix:[]},
+ panther_punk:{art:[0,1.33,.02,.13],nose:[.006,1.655,.248],pad:[.021,.0145,.02],eyes:[[-.047,1.7195,.0175,.0060,-.36],[.0545,1.7195,.0175,.0060,.36]],eyeZ:.172,inner:.45,earR:.044,collar:1.56,slope:.4,throat:1.53,cuff:[1.0,1.15],ankle:.1,knee:0,boot:.25,crown:9,len:.6,cap:[1.74,1.80,.007],iris:[.30,.36,.10],nosC:[.056,.031,.024],atlas:2,irs:1.65,grey:1,tailw:.965,tailk:1,velvet:1,
   fix:[]}};
 const GOPT=()=>{const m=k=>typeof location!=='undefined'&&new RegExp(k+'=([\\d.]+)').exec(location.search);return{len:+(m('flen')?.[1]||1),wild:+(m('fwild')?.[1]||0),max:+(m('fmax')?.[1]||300000)}};
 const groomed=async(blob,o)=>{ // decode and groom off the main thread; falls back to doing it here
