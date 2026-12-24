@@ -107,7 +107,7 @@ const BART={},backArt=i=>{if(BART[i]!==undefined)return BART[i];BART[i]=null;con
 const SNAPS=['top','eyes','mask','prc','pads','ring','arm','glv','boot','neck','belt','cape','brush'];
 function snapOn(c,set,L){if(!L.length)return;const M=L.map(q=>make('snap',{set:GLBX.base(set),m:q.m,c:q.c,...q.k&&{k:q.k},...q.v&&{v:q.v}},{snap:1})),g=c.glb,q={ready:0,bad:0},made=MADE.has(GLBX.base(set));c.snap=M;c.pin=L.some(q=>q.m==='bandana');q.p=Promise.all([g.p,...M.map(m=>m.p)]).then(()=>{if(!g.bad){const ce=cells(M.filter(m=>m.v),M.filter((m,i)=>HATS.has(L[i].m)||L[i].m==='crown'&&made)),cb=cells(M.filter((m,i)=>m.v&&L[i].m==='bandana'));g.pieces=g.pieces.map(p=>p.h&&p.hb?{...p,h:hairVao(trim(p.hb,0,0,made?.006:0,GLBX.broad(set).thick,ce)),lh:p.lk?locksVao(locksTrim(p.lk,ce,cb.G)):null}:p)}c.trimmed=g.pieces.filter(p=>p.hb).flatMap(p=>p.lh?[p.h,p.lh]:[p.h]);q.ready=1}).catch(e=>{console.error('gear',e);q.ready=1});c.all.push(...M,q)}
 // skins whose hats are cut to measure (WIDE in snap.js)
-const MADE=new Set(['meerkat_punk','bear_punk','rabbit_punk','panther_punk']),HATS=new Set(['santa','beanie','cap','outlaw','tophat','steam']);
+const MADE=new Set(['meerkat_punk','bear_punk','rabbit_punk','panther_punk','raccoon_punk']),HATS=new Set(['santa','beanie','cap','outlaw','tophat','steam']);
 // fl = how long a hair may stay right at a hat's edge: hats cut to measure (WIDE in snap.js) leave room for a short coat, so no bald line shows
 // thick: a long, thick coat (bear) is cut back in a slope below a brim, a short one would only grow through the hat
 // the space gear takes up, in 4 mm cells: G all of it, U hats only
