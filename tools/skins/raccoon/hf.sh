@@ -1,0 +1,1 @@
+cd /tmp/w; rm -f hf.done; v/bin/python /home/user/Strayborn/tools/skins/gear/headfit.py dp.json /home/user/Strayborn/src/headfit.js > hf.log 2>&1; sed -i "s/\['panther_punk'\]/['raccoon_punk']/g" hv.py; v/bin/python hv.py >> hf.log 2>&1; touch hf.done

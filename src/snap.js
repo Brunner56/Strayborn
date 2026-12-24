@@ -18,7 +18,7 @@ const BROW={panther_punk:.13,bear_punk:.17,rabbit_punk:.20,cat_punk:.18,raccoon_
 // a thick neck that slopes straight into the shoulders: w = how much wider chains hang, y, dip = height of a dog collar and how far it drops at the throat, in = how far out from the middle the neck may be, open = the jacket hangs open: a chain across it stays in front of its edges instead of slipping behind them
 // a slim neck under big cheeks: the dog collar sits lower, [height, how far out the search for the neck may start]
 const SLIM={rabbit_punk:[.040,.105],cat_punk:[.040,.105]};
-const NECK={bear_punk:{w:1.35,y:.120,dip:.105,z:0,in:.20},panther_punk:{w:1.35,y:.122,dip:.066,z:0,in:.118,open:1}};
+const NECK={bear_punk:{w:1.35,y:.120,dip:.105,z:0,in:.20},panther_punk:{w:1.35,y:.122,dip:.066,z:0,in:.118,open:1},raccoon_punk:{w:1.2,y:.100,dip:.085,z:0,in:.125,open:1}};
 // small round ears low on the side of the head: [bottom, top, furthest back, furthest out, height share of the single ring on the right ear] of the rim the rings go through (tall pointed ears are found by themselves)
 const LOWEAR={meerkat_punk:[.012,.088],bear_punk:[.090,.150,-.21,.20],rabbit_punk:[.115,.235,-.215,.17,.12],panther_punk:[.052,.118,-.18,.13],raccoon_punk:[.070,.150,-.18,.165]};
 // the bone mask on a broad face: line = its outline seen from the side [forward, up], top and arch = the brow, nose = the nose hole (half width, height, depth, shift), teeth = [out, back, down from the nose], ties = [height, where it starts round the head]
@@ -57,7 +57,7 @@ const scaled=(F,W)=>({...F,seat:W.y,roll:W.roll,tilt:W.tilt,ears:(x,y,z)=>{const
 // ... and where such a skull is squarer than the hat's oval, the hat swells over it: distance to a shell g outside the skull, left open round the ears
 const swell=(F,x,y,z,g)=>F.seat?F.sd(x,y,z)-g+.05*F.ears(x,y,z):9,cut=(F,x,y,z)=>F.seat?(1-F.ears(x,y,z))*.05:0;
 // googly eyes: how far they are pressed into the coat, where a heavy brow would hold them off the face
-const GOOG={panther_punk:.013};
+const GOOG={panther_punk:.013,raccoon_punk:.012};
 const FITS={},fit=k=>FITS[k]??=(()=>{const F=HEADFIT[k],{sd,gr,lift,hit}=field(F);
  const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,k,low:LOWEAR[k],sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
 const metal=(h,r=.3)=>[...H(h),1,1+r,0],hard=(h,r=.4,e=0)=>[...H(h),0,1+r,e],leather=h=>[...H(h),.784,3,0],lf=()=>[-1,-1,0],JT={hips:0,spine:1,chest:2,neck:3,head:4,earL:5,earR:6,jaw:7,shL:8,armL:9,foreL:10,handL:11,shR:12,armR:13,foreR:14,handR:15,tail:16,thighL:20,shinL:21,footL:22,thighR:23,shinR:24,footR:25},HEAD=()=>[[JT.head,1]],

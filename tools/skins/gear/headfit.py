@@ -111,6 +111,18 @@ FING={'bear_punk':[[[[-.03,.075,-.075],[-.055,.122,-.098]],[[-.012,.110,-.055],[
  [[[-.030,.056,-.045],[-0.052,.090,-.045]],[[.016,.082,-.026],[-0.057,.131,-.026]],[[.016,.082,-.005],[-0.063,.117,-.006]],[[.012,.080,.015],[-0.060,.109,.017]],[[.004,.078,.034],[-0.050,.098,.038]]]]}
 # long hair that hangs over the collar: chains, collars and capes are fitted to the body under it. [x, z of the middle, half width, half depth, from, to] of the neck, which the generator never made there
 NECKFILL={'cat_punk':[0,0,.070,.070,1.38,1.52]}
+# a glove strap with a buckle under the cuff: its corners poke through, or stand up as lumps in, anything drawn over it. Below this height the wrist is wrapped tight (convex, level by level)
+WRIST={'raccoon_punk':.056}
+def wrist(S,lo,h,top):
+  from scipy import ndimage as nd;from scipy.spatial import Delaunay
+  y=lo[1]+h*np.arange(S.shape[1]);K=S<4;lb,n=nd.label(nd.binary_opening(np.pad(S<0,1,mode='edge'))[1:-1,1:-1,1:-1]);K&=nd.binary_dilation(lb==1+np.argmax([(lb==i+1).sum() for i in range(n)]),iterations=4);g=np.stack(np.meshgrid(*map(np.arange,(S.shape[0],S.shape[2])),indexing='ij'),-1).reshape(-1,2)
+  for j in range(S.shape[1]):
+    q=np.argwhere(K[:,j])
+    if y[j]<top+.01 and len(q)>8:K[:,j]=(Delaunay(q).find_simplex(g)>=0).reshape(K[:,j].shape)
+  E=nd.distance_transform_edt;D_=np.pad(E(~K)-E(K),((0,0),(6,0),(0,0)),mode='edge')
+  for ax,s in((0,1.),(1,2.5),(2,1.)):D_=gaussian_filter1d(D_,s,axis=ax)
+  D_=D_[:,6:]*h-.0010;t=np.clip((top-y[None,:,None])/.016,0,1);t=t*t*(3-2*t)
+  return np.clip(np.round(np.minimum(S*(1-t)+D_/.04*127*t,127)),-127,127).astype(np.int8)
 unit=lambda v:v/np.linalg.norm(v)
 D=json.load(open(sys.argv[1]));H=.008;out={}
 for k,d in D.items():
@@ -131,7 +143,7 @@ for k,d in D.items():
   Jn=lambda n:np.array(d['rest'][d['names'].index(n)]);bw=lambda *n:(wt*np.isin(jt,[d['names'].index(x) for x in n])).sum(1)
   def part(vk,Jo,m,R,lo,hi,h,front,s=1.):
     """one more grid: vk = which vertices take part, m = -1 mirrors the right side onto the left's frame"""
-    T=I[vk[I].any(1)];T=T if m>0 else T[:,::-1];lo,hi=np.array(lo),np.array(hi);S,_,ns=grid(P*[m,1,1]/s,T,Jo*[m,1,1]/s,R,lo,hi,h,front);part.S=S;return {**({'s':s} if s!=1 else {}),'o':Jo.round(5).tolist(),'q':int(m),'R':R.round(5).tolist(),'lo':lo.tolist(),'h':h,'n':list(ns),'d':rle(S)}
+    T=I[vk[I].any(1)];T=T if m>0 else T[:,::-1];lo,hi=np.array(lo),np.array(hi);S,_,ns=grid(P*[m,1,1]/s,T,Jo*[m,1,1]/s,R,lo,hi,h,front);S=wrist(S,lo,h,WRIST[k]) if k in WRIST and h==.0036 else S;part.S=S;return {**({'s':s} if s!=1 else {}),'o':Jo.round(5).tolist(),'q':int(m),'R':R.round(5).tolist(),'lo':lo.tolist(),'h':h,'n':list(ns),'d':rle(S)}
   al=np.ones(len(P),bool);trunk=bw('upper_arm.L','forearm.L','hand.L','upper_arm.R','forearm.R','hand.R','tail.0','tail.1','tail.2','tail.3')<.5
   if k in NECKFILL:
     cx,cz,rx,rz,y0,y1=NECKFILL[k];trunk&=bw('head','jaw','ear.L','ear.R')<.5;t=np.arange(48)/48*2*np.pi;ys=np.linspace(y0,y1,8);b0=len(P);P_,I_=P,I
