@@ -11,7 +11,7 @@ Each piece is sculpted against `HEADFIT`, a distance grid of the bare head, so o
 2. Show each skin once, then run `dump.js` in the page and save what it returns as `dump.json`.
 3. Add the skin's eyes, nose and head turn to `E` in `headfit.py` and run `python3 headfit.py dump.json ../../../src/headfit.js`.
    Skins that are not in the dump keep what `headfit.js` already has.
-   A head, trunk or paw bigger than the fox's needs its own grid size in `BIG`. Thick or touching fingers cannot be found by themselves:
+   A head, trunk or paw bigger than the fox's needs its own grid size in `BIG`. Thick or touching fingers cannot be found by themselves (`hv.py` draws what was found over the hand):
    give the hand scale in `PAW` and each knuckle and fingertip in `FING`.
 
 **A new piece:** add a function to `PIECE` in `snap.js` that returns meshes in the head's frame (origin between the eyes, +z forward).

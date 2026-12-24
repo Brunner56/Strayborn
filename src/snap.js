@@ -14,11 +14,11 @@ const field=F=>{const[nx,ny,nz]=F.n,D=unpack(F.d,nx*ny*nz);let E=D;if(F.blur){E=
  const hit=(c,dir,d=0,far=.26)=>{dir=nz3(dir);for(let t=far;t>0;t-=.002){const p=c.map((v,k)=>v+dir[k]*t);if(sd(...p)<d)return c.map((v,k)=>v+dir[k]*(t+.001))}return c};
  return{sd,gr,lift,hit}};
 // how steeply a headband drops towards the nape: a long skull on a thick neck needs a flatter one, or the knot ends up in the collar
-const BROW={bear_punk:.17,rabbit_punk:.20};
-// a thick neck that slopes straight into the shoulders: w = how much wider chains hang, y, dip = height of a dog collar and how far it drops at the throat, in = how far out from the middle the neck may be
+const BROW={panther_punk:.13,bear_punk:.17,rabbit_punk:.20};
+// a thick neck that slopes straight into the shoulders: w = how much wider chains hang, y, dip = height of a dog collar and how far it drops at the throat, in = how far out from the middle the neck may be, open = the jacket hangs open: a chain across it stays in front of its edges instead of slipping behind them
 // a slim neck under big cheeks: the dog collar sits lower, [height, how far out the search for the neck may start]
 const SLIM={rabbit_punk:[.040,.105]};
-const NECK={bear_punk:{w:1.35,y:.120,dip:.105,z:0,in:.20}};
+const NECK={bear_punk:{w:1.35,y:.120,dip:.105,z:0,in:.20},panther_punk:{w:1.35,y:.122,dip:.066,z:0,in:.118,open:1}};
 // small round ears low on the side of the head: [bottom, top, furthest back, furthest out, height share of the single ring on the right ear] of the rim the rings go through (tall pointed ears are found by themselves)
 const LOWEAR={meerkat_punk:[.012,.088],bear_punk:[.090,.150,-.21,.20],rabbit_punk:[.115,.235,-.215,.17,.12],panther_punk:[.052,.118,-.18,.13]};
 // the bone mask on a broad face: line = its outline seen from the side [forward, up], top and arch = the brow, nose = the nose hole (half width, height, depth, shift), teeth = [out, back, down from the nose], ties = [height, where it starts round the head]
@@ -33,8 +33,8 @@ const SKULL={fox_punk:{k:.72,line:[[.20,-.070],[.075,-.071],[.042,-.069],[.020,-
   top:.062,arch:2.0,thin:.030,nose:[.0235,.0165,.032,-.003],arch_:-.027,ties:[[.042,.92],[-.027,1.20]],box:[-.125,-.095,-.100,.125,.090,.100]},
  bear_punk:{k:1,line:[[.20,-.118],[.12,-.120],[.060,-.117],[.026,-.108],[.004,-.085],[-.022,-.067],[-.055,-.052],[-.072,-.036],[-.058,-.024],[-.034,-.016],[-.024,.004],[-.030,.026],[-.044,.046],[-.050,.066],[-.040,.105],[.20,.105]],
   top:.084,arch:2.2,arch_:-.036,nose:[.040,.036,.055,-.002],teeth:[.014,-.030,.038],ties:[[.050,.88],[-.036,1.27]],box:[-.150,-.142,-.095,.150,.100,.165]},
- panther_punk:{k:.80,line:[[.20,-.081],[.080,-.082],[.044,-.079],[.022,-.070],[.002,-.056],[-.022,-.047],[-.050,-.039],[-.068,-.029],[-.054,-.020],[-.033,-.013],[-.024,.004],[-.028,.021],[-.038,.038],[-.042,.054],[-.033,.092],[.20,.092]],
-  top:.064,arch:2.1,thin:.030,arch_:-.030,ties:[[.044,.84],[-.030,1.15]],box:[-.120,-.104,-.092,.120,.092,.112]}};
+ panther_punk:{k:.80,line:[[.20,-.093],[.080,-.094],[.046,-.092],[.022,-.087],[.000,-.066],[-.022,-.047],[-.050,-.039],[-.068,-.029],[-.054,-.020],[-.033,-.013],[-.024,.004],[-.028,.021],[-.038,.038],[-.042,.054],[-.033,.092],[.20,.092]],
+  top:.064,arch:2.1,thin:.030,nose:[.0245,.0165,.034,-.002],teeth:[.006,-.010,.021],arch_:-.030,ties:[[.044,.84],[-.030,1.15]],box:[-.120,-.118,-.092,.120,.092,.112]}};
 // a skull of another shape: x, z = scale across and front to back, h = scale in height, dx, dz = shift, y = height of the sweatband over the eyes, roll = lean to the side (as the head itself leans), tilt = lean back.
 // The ear holes are cut on the skull as seen through that scale, so the hat is made to measure and not stretched afterwards
 const wide=(o,L)=>Object.fromEntries(Object.entries(L).map(([k,[x,z,h,y,dz=o.dz]])=>[k,{...o,x,z,h,y,dz}]));
@@ -452,7 +452,8 @@ const BODY={
 const trunk=k=>{const S_=HEADFIT[k].bd;return{S_,F:{...field(S_),k},wf:follow(S_,[JT.neck,JT.head,JT.spine,JT.hips,JT.chest]),put:L=>place(glue(L.filter(Boolean)),S_)}},
  // a loop that hangs round the neck: over the collar behind, across the shoulders, down the chest to y=low. d = how high it floats
  loop=(F,low,d,o={})=>{const w=(o.w??.10)*(NECK[F.k]?.w||1),H_=[[0,.045,-.20,0,0,1],[w*.62,.035,-.20,0,0,1],...(NECK[F.k]?[[w*.90,.16,-.10,0,-1,0]]:[]),[w*1.02,.16,-.045,0,-1,0],[w*1.08,.16,.03,0,-1,0],...(NECK[F.k]?[[w*1.08,.13,.085,0,-1,0],[w*1.06,-.02,.24,0,0,-1]]:[]),[w*1.0,mix(-.02,low,.22),.24,0,0,-1],[w*.80,mix(-.02,low,.52),.24,0,0,-1],[w*.44,mix(-.02,low,.86),.24,0,0,-1],[0,low,.24,0,0,-1]],P=H_.map(([x,y,z,a,b,c])=>{for(let t=0;t<.34;t+=.002){const q=[x+a*t,y+b*t,z+c*t];if(F.sd(...q)<d)return q}return[x+a*.2,y+b*.2,z+c*.2]});
-  let Q=crv([...P.slice(1).reverse().map(p=>[-p[0],p[1],p[2]]),...P],120).filter((p,i,a)=>!i||hypot(...sub(p,a[i-1]))>1e-4);for(let k=0;k<6;k++)Q=Q.map((p,i)=>{const a=Q[max(0,i-1)],b=Q[min(Q.length-1,i+1)],m=p.map((v,j)=>(a[j]+2*v+b[j])/4),s=F.sd(...m);return s<d?F.lift(m,d,6):s>d+.012?add(m,F.gr(...m,.012),-(s-d)*.3):m});return Q},
+  let Q=crv([...P.slice(1).reverse().map(p=>[-p[0],p[1],p[2]]),...P],120).filter((p,i,a)=>!i||hypot(...sub(p,a[i-1]))>1e-4);for(let k=0;k<6;k++)Q=Q.map((p,i)=>{const a=Q[max(0,i-1)],b=Q[min(Q.length-1,i+1)],m=p.map((v,j)=>(a[j]+2*v+b[j])/4),s=F.sd(...m);return s<d?F.lift(m,d,6):s>d+.012?add(m,F.gr(...m,.012),-(s-d)*.3):m});
+  if(NECK[F.k]?.open){const Z=Q.map(p=>{if(p[2]<.05||p[1]>.09)return p[2];let z=.26;while(z>p[2]&&F.sd(p[0],p[1],z)>=d)z-=.001;return z});let S=Z;for(let k=0;k<5;k++)S=S.map((z,i)=>max(Z[i],(S[max(0,i-1)]+2*z+S[min(S.length-1,i+1)])/4));Q=Q.map((p,i)=>[p[0],p[1],S[i]])}return Q},
  // a thin plate with round corners, lying in the lathe's frame: x across, z along, y up
  tag=(w,l,t,r,k,e)=>{const P=[];for(const[sx_,sz,a0]of[[1,1,0],[-1,1,PI/2],[-1,-1,PI],[1,-1,PI*1.5]])for(let i=0;i<=8;i++){const a=a0+i/8*PI/2;P.push([sx_*(w-r)+cos(a)*r,sz*(l-r)+sin(a)*r])}const T=[],n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],q=(p,y,s=1)=>[p[0]*s,y,p[1]*s];T.push([q(a,0),q(a,t),q(b,t),e||k],[q(a,0),q(b,t),q(b,0),e||k],[q(a,t),[0,t,0],q(b,t),k],[q(a,0),q(b,0),[0,0,0],k])}return solid(T)};
 Object.assign(BODY,{

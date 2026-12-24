@@ -82,7 +82,7 @@ vec3 env(vec3 r){float s=smoothstep(.55,.95,r.y)*1.6+smoothstep(.06,0.,abs(r.y-.
 // recolour a skin (f = coat, j = jacket, see ZONE in glb.js). The texture's own light and dark carries over, so stitching, fur strands and wear survive, and highlights drift toward a paler tint instead of flattening out
 vec3 tone(vec3 t,float x){return t*min(x,1.)+mix(t,vec3(dot(t,vec3(.33))),.45)*max(x-1.,0.)*.55;}
 vec3 dye(vec3 a,float f,float j){float l=dot(a,vec3(.3,.59,.11)),mx=max(a.r,max(a.g,a.b))+1e-4,hf=smoothstep(.55,.85,f),st=(mx-min(a.r,min(a.g,a.b)))/mx,wm=mix(smoothstep(.04,.13,(a.g-a.b)/mx)*smoothstep(.3,.45,st),smoothstep(.22,.45,st),hf);vec3 s=a;
- if(fdy.a>0.){float ey=smoothstep(.5,.58,a.g/mx)*smoothstep(.12,.07,a.b/mx)*smoothstep(.12,.2,l),k=smoothstep(.1,.4,f)*max(wm*(1.-ey),(fdy.a-1.)*hf)*smoothstep(.003,.02,l)*mix(1.,.62,smoothstep(.4,.8,l));a=mix(a,tone(fdy.rgb,pow(l/.23,.9)),k);}
+ if(fdy.a>0.){/* 3: a black coat, whose shading is spread out before it is dyed */if(fdy.a>2.5)l=.03+.25*sqrt(l/.03);float ey=smoothstep(.5,.58,a.g/mx)*smoothstep(.12,.07,a.b/mx)*smoothstep(.12,.2,l),k=smoothstep(.1,.4,f)*max(wm*(1.-ey),(min(fdy.a,2.)-1.)*hf)*smoothstep(.003,.02,l)*mix(1.,.62,smoothstep(.4,.8,l));a=mix(a,tone(fdy.rgb,pow(l/.23,.9)),k);}
  if(hdy.a>0.){l/=hdy.a;float k=smoothstep(.3,.7,j)*(1.-smoothstep(.6,.9,f))*smoothstep(.12,.06,l)*smoothstep(.8,.55,st*smoothstep(-.03,.04,O.z)-.4*smoothstep(.07,.025,l));a=mix(a,tone(hdy.rgb,pow(l/.032,.62)*.62),k);}return a;}
 void main(){vec3 n=normalize(N),v=mode>.5?normalize(vec3(-W.x*.25,.78,-.62)):normalize(eye-W);if((skn<.5||gtx>.5)&&mode<.5&&flip<.5&&!gl_FrontFacing)n=-n;if(dot(n,v)<0.&&mode<.5&&flip<.5)n=normalize(n-v*dot(n,v)*1.02);vec3 a=C.rgb,ex=vec3(0.);float g=M.x,e=E,al=1.;
 #ifdef HAIR

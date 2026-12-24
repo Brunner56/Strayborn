@@ -55,7 +55,8 @@ const GLBX=(()=>{
  const SEAM=d=>Math.max(0,Math.min(1,.5+d/.010));
  const BROAD={bear_punk:{thick:1,sw:.05,shk:.08,mz:.26,leg:.80,hy:-.037,dn:.16,fy:-.25,grip:[0,.153,.057]},
   // narrow shoulders: a negative sw roots the arms further in
-  rabbit_punk:{thick:1,sw:-.020,shk:.10,mz:.145,my:1.525}};
+  rabbit_punk:{thick:1,sw:-.020,shk:.10,mz:.145,my:1.525},
+  panther_punk:{mz:.185,my:1.572}};
  const ZONE=(m,P,open,hem=0,long=null)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
   arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
   for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
