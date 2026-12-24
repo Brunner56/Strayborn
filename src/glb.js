@@ -11,7 +11,7 @@ const GLBX=(()=>{
    if(st===sz*n&&o0%sz===0){const C={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5122:Int16Array,5121:Uint8Array,5120:Int8Array}[a.componentType],v=new C(buf,o0,a.count*n);if(nm===1){out.set(v);return out}for(let i=0;i<v.length;i++)out[i]=v[i]/nm;return out}
    for(let k=0;k<a.count;k++)for(let c=0;c<n;c++)out[k*n+c]=dv[fn](o0+k*st+c*sz,true)/nm;return out};
   const sk=J.skins[0],names=sk.joints.map(i=>J.nodes[i].name),par=sk.joints.map(i=>sk.joints.findIndex(k=>(J.nodes[k].children||[]).includes(i))),ibm=acc(sk.inverseBindMatrices),meshes={};
-  for(const nd of J.nodes){if(nd.mesh==null)continue;J.meshes[nd.mesh].primitives.forEach((p,k)=>{const A=p.attributes;meshes[nd.name+(k?'#'+k:'')]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),kind:A._KIND!=null?acc(A._KIND).filter((_,i)=>i%4===0):null,idx:Uint32Array.from(acc(p.indices)),mat:p.material||0}})}
+  for(const nd of J.nodes){if(nd.mesh==null)continue;J.meshes[nd.mesh].primitives.forEach((p,k)=>{const A=p.attributes;meshes[nd.name+(k?'#'+k:'')]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),kind:A._KIND!=null?(n=>acc(A._KIND).filter((_,i)=>i%n===0))(NC[J.accessors[A._KIND].type]):null,seam:A._SEAM!=null?(n=>acc(A._SEAM).filter((_,i)=>i%n===0))(NC[J.accessors[A._SEAM].type]):null,idx:Uint32Array.from(acc(p.indices)),mat:p.material||0}})}
   const blob=t=>{if(!t)return null;const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];return new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})};
   // per material: base colour, normal map, and ORM (occlusion R, roughness G, metallic B, as Blender writes it into metallicRoughnessTexture)
   const mats=(J.materials||[{}]).map(mt=>{const pb=mt.pbrMetallicRoughness||{};return{img:blob(pb.baseColorTexture),nrm:blob(mt.normalTexture),orm:blob(pb.metallicRoughnessTexture||mt.occlusionTexture),ao:!!mt.occlusionTexture}});
@@ -42,11 +42,18 @@ const GLBX=(()=>{
  // open = half the width of the shirt showing between the lapels, which keeps its own colour
  // outfits: clothes made for an existing skin. They bring the body from the neck down; the head, tail and hands stay the original's
  const OUTFIT=Object.fromEntries(['santa','vest','trench'].flatMap(s=>['fox','wolf','meerkat'].map(a=>[a+'_'+s,{of:a+'_punk',...(a!=='meerkat'||s==='santa'?{arm:.86}:{arm:.82,bare:s==='vest'?.93:.9})}])));
- const OPEN={fox_punk:.066,wolf_punk:.088,meerkat_punk:.07};
+ const OPEN={fox_punk:.066,wolf_punk:.088,meerkat_punk:.07,bear_punk:.075};
  // hem: height the jacket ends at, so its colour stops short of the belt
- const HEM={fox_punk:.985,wolf_punk:1.045,meerkat_punk:.906};
+ const HEM={fox_punk:.985,wolf_punk:1.045,meerkat_punk:.906,bear_punk:.9};
  // jackets whose ribbed hem hangs over the hips: [half the gap between the fronts low down, height below which that counts, height the hem ends at the back]
  const LONG={meerkat_punk:[.112,.985,.922]};
+ // broad animals. fy: where the locker's face camera looks; sw: how much further out than the game's own skeleton their arms are rooted; mz: how far the mouth stands out;
+ // shk: how much of the upper arm's turn the shoulder takes along (.25 for the others; a vest hung on the ribs wants less);
+ // grip: where a drumstick lies in a hand bigger than the game's own (between his thumb and fingertips);
+ // leg, hy and dn: shorter legs, hip joints lower on the body, and how far the rest of the body comes down on them when standing
+ // _SEAM: how far a point is from the edge of a sleeveless jacket's armhole, in metres (+ = jacket), so its dye ends in a smooth line and not at the nearest triangle
+ const SEAM=d=>Math.max(0,Math.min(1,.5+d/.010));
+ const BROAD={bear_punk:{sw:.05,shk:.08,mz:.26,leg:.80,hy:-.037,dn:.16,fy:-.25,grip:[0,.153,.057]}};
  const ZONE=(m,P,open,hem=0,long=null)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
   arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
   for(let i=0;i<n;i++){const w=[0,0,0,0,0,0],x=m.pos[i*3],y=m.pos[i*3+1],z=m.pos[i*3+2];for(let j=0;j<4;j++)w[kind[m.jt[i*4+j]]]+=m.wt[i*4+j];
@@ -145,8 +152,8 @@ const GLBX=(()=>{
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),of=file==='body'&&OUTFIT[set],pieces=[];
   const add=async(P,T,set,G)=>{for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set],LONG[set]):null,gr=null;
    // clothes keep their own colours: only the coat showing at the neck takes a fur dye
-   if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1?1:0;zone[i*2+1]=0}
-   if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
+   if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1||m.kind[i]===6?1:0;zone[i*2+1]=OUTFIT[set]?0:m.seam&&m.seam[i]<.03?SEAM(m.seam[i]):m.kind[i]===3||m.kind[i]===7?zone[i*2+1]:0}
+   if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,seam:m.seam,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
    pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}};
   await add(P,T,set,file==='body'&&GROOMS[of?of.of:set]);
   if(of){const B=await geo(of.of,file);delete gc[of.of+file];delete raw[of.of+file];await add(B,await maps(B),of.of,{...GROOMS[of.of],keep:of})}
@@ -176,7 +183,7 @@ return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch
    map('tail.'+i,g,mm(tr(0,0,i===3?-TL:off),sc(sx,sx,(TL/3)/sl),rinv(basis(a,x,yy,z))))}
   // shoulders: a shoulder bone that only followed the chest left the shoulder caps stretched; let it share part of the upper arm's turn away from the bind pose
   // (both sides map the model's rest the same way, so this works for any rest arm angle: T-pose, 40° or 70° A-pose)
-  const shk=o.shk??(typeof location!=='undefined'&&/shk=([\d.]+)/.test(location.search)?+RegExp.$1:.25);for(const[s,o_]of[['L',4],['R',7]]){const j=ix('shoulder.'+s),u=ix('upper_arm.'+s);if(j>=0&&u>=0&&shk>0){src[j]={a:1,Aa:T,b:o_,Ab:T,k:shk};A[j]=null}}
+  const shk=o.shk??(typeof location!=='undefined'&&/shk=([\d.]+)/.test(location.search)?+RegExp.$1:.25);for(const[s,o_]of[['L',4],['R',7]]){const j=ix('shoulder.'+s),u=ix('upper_arm.'+s);if(j>=0&&u>=0&&shk>0){src[j]={a:1,Aa:T,b:o_,Ab:o.sw?mm(tr(s==='L'?-o.sw:o.sw,0,0),T):T,k:shk};A[j]=null}}
   if(o.par)for(let j=0;j<names.length;j++)if(src[j]==null){let a=o.par[j];while(a>=0&&src[a]==null)a=o.par[a];if(a>=0){src[j]=src[a];A[j]=A[a]}else{src[j]=0;A[j]=T}}
   out.jaw=P('jaw')?ap(T,P('jaw')):[0,1.64,.02];out.ear=P('ear.L')?ap(T,P('ear.L')):[.1,1.78,0];out.lift=Math.max(0,sx*P('foot.L')[1]-B.AN[1]);return out};
  // skin matrices for one frame
@@ -191,4 +198,4 @@ return{names:P.names,par:P.par,rest,pieces,tor:Float32Array.from(tor)}})().catch
    let need=mx+clr;if(mx>0&&need<dl&&pull)need=dl+(need-dl)*pull;return need>dl||pull&&mx>0?[o[0]+d[0]*need,o[1]+d[1]*need,o[2]+d[2]*need]:p}};
  // every model set in the build (skins: <animal>_<skin>) is checked once at start, so dress() knows which ones this copy can reach
  if(typeof GLB_FILES!=='undefined')for(const s of Object.keys(GLB_FILES))probe(s);
- return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,fail,free,get shared(){return[TX.size,[...TX.values()].reduce((a,e)=>a+e.n,0)]},get sets(){return Object.keys(cache).length},has:set=>!!ok[set+'!']&&(!OUTFIT[set]||!!ok[OUTFIT[set].of+'!']),base:set=>OUTFIT[set]?.of||set}})();
+ return{get tucked(){return[tucked,culled]},piece,fit,hull,mats,parse,probe,fail,free,get shared(){return[TX.size,[...TX.values()].reduce((a,e)=>a+e.n,0)]},get sets(){return Object.keys(cache).length},has:set=>!!ok[set+'!']&&(!OUTFIT[set]||!!ok[OUTFIT[set].of+'!']),base:set=>OUTFIT[set]?.of||set,broad:set=>BROAD[OUTFIT[set]?.of||set]||{}}})();

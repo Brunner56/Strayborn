@@ -65,8 +65,8 @@ const GROOM=()=>{
    {const p=i=>[0,1,2].map(k=>np[(i-N)*3+k]),q=(ns+1)*20*3,a=p(g[gp+ns*20*6]),b=p(g[gp+ns*20*6+1]),d=p(g[gp+ns*20*6+2]),u=b.map((v,i)=>v-a[i]),v=d.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*nn[q]+n[1]*nn[q+1]+n[2]*nn[q+2]<0)for(let i=gp;i<g.length;i+=3){const t=g[i+1];g[i+1]=g[i+2];g[i+2]=t}}
    return run({...o,pos:cat(pos,np),nrm:cat(o.nrm,nn),uv:cat(uv,nu),jt:cat(jt,nj),wt:cat(wt,nw),zone:cat(zone,zn),idx:Uint32Array.from([...ix,...g]),t0:N,t1,tc:col})}
   if(c.wool){Wo=smooth(Wo,1,6);for(let j=0;j<M;j++)Wo[j]=ss(.4,.65,Wo[j])}
-  // an outfit made for this body says what every point is: 1 coat, 2 fleece trim, 3 leather, 4 metal
-  const Fl=new Float32Array(M);if(o.kind)for(let j=0;j<M;j++){const k=o.kind[rep[j]];F[j]=k===1||k===2?1:0;tl[j]=0;Mt[j]=k===4?1:0;Fl[j]=k===2?1:0}
+  // an outfit made for this body says what every point is: 1 coat, 2 fleece trim, 3 leather, 4 metal, 6 short coat (fingers)
+  const Fl=new Float32Array(M);if(o.kind)for(let j=0;j<M;j++){const k=o.kind[rep[j]];F[j]=k===1||k===2||k===6?1:0;tl[j]=0;Mt[j]=k===4?1:0;Fl[j]=k===2?1:0}
   // a bare forearm has few, large triangles: smoothing would eat into the fur from the sleeve and the glove
   const Fa=c.sleeve&&!o.kind?F.slice():null;F=smooth(F,1,3);if(Fa)for(let j=0;j<M;j++)if(W[j*7+3]>.5)F[j]=max(F[j],Fa[j]);for(let j=0;j<M;j++)F[j]=ss(.35,.65,F[j]);
   // under an outfit only the head, the tail and the hands of the original skin are drawn
@@ -74,7 +74,7 @@ const GROOM=()=>{
    const ix=[];for(let t=0;t<T*3;t+=3){Kt[t/3]=kp[I[t]]&&kp[I[t+1]]&&kp[I[t+2]]?1:0;if(Kt[t/3])ix.push(idx[t],idx[t+1],idx[t+2])}kidx=Uint32Array.from(ix)}
   /* regions of the head, for length and direction of growth */
   const tips=[1,-1].map(s=>{let b=null,h=-9;for(let j=0;j<M;j++)if(P[j*3]*s>.02&&P[j*3+1]>h&&W[j*7+1]>.5){h=P[j*3+1];b=[P[j*3],h,P[j*3+2]]}return b||hd(s>0?'ear.L':'ear.R').map((v,i)=>v+(i===1?.1:0))}),ears=[hd('ear.L'),hd('ear.R')],eyeY=(c.eyes[0][1]+c.eyes[1][1])/2,eyeZ=c.eyeZ;
-  const earAt=(x,y,z)=>{const k=x>nose[0]*.3?0:1,b=ears[k],t=tips[k],[u,d]=seg([x,y,z],b,t);const q=[b[0]+(t[0]-b[0])*u-x,b[1]+(t[1]-b[1])*u-y,b[2]+(t[2]-b[2])*u-z],r=hypot(...q);return[u>-.1&&r<.075*(1.15-u*.6)?ss(-.1,.12,u):0,d]};
+  const earAt=(x,y,z)=>{const k=x>nose[0]*.3?0:1,b=ears[k],t=tips[k],[u,d]=seg([x,y,z],b,t);const q=[b[0]+(t[0]-b[0])*u-x,b[1]+(t[1]-b[1])*u-y,b[2]+(t[2]-b[2])*u-z],r=hypot(...q);return[u>-.1&&r<(c.earR||.075)*(1.15-u*.6)?ss(-.1,.12,u):0,d]};
   // melt the sculpted clumps: fully on the tail and ruff, lightly on the face so its shape survives
   const mel=new Float32Array(M),Ez=new Float32Array(M),Fc=new Float32Array(M);for(let j=0;j<M;j++){const x=P[j*3],y=P[j*3+1],z=P[j*3+2],w=j*7;if(W[w+1]>.02){Ez[j]=earAt(x,y,z)[0];Fc[j]=ss(eyeZ-.075,eyeZ-.03,z)}mel[j]=Fl[j]>.5?.3:.7*F[j]*(1-Ez[j])*(1-Fc[j]*(1-.6*ss(eyeY+.02,eyeY+.045,y)))*(W[w+3]>.5||W[w+6]>.5?.4:1)}
   // the raw sculpt's hollows and ridges, at two sizes: sheltered creases go dark, rubbed edges go pale
@@ -95,15 +95,17 @@ const GROOM=()=>{
    VC[j*3]=mix(V[j*3],v[0],F[j]);VC[j*3+1]=mix(V[j*3+1],v[1],F[j]);VC[j*3+2]=mix(V[j*3+2],v[2],F[j])}
   /* leather or cloth */
   let Le=new Float32Array(M);for(let j=0;j<M;j++){const x=P[j*3],y=P[j*3+1],z=P[j*3+2],w=j*7,h=hd('hips')[1],A=arm[x>0?0:1],t=W[w+3]>.5?seg([x,y,z],...A)[0]:0,r=Vs[j*3],g=Vs[j*3+1],b=Vs[j*3+2],mx=max(r,g,b)+1e-4,red=(r-max(g,b))/mx>.6&&r>.05&&y>neck[1]-.12&&abs(x)<.09;
-   Le[j]=o.kind?(o.kind[rep[j]]===3?1:0):red?0:max(zj[j],W[w+3]>.5&&y<c.cuff[0]+.01?1:0,W[w+6]>.5&&y<c.boot?1:0,ss(h-.01,h+.015,y)*ss(h+.1,h+.07,y)*W[w+5],W[w+1]>.3&&F[j]<.5?1:0)}Le=smooth(Le,1,3);
+   Le[j]=o.kind?(o.kind[rep[j]]===3||o.kind[rep[j]]===7?1:0):red?0:max(zj[j],W[w+3]>.5&&y<c.cuff[0]+.01?1:0,W[w+6]>.5&&y<c.boot?1:0,ss(h-.01,h+.015,y)*ss(h+.1,h+.07,y)*W[w+5],W[w+1]>.3&&F[j]<.5?1:0)}Le=smooth(Le,1,3);if(o.seam)for(let j=0;j<M;j++){const d=o.seam[rep[j]];if(d<.03)Le[j]=cl(.5+d/.010)}
+  // the lining of an armpit lies deep in shade: without this a raised arm shows it glowing in the stage lights
+  let In=new Float32Array(M);if(c.inner&&o.kind){for(let j=0;j<M;j++)In[j]=o.kind[rep[j]]===5||o.kind[rep[j]]===7?1:0;In=smooth(In,1,5)}
   const oP=new Float32Array(N*3),oN=new Float32Array(N*3),oC=new Float32Array(N*3);for(let i=0;i<N;i++){const j=id[i],m=cl(F[j]*1.5);for(let k=0;k<3;k++){oP[i*3+k]=Q[j*3+k];oN[i*3+k]=mix(o.nrm[i*3+k],n1[j*3+k],m);oC[i*3+k]=VC[j*3+k]}
-   const a=cl(1+min(0,h1s[j])/.0032)*.45+cl(1+min(0,h2s[j])/.016)*.55;K[i*4]=round(F[j]*255);K[i*4+1]=Mt[j]?255:round(cl(Le[j])*200);K[i*4+2]=round(cl(mix(a,1,F[j]*.6))*255);K[i*4+3]=round(cl(h1s[j]/.0026)*255)}
+   const a=cl(1+min(0,h1s[j])/.0032)*.45+cl(1+min(0,h2s[j])/.016)*.55;K[i*4]=round(F[j]*255);K[i*4+1]=Mt[j]?255:round(cl(Le[j])*200);K[i*4+2]=round(cl(mix(a,1,F[j]*.6)*(1-(c.inner||0)*In[j]))*255);K[i*4+3]=round(cl(h1s[j]/.0026)*255)}
   /* grow the hairs */
   const len=new Float32Array(T),cnt=new Float32Array(T),hairy=(j,y)=>y>neck[1]&&W[j*7+3]<.5&&tl[j]<.1,reg=(p,w,j)=>{const[x,y,z]=p;if(Fl[j]>.5)return .0062;if(W[w+1]>.02||hairy(j,y)&&z<neck[2]+.02){const back=1-Fc[j],e=Ez[j],q=hypot(x-nose[0],y-nose[1],z-nose[2]);let l=mix(mix(.0045,.0105,ss(.03,.16,q)),.03,back*(1-e));
      // cheeks and throat run longer than the brow and the top of the muzzle
      l=mix(l,.02,ss(.045,.085,abs(x-nose[0]))*ss(eyeY+.005,eyeY-.03,y)*(1-e)*(1-back));l=mix(l,.0075,e);
-     for(const E of c.eyes){const d=hypot((x-E[0])/.034,(y-E[1])/.024);if(z>eyeZ-.05)l*=mix(.45,1,ss(.6,1.5,d))}if(c.crest)l=mix(l,c.crest[1],ss(c.crest[0]-.02,c.crest[0]+.02,y)*(1-e));return l}
-    if(tl[j]>.3){const t=seg(p,TJ[0],TJ[3])[0];return mix(.026,.05,ss(0,.35,t))*(c.tailw?mix(.12,1,ss(c.tailw-.012,c.tailw-.085,p[1])):1)}return W[w+3]>.5?.011:W[w+6]>.5?.013:.018};
+     for(const E of c.eyes){const d=hypot((x-E[0])/.034,(y-E[1])/.024);if(z>eyeZ-.05)l*=mix(.45,1,ss(.6,1.5,d))}if(c.crest)l=mix(l,c.crest[1],ss(c.crest[0]-.02,c.crest[0]+.02,y)*(1-e));if(c.cap)l=mix(l,min(l,c.cap[2]),ss(c.cap[0],c.cap[1],y));return l}
+    if(tl[j]>.3){const t=seg(p,TJ[0],TJ[3])[0];return mix(.026,.05,ss(0,.35,t))*(c.tailw?mix(.12,1,ss(c.tailw-.012,c.tailw-.085,p[1])):1)}return W[w+3]>.5?o.kind&&o.kind[rep[j]]===6?.0048:.011:W[w+6]>.5?.013:.018};
   const bare=(x,y,z)=>{if(z<eyeZ-.05)return 0;for(const E of c.eyes)if(hypot((x-E[0])/E[2],(y-E[1])/E[3])<1.05)return 1;return hypot((x-nose[0])/c.pad[0],(y-nose[1])/c.pad[1],(z-nose[2])/c.pad[2])<1?1:0},wd=l=>.00042+min(l,.045)*.0052;
   let tot=0;for(let t=0;t<T;t++){const a=I[t*3],b=I[t*3+1],d=I[t*3+2],wo=(Wo[a]+Wo[b]+Wo[d])/3,fr=max((F[a]+F[b]+F[d])/3,wo);if(fr<.45||!Kt[t])continue;const A=a*3,B=b*3,D=d*3,p=[(Q[A]+Q[B]+Q[D])/3,(Q[A+1]+Q[B+1]+Q[D+1])/3,(Q[A+2]+Q[B+2]+Q[D+2])/3];if(bare(...p))continue;const l=(wo>.45?.0085:reg(p,a*7,a)*c.len)*ss(.3,.9,fr)*(o.len||1),ux=Q[B]-Q[A],uy=Q[B+1]-Q[A+1],uz=Q[B+2]-Q[A+2],vx=Q[D]-Q[A],vy=Q[D+1]-Q[A+1],vz=Q[D+2]-Q[A+2],ar=.5*hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);if(l<.0015)continue;len[t]=l;tot+=cnt[t]=ar*7.5*(l>.02?1.35:1)/(l*wd(l))}
   const kk=min(1,(o.max||300000)/max(1,tot)),R=[];let ac=.5,sd=7;for(let t=0;t<T;t++){ac+=cnt[t]*kk;while(ac>=1){ac--;R.push(t)}}const rn=()=>{sd=imul(sd^sd>>>15,1|sd)+0x6D2B79F5|0;let t=imul(sd^sd>>>7,61|sd)^sd;return((t^t>>>14)>>>0)/4294967296};for(let i=R.length-1;i>0;i--){const j=floor(rn()*(i+1)),q=R[i];R[i]=R[j];R[j]=q}
@@ -128,13 +130,16 @@ const GROOM=()=>{
   return{uv,jt,wt,idx:kidx||idx,zone,pos:oP,nrm:oN,col:oC,k:K,hair:Bf,n:R.length,tot:round(tot),furV:F.reduce((a,b)=>a+(b>.5?1:0),0)}};return run};
 /* Where things are on each skin (metres, model rest pose). A new skin needs an entry:
    nose tip and pad size, eyes [x, y, half width, half height, tilt], depth of the eyes, collar line and its slope, throat, bare part of the forearm,
-   jl: how many times brighter than the fox's black leather this jacket is, for the jacket colours; tailw: the tail is a clean piece of its own, so its bone weights say what is tail, plus its bare root below this height; cloth: olive cloth touches the fur and must stay bare; sleeve: how far down the forearm the sleeve ends (0 elbow, 1 wrist), for sleeves that don't end level; crest: [height, length] of longer, more upright hair on top of the head; wool: sheepskin trim [lowest height, half width of the shirt, lowest height at the back]; ankle and boot heights, and colour fixes where the texture strays from the concept sheet */
+   jl: how many times brighter than the fox's black leather this jacket is, for the jacket colours; tailw: the tail is a clean piece of its own, so its bone weights say what is tail, plus its bare root below this height; cloth: olive cloth touches the fur and must stay bare; sleeve: how far down the forearm the sleeve ends (0 elbow, 1 wrist), for sleeves that don't end level; crest: [height, length] of longer, more upright hair on top of the head; wool: sheepskin trim [lowest height, half width of the shirt, lowest height at the back]; cap: how flat the hair on top of the head lies, so hats sit down on it; earR: ear radius, for round ears; inner: how dark the lining inside the armholes is;
+   ankle and boot heights, and colour fixes where the texture strays from the concept sheet */
 const GROOMS={
  fox_punk:{art:[0,1.19,.10,.135],nose:[-.033,1.462,.352],pad:[.02,.0155,.02],eyes:[[-.0615,1.5205,.0175,.0072,-.28],[.0195,1.5195,.0175,.0072,.28]],eyeZ:.265,collar:1.405,slope:.42,throat:1.368,cuff:[.995,1.14],ankle:.325,knee:1,boot:.245,crown:9,len:1,iris:[.62,.36,.03],atlas:2,irs:1.32,
   fix:[]},
  wolf_punk:{art:[0,1.27,.10,.145],nose:[-.055,1.584,.355],pad:[.0225,.0177,.02],eyes:[[-.0896,1.6535,.0165,.0072,-.34],[.001,1.654,.0165,.0072,.34]],eyeZ:.25,collar:1.52,slope:.4,throat:1.475,cuff:[1.064,1.205],ankle:.335,knee:0,boot:.275,crown:9,len:1.1,iris:[.6,.33,.035],atlas:2,irs:1.4,grey:1,parts:{6442:'fur',280:'metal',97:'metal'},
   fix:[{at:'nape',k:.8,l:[.04,.4],lo:[.022,.023,.027],hi:[.15,.155,.168]}]},
  meerkat_punk:{art:[0,1.17,.10,.14],nose:[-.0147,1.463,.336],pad:[.0215,.0175,.02],eyes:[[-.061,1.5305,.0165,.0085,-.5],[.0395,1.5305,.0165,.0085,.5]],eyeZ:.255,collar:1.402,slope:.42,throat:1.38,cuff:[.945,1.05],ankle:.31,knee:1,boot:.262,crown:9,len:.8,iris:[.5,.25,.03],atlas:2,irs:1.3,jl:3.6,tailw:.938,cloth:1,sleeve:.3,crest:[1.605,.034],wool:[1.14,.09,1.33],
+  fix:[]},
+ bear_punk:{art:[0,1.17,.12,.16],nose:[0,1.572,.415],pad:[.036,.031,.045],eyes:[[-.0605,1.6475,.0155,.0078,-.42],[.0605,1.6475,.0155,.0078,.42]],eyeZ:.262,inner:.72,earR:.046,collar:1.46,slope:.5,throat:1.44,cuff:[.95,1.1],ankle:.1,knee:0,boot:.16,crown:9,len:1.15,cap:[1.62,1.71,.0125],iris:[.78,.27,.02],atlas:2,irs:1.3,grey:1,
   fix:[]}};
 const GOPT=()=>{const m=k=>typeof location!=='undefined'&&new RegExp(k+'=([\\d.]+)').exec(location.search);return{len:+(m('flen')?.[1]||1),wild:+(m('fwild')?.[1]||0),max:+(m('fmax')?.[1]||300000)}};
 const groomed=async(blob,o)=>{ // decode and groom off the main thread; falls back to doing it here
