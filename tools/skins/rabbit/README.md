@@ -17,4 +17,6 @@ New here, and worth reusing for the cat:
 - **Gear** (snap.js): `WIDE` with a tall ear box lets long ears come up through every hat; `SLIM` seats the spiked collar and dog tags on a thin neck;
   `side` in `SKULL` stops the bone mask before hair that hangs beside the face; `LOWEAR` places the ear rings.
 - Ears have their own bones (`ear.L`, `ear.R`), and the pom-pom hangs on `tail.0`. Tail bands are off for her (`NOTAIL` in kit.js).
+- **`rpatch.py`** (used by `rfin.py`): small prints and patches come out of the generator as smudges that can read as something else (one looked like a
+  hate symbol). Zoom in on every one, and paint a clean print over it on the patch's own plane.
 - The generator's own metal map marks bright leather as metal. If a chain or cuff glows white on stage, look there first (`rkind.py`, `Km`).

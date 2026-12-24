@@ -78,6 +78,8 @@ f=pull(f,coat*st((h-1.44)/.02)*st((.34-sat)/.08)*st((lum(f)-.03)/.05),[1.0,.985,
 # metal
 l=lum(f);metal=nd.gaussian_filter((st((met-.35)/.3)*st((l-.13)/.08)).astype('f4'),1.0);gm=metal*bigm;f=f*(1-gm[...,None])+(l[...,None]*np.array([1.03,1.0,.95],'f4')*.50+.02)*gm[...,None]
 s_=st((spk-.3)/.4)[...,None];f=f*(1-s_)+np.array([.50,.49,.47],'f4')*(.55+1.6*l[...,None])*s_;metal=np.maximum(metal,s_[...,0])
+from rpatch import paint
+f,pc=paint(f,X,ok,lea);metal=metal*(1-pc);nm=(nm*(1-.6*pc[...,None])+flat*.6*pc[...,None]).astype('u1')
 bc=(f.clip(0,1)*255+.5).astype('u1')
 rm=rm.astype('f4');R=rm[...,1];soft=np.clip(cloth,0,1);R=np.clip(R,128,205);R=R*(1-soft)+np.maximum(R,222)*soft;R=R*(1-vest)+np.clip(R,172,212)*vest;R=R*(1-metal)+158*metal;fur=np.clip(coat+tip,0,1);R=R*(1-fur)+np.maximum(R,186)*fur;R=R*(1-hair)+np.clip(R,150,190)*hair;R=R*(1-lin)+(222*sl+185*(1-sl))*lin
 rm[...,1]=R;rm[...,2]=metal*225;rm=rm.clip(0,255).astype('u1')
