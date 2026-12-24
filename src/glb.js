@@ -11,7 +11,7 @@ const GLBX=(()=>{
    if(st===sz*n&&o0%sz===0){const C={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5122:Int16Array,5121:Uint8Array,5120:Int8Array}[a.componentType],v=new C(buf,o0,a.count*n);if(nm===1){out.set(v);return out}for(let i=0;i<v.length;i++)out[i]=v[i]/nm;return out}
    for(let k=0;k<a.count;k++)for(let c=0;c<n;c++)out[k*n+c]=dv[fn](o0+k*st+c*sz,true)/nm;return out};
   const sk=J.skins[0],names=sk.joints.map(i=>J.nodes[i].name),par=sk.joints.map(i=>sk.joints.findIndex(k=>(J.nodes[k].children||[]).includes(i))),ibm=acc(sk.inverseBindMatrices),meshes={};
-  for(const nd of J.nodes){if(nd.mesh==null)continue;J.meshes[nd.mesh].primitives.forEach((p,k)=>{const A=p.attributes;meshes[nd.name+(k?'#'+k:'')]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),kind:A._KIND!=null?(n=>acc(A._KIND).filter((_,i)=>i%n===0))(NC[J.accessors[A._KIND].type]):null,idx:Uint32Array.from(acc(p.indices)),mat:p.material||0}})}
+  for(const nd of J.nodes){if(nd.mesh==null)continue;J.meshes[nd.mesh].primitives.forEach((p,k)=>{const A=p.attributes;meshes[nd.name+(k?'#'+k:'')]={pos:acc(A.POSITION),nrm:acc(A.NORMAL),uv:acc(A.TEXCOORD_0),jt:acc(A.JOINTS_0),wt:acc(A.WEIGHTS_0),kind:A._KIND!=null?(n=>acc(A._KIND).filter((_,i)=>i%n===0))(NC[J.accessors[A._KIND].type]):null,seam:A._SEAM!=null?(n=>acc(A._SEAM).filter((_,i)=>i%n===0))(NC[J.accessors[A._SEAM].type]):null,idx:Uint32Array.from(acc(p.indices)),mat:p.material||0}})}
   const blob=t=>{if(!t)return null;const im=J.images[J.textures[t.index].source],v=J.bufferViews[im.bufferView];return new Blob([new Uint8Array(buf,bo+(v.byteOffset||0),v.byteLength)],{type:im.mimeType})};
   // per material: base colour, normal map, and ORM (occlusion R, roughness G, metallic B, as Blender writes it into metallicRoughnessTexture)
   const mats=(J.materials||[{}]).map(mt=>{const pb=mt.pbrMetallicRoughness||{};return{img:blob(pb.baseColorTexture),nrm:blob(mt.normalTexture),orm:blob(pb.metallicRoughnessTexture||mt.occlusionTexture),ao:!!mt.occlusionTexture}});
@@ -51,6 +51,8 @@ const GLBX=(()=>{
  // shk: how much of the upper arm's turn the shoulder takes along (.25 for the others; a vest hung on the ribs wants less);
  // grip: where a drumstick lies in a hand bigger than the game's own (between his thumb and fingertips);
  // leg, hy and dn: shorter legs, hip joints lower on the body, and how far the rest of the body comes down on them when standing
+ // _SEAM: how far a point is from the edge of a sleeveless jacket's armhole, in metres (+ = jacket), so its dye ends in a smooth line and not at the nearest triangle
+ const SEAM=d=>Math.max(0,Math.min(1,.5+d/.010));
  const BROAD={bear_punk:{sw:.05,shk:.08,mz:.26,leg:.80,hy:-.037,dn:.16,fy:-.25,grip:[0,.153,.057]}};
  const ZONE=(m,P,open,hem=0,long=null)=>{const{names}=P,{rinv}=KIN,hd=n=>{const j=names.indexOf(n);if(j<0)return[0,0,0];const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]},n=m.pos.length/3,o=new Float32Array(n*2),kind=names.map(x=>/^(head|jaw|ear)/.test(x)?1:/^tail/.test(x)?2:/^(upper_arm|forearm|hand)/.test(x)?3:/^(spine|chest|shoulder|neck)/.test(x)?4:/^hips/.test(x)?5:0),hp=hd('hips'),
   arm=['L','R'].map(s=>{const e=hd('forearm.'+s),h=hd('hand.'+s),d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return{e,d:d.map(v=>v/l)}});
@@ -150,8 +152,8 @@ const GLBX=(()=>{
   const{rinv}=KIN,rest=P.names.map((_,j)=>{const w=rinv(Array.from(P.ibm.slice(j*16,j*16+16)));return[w[12],w[13],w[14]]}),of=file==='body'&&OUTFIT[set],pieces=[];
   const add=async(P,T,set,G)=>{for(const[name,m]of Object.entries(P.meshes)){if(G?.mirror&&!/groom=off/.test(location.search))MIRROR(m,P,G.mirror);let zone=file==='body'?ZONE(m,P,OPEN[set]||0,HEM[set],LONG[set]):null,gr=null;
    // clothes keep their own colours: only the coat showing at the neck takes a fur dye
-   if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1||m.kind[i]===6?1:0;zone[i*2+1]=OUTFIT[set]?0:m.kind[i]===3||m.kind[i]===7?zone[i*2+1]:0}
-   if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
+   if(zone&&m.kind)for(let i=0;i<m.kind.length;i++){zone[i*2]=m.kind[i]===1||m.kind[i]===6?1:0;zone[i*2+1]=OUTFIT[set]?0:m.seam&&m.seam[i]<.03?SEAM(m.seam[i]):m.kind[i]===3||m.kind[i]===7?zone[i*2+1]:0}
+   if(G&&P.mats[m.mat].img&&!/groom=off/.test(location.search)){try{gr=await groomed(P.mats[m.mat].img,{pos:m.pos,nrm:m.nrm,uv:m.uv,jt:m.jt,wt:m.wt,idx:m.idx,kind:m.kind,seam:m.seam,names:P.names,rest,zone,c:G,...GOPT()});for(const k of['pos','nrm','uv','jt','wt','idx'])m[k]=gr[k];zone=gr.zone}catch(e){console.error('groom',e)}}
    pieces.push({name,...upload(m,gloss,/^underarm/.test(name)?null:LAYER[file]?.(m,P.names),zone,gr),hb:gr?.hair,...T[m.mat],g:gr?G:null,pri:1,lea:LEATHER.has(file)})}};
   await add(P,T,set,file==='body'&&GROOMS[of?of.of:set]);
   if(of){const B=await geo(of.of,file);delete gc[of.of+file];delete raw[of.of+file];await add(B,await maps(B),of.of,{...GROOMS[of.of],keep:of})}

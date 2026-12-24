@@ -19,6 +19,9 @@ const BROW={bear_punk:.17};
 const NECK={bear_punk:{w:1.35,y:.120,dip:.105,z:0,in:.20}};
 // small round ears low on the side of the head: [bottom, top, furthest back, furthest out] of the rim the rings go through (tall pointed ears are found by themselves)
 const LOWEAR={meerkat_punk:[.012,.088],bear_punk:[.090,.150,-.21,.20]};
+// the bone mask on a broad face: line = its outline seen from the side [forward, up], top and arch = the brow, nose = the nose hole (half width, height, depth, shift), teeth = [out, back, down from the nose], ties = [height, where it starts round the head]
+const SKULL={bear_punk:{line:[[.20,-.118],[.12,-.120],[.060,-.117],[.026,-.108],[.004,-.085],[-.022,-.067],[-.055,-.052],[-.072,-.036],[-.058,-.024],[-.034,-.016],[-.024,.004],[-.030,.026],[-.044,.046],[-.050,.066],[-.040,.105],[.20,.105]],
+  top:.084,arch:2.2,arch_:-.036,nose:[.040,.036,.055,-.002],teeth:[.014,-.030,.038],ties:[[.050,.88],[-.036,1.27]],box:[-.150,-.142,-.095,.150,.100,.165]}};
 // a skull of another shape: x, z = scale across and front to back, h = scale in height, dx, dz = shift, y = height of the sweatband over the eyes, roll = lean to the side (as the head itself leans), tilt = lean back.
 // The ear holes are cut on the skull as seen through that scale, so the hat is made to measure and not stretched afterwards
 const wide=(o,L)=>Object.fromEntries(Object.entries(L).map(([k,[x,z,h,y,dz=o.dz]])=>[k,{...o,x,z,h,y,dz}]));
@@ -284,23 +287,28 @@ const PIECE={
    const M=pack(v,ix,HEAD,lf),f=new Float32Array(M.v);for(let k=0,j=0;j<=J;j++)for(let i=0;i<=U;i++,k++){const a=i/U*2*PI,rr=j<3?1.02:cos((j-2)/(J-2)*PI/2);f[k*18+12]=cos(a)*rr+(q>0?10:20);f[k*18+13]=sin(a)*rr;f[k*18+14]=0}
    L.push(M)}return L},
  /* half a skull: a cracked bone faceplate over brow, sockets and muzzle, the jaw left free to scream */
- skull:(F,o)=>{const[,ny,nzz]=F.nose,bone=H(o.c||'#d8ceb4'),dirt=H('#2a1d12'),E=F.eye,L=[],
-   edge=(x,y,z)=>{const X=abs(x);// lower edge: along the lip, up across the cheekbone, over the brow
+ skull:(F,o)=>{const[,ny,nzz]=F.nose,bone=H(o.c||'#d8ceb4'),dirt=H('#2a1d12'),E=F.eye,L=[],W=SKULL[F.k],
+   // cut like a real skull seen from the side: along the lip, up under the cheek, back along the cheekbone to a point, in behind the socket and round over the brow
+   OL=W&&(Q=>{const n=Q.length,o=[];for(let i=0;i<n;i++){const s=crv([Q[(i+n-1)%n],Q[i],Q[(i+1)%n],Q[(i+2)%n]],15);o.push(...s.slice(5,10))}return o})(W.line),
+   line=(z,y)=>{let d=9,c=-1;for(let i=0,n=OL.length;i<n;i++){const a=OL[i],b=OL[(i+1)%n],ez=b[0]-a[0],ey=b[1]-a[1],wz=z-a[0],wy=y-a[1],t=cl((wz*ez+wy*ey)/(ez*ez+ey*ey));d=min(d,hypot(wz-ez*t,wy-ey*t));if(a[1]>y!==b[1]>y&&z<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=-c}return d*-c},
+   edge=W?(x,y,z)=>sx(line(z,y),y-W.top+W.arch*x*x,.012):(x,y,z)=>{const X=abs(x);// lower edge: along the lip, up across the cheekbone, over the brow
      const lo=ny-.012+.30*max(0,.03-z)*ss(.0,.05,X)*.0-.0,back=-.052+.35*max(0,y-.02)-.25*max(0,-.03-y),top=.082-1.6*X*X;return max(max(lo-y,back-z),y-top)},
    sock=(x,y,z)=>{let b=9;for(const q of[0,1]){const e=E[q],s=q?1:-1,u=(x-e[0])*s,v=y-e[1],a=.30,c=cos(a),n=sin(a),U=u*c+v*n,V=-u*n+v*c;b=min(b,hypot((U-.002)/.0265,V/.0195)-1)}return b},
-   f=(x,y,z)=>{const s=F.sd(x,y,z);if(s>.045||z<-.10)return max(.02,s-.02);const X=abs(x),k=sock(x,y,z),np=hypot((x-0)/.0245,(y-ny-.001)/.0205,(z-nzz)/.032)-1;
+   f=(x,y,z)=>{const s=F.sd(x,y,z);if(s>.045||z<-.10)return max(.02,s-.02);const X=abs(x),k=sock(x,y,z),np=W?hypot(x/W.nose[0],(y-ny-W.nose[3])/W.nose[1],(z-nzz)/W.nose[2])-1:hypot((x-0)/.0245,(y-ny-.001)/.0205,(z-nzz)/.032)-1;
      let h=.0082;h+=.0062*Math.exp(-pow((k-.22)/.20,2));h+=.0058*Math.exp(-pow((y+.030+.10*(X-.05))/.012,2))*ss(.045,.062,X);h+=.0052*Math.exp(-X*X/.00016)*ss(-.02,.02,y)*ss(.09,.05,y);h-=.0032*Math.exp(-X*X/.0000035)*(z>.0?1:.7);h+=.0022*(vn(x*70,y*70,z*70)-.5)*2;
      // hollows at the temples and beside the nose
      h-=.0036*Math.exp(-(pow((X-.030)/.010,2)+pow((y+.034)/.014,2)))*(z>.0?1:0);
+     // cheekbone standing out over a hollow cheek, a heavy brow, and an edge that thins out to nothing
+     if(W){const e=edge(x,y,z),t=ss(.05,-.02,z),yc=mix(-.052,W.arch_,t);h+=.0075*Math.exp(-pow((y-yc)/.0095,2))*ss(.050,.075,X)*ss(.10,.05,z);h-=.0045*Math.exp(-pow((y-yc+.026)/.013,2))*ss(.050,.070,X);h+=.0060*Math.exp(-pow((y-.036-.12*(.06-X))/.010,2))*ss(.012,.035,X)*ss(.105,.085,X);h=mix(.0042,max(h,.0046),ss(0,-.011,e))}
      const cr1=ridge(x*26+3,y*26,z*26+1);h-=.0050*ss(.93,.995,cr1)*ss(.35,.7,vn(x*12,y*12,z*12+4));
      let q=max(s-h,-(s-.0022));q=max(q,edge(x,y,z)-.0016*(vn(x*160,y*160,z*160)-.5));q=sx(q,-k*.021,.004);q=sx(q,-np*.020,.003);return q*.85},
    lit=(x,y,z)=>{const s=F.sd(x,y,z),k=sock(x,y,z),c1=ss(.90,.99,ridge(x*26+3,y*26,z*26+1))*ss(.35,.7,vn(x*12,y*12,z*12+4)),g=.80+.35*vn(x*45,y*45,z*45)+.12*(vn(x*260,y*260,z*260)-.5),d=cl(c1*.95+.75*ss(.16,.0,k)+.55*ss(.0062,.0035,s)+.35*ss(.62,.85,vn(x*30+7,y*30,z*30)));return[...bone.map((v,i)=>mix(v*g,dirt[i]*g,d)),0,1.62,0]};
-  L.push(net([-.115,ny-.03,-.10,.115,.095,.115],.0017,f,lit,HEAD,{local:lf,occ:(x,y,z)=>min(f(x,y,z),F.sd(x,y,z))}));
+  L.push(net(W?W.box:[-.115,ny-.03,-.10,.115,.095,.115],.0017,f,lit,HEAD,{local:lf,occ:(x,y,z)=>min(f(x,y,z),F.sd(x,y,z))}));
   // teeth along the lip: a pair of long canines, then smaller ones running back
-  const T=[],tk=hard('#e2d8bd',.42),tr_=hard('#8a7450',.6);for(const q of[1,-1])for(const[x,z,l,w]of[[.0075,nzz-.004,.009,.0028],[.0175,nzz-.010,.024,.0048],[.0270,nzz-.022,.011,.0036],[.0335,nzz-.034,.013,.0040],[.0400,nzz-.047,.012,.0040],[.0465,nzz-.060,.010,.0038]]){const p=F.hit([0,ny-.010,z-.02],[q*x,0,.02+(z>nzz-.012?.01:0)],.0058,.2);const n=[8,6,4,2,0];T.push(...tube(crv([add(p,[0,.004,0]),p,add(p,[q*.0004,-l*.55,.0015]),add(p,[-q*.0010,-l,-.0010])],12),u=>w*pow(max(0,1-u*u*.97),.75)+.0002,12,u=>u<.3?tr_:tk))}
+  const T=[],tk=hard('#e2d8bd',.42),tr_=hard('#8a7450',.6);for(const q of[1,-1])for(const[x,z,l,w]of[[.0075,nzz-.004,.009,.0028],[.0175,nzz-.010,.024,.0048],[.0270,nzz-.022,.011,.0036],[.0335,nzz-.034,.013,.0040],[.0400,nzz-.047,.012,.0040],[.0465,nzz-.060,.010,.0038]].map(t=>W?[t[0]+W.teeth[0],t[1]+W.teeth[1]-t[0]*.55,t[2]*1.35,t[3]*1.35]:t)){const p=F.hit([0,ny-(W?W.teeth[2]:.010),z-.02],[q*x,0,.02+(z>nzz-.012?.01:0)],W?.0030:.0058,.2);const n=[8,6,4,2,0];T.push(...tube(crv([add(p,[0,.004,0]),p,add(p,[q*.0004,-l*.55,.0015]),add(p,[-q*.0010,-l,-.0010])],12),u=>w*pow(max(0,1-u*u*.97),.75)+.0002,12,u=>u<.3?tr_:tk))}
   L.push(poly(T,HEAD,lf,1));
   // leather thongs tie it on behind the head
-  const S_=[];for(const y0 of[.048,-.028]){const N=70,Q=[];for(let i=0;i<=N;i++){const a=.95+i/N*(2*PI-1.9);Q.push(F.hit([0,mix(y0,y0*.4-.006,sin(i/N*PI)),-.1],[sin(a),0,cos(a)],.0036,.28))}for(let k=0;k<7;k++)for(let i=1;i<N;i++)Q[i]=Q[i].map((v,j)=>(Q[i-1][j]+v*2+Q[i+1][j])/4);const M=Q.map(p=>F.gr(...p,.014));for(let k=0;k<4;k++)for(let i=1;i<N;i++)M[i]=nz3(M[i].map((v,j)=>M[i-1][j]+v*2+M[i+1][j]));S_.push(...sweep(Q,M,band(.0085,.0024,.0007),LTH));for(const i of[1,N-1])S_.push(...move(rivet(.0040,DRK),add(Q[i],M[i],.0030),M[i]))}
+  const S_=[];for(const[y0,a0]of W?W.ties:[[.048,.95],[-.028,.95]]){const N=70,Q=[];for(let i=0;i<=N;i++){const a=a0+i/N*(2*PI-2*a0);Q.push(F.hit([0,mix(y0,y0*.4-.006,sin(i/N*PI)),-.1],[sin(a),0,cos(a)],W?.0036+.0046*ss(7,2,min(i,N-i)):.0036,.28))}for(let k=0;k<7;k++)for(let i=1;i<N;i++)Q[i]=Q[i].map((v,j)=>(Q[i-1][j]+v*2+Q[i+1][j])/4);const M=Q.map(p=>F.gr(...p,.014));for(let k=0;k<4;k++)for(let i=1;i<N;i++)M[i]=nz3(M[i].map((v,j)=>M[i-1][j]+v*2+M[i+1][j]));S_.push(...sweep(Q,M,band(.0085,.0024,.0007),LTH));for(const i of[1,N-1])S_.push(...move(rivet(.0040,DRK),add(Q[i],M[i],.0030),M[i]))}
   L.push(poly(S_,HEAD,lf,1));return L},
  /* a ring through the nose and studs over the brow */
  pierce:(F,o)=>{const k=metal(o.c||'#c3c6cc',.2),T=[],[,ny,nzz]=F.nose,c=[0,ny-.0125,nzz-.001],r=.0098,P=[];let z=c[2];while(F.sd(0,ny-.012,z)>-.001&&z>.02)z-=.001;c[2]=z+.0035;for(let i=0;i<=30;i++){const a=-PI/2+.42+i/30*(2*PI-.84);P.push([cos(a)*r*.98,c[1]-.0035+sin(a)*r,c[2]+.0015-.0035*sin(a)])}T.push(...tube(P,.00165,12,k));const ball=r=>lath([[0,-r],[r*.5,-r*.866],[r*.866,-r*.5],[r,0],[r*.866,r*.5],[r*.5,r*.866],[0,r]],16,k);for(const p of[P[0],P[30]])T.push(...move(ball(.0030),p,[0,1,0]));
