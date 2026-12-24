@@ -159,9 +159,29 @@ float gao=1.,lq=0.,lr=.6;vec3 n0=n;if(gnx>.5){vec3 d1=dFdx(W),d2=dFdy(W);vec2 u1
  if(mode>.5){o=vec4(clamp(col,0.,60.),1.)*smoothstep(fd,fd*.82,W.z);return;}
  float dist=length(eye-W);col=mix(col,fog,1.-exp(-max(0.,dist-5.)*fd));o=vec4(clamp(col,0.,60.),al);}`;
 /* --- skins: whole Tripo characters. Every pixel is fur, leather, cloth or metal, and each answers light in its own way (see groom.js) --- */
-const VSM=VSK.replace('in vec3 p,n;','in vec4 z;out vec4 K;in vec3 p,n;').replace('C=vec4(c.rgb','K=z;C=vec4(c.rgb');
+// hair of the head swings (swy, in the model's own frame): the further down it hangs, the further it goes. m.y says how much of a point is hair
+const HANG=`uniform vec3 swy;uniform vec2 hng;float hang(float y){float k=clamp((hng.x-y)/max(hng.x-hng.y,1e-4),0.,1.);return k*k*(1.5-.5*k);}`;
+const VSM=HANG+VSK.replace('in vec3 p,n;','in vec4 z;out vec4 K;in vec3 p,n;').replace('C=vec4(c.rgb','K=z;C=vec4(c.rgb').replace('vec4 q=vec4(p,1.);','vec4 q=vec4(p+(pri>.5?swy*hang(p.y)*m.y:vec3(0.)),1.);');
+/* Long hair (locks): every strand is a curve through many points, from the parting to its tip (made by tools/skins/rabbit/hstr.py, stored in the model file).
+   One instance draws the stretch between points n and c, bent smoothly by their neighbours p and m, as a ribbon turned to the camera.
+   w of a point = 256 x how far along the strand it is (0..255) + the strand's own random number */
+const VSL=HANG+`in vec4 p,n,c,m,i0,i1;uniform mat4 VP;uniform vec4 hB[3];uniform vec3 eye,lo,ex;uniform float seg,fat,px,wind,T,wid;out vec3 W,N,TT,O;out vec3 H;
+void main(){float tb=floor(n.w/256.),tc=floor(c.w/256.),rn=mod(n.w,256.)/255.;if(tb>=tc){gl_Position=vec4(2.,2.,2.,1.);return;}int id=gl_VertexID;float u=float(id>>1)/seg,sd=float(id&1)*2.-1.,t=mix(tb,tc,u)/255.;
+ vec3 A=p.xyz,B=n.xyz,C=c.xyz,D=m.xyz,q=.5*(2.*B+(C-A)*u+(2.*A-5.*B+4.*C-D)*u*u+(3.*B-A-3.*C+D)*u*u*u),tg=.5*((C-A)+2.*(2.*A-5.*B+4.*C-D)*u+3.*(3.*B-A-3.*C+D)*u*u);q=lo+ex*q/65535.;tg=ex*tg;if(dot(tg,tg)<1e-6)tg=vec3(0.,-1.,0.);
+ O=q;q+=swy*hang(q.y)+wind*t*t*.0024*vec3(sin(T*1.9+q.x*20.+rn*2.5),0.,cos(T*1.6+q.y*14.+rn*3.));vec3 nn=mix(i0.xyz,i1.xyz,u);vec4 Q=vec4(q,1.);W=vec3(dot(hB[0],Q),dot(hB[1],Q),dot(hB[2],Q));TT=normalize(vec3(dot(hB[0].xyz,tg),dot(hB[1].xyz,tg),dot(hB[2].xyz,tg)));N=normalize(vec3(dot(hB[0].xyz,nn),dot(hB[1].xyz,nn),dot(hB[2].xyz,nn)));
+ vec3 V=eye-W;float ds=length(V);V/=ds;vec3 S=normalize(cross(TT,V));float w=wid*(.7+.6*fract(rn*5.3))*fat*(.45+.55*smoothstep(0.,.05,t))*(1.-.82*t*t*t);w=max(w,ds*px*.5*(1.-.35*t));W+=S*sd*w;N=normalize(N+S*sd*.35);H=vec3(t,rn,mix(i0.w,i1.w,u));gl_Position=VP*vec4(W,1.);}`;
+// light runs along hair in two bands: a white one off the surface, nearer the tip, and a broader one in the hair's own colour that has passed through it
+const FSL=`in vec3 W,N,TT,O,H;out vec4 o;uniform vec3 eye,kd,kc,amb,gnd,fog,lp[4],lc[4],rim,hcR,hcT;uniform float fd,shOn,lod,flip;uniform mat4 SM;uniform sampler2DShadow sh;
+@HELP@
+float ban(vec3 t,vec3 h,float p){float d=dot(t,h);return pow(max(0.,1.-d*d),p);}
+void main(){vec3 n=normalize(N),v=normalize(eye-W),t=normalize(TT);if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);float r=H.y,r2=fract(r*7.31),r3=fract(r*17.7);
+ vec3 a=mix(hcR,hcT,smoothstep(.0,.42,H.x+.16*(r2-.5)));a*=mix(.68+.58*r3,1.,lod*.5);a=mix(a,a*vec3(.80,.73,.64),step(.80,r2)*.55*(1.-lod*.5));float fold=mix(.20,1.,smoothstep(.30,.95,H.z));a*=mix(vec3(fold*.95,fold*.87,fold*.80),vec3(1.),fold);
+ float ao=mix(.55,1.,fold);float s=1.;if(shOn>.5&&flip<.5){@SHADOW@}
+ vec3 t1=normalize(t+n*(.10+.10*(r3-.5))),t2=normalize(t-n*(.13+.16*(r2-.5)));float b0=max(0.,(dot(n,kd)+.30)/1.30);vec3 D=mix(gnd,amb,n.y*.5+.5)*ao*.95+kc*(b0*b0*.80*s+.10*ao),h=normalize(kd+v),S=kc*s*sqrt(b0)*(ban(t1,h,140.)*.20+a*ban(t2,h,30.)*.85);
+ for(int i=0;i<4;i++){vec3 d=lp[i]-W;float f=1./(1.+dot(d,d)*.13);d=normalize(d);float w=max(0.,dot(n,d)*.74+.26);D+=lc[i]*w*w*f*.86;h=normalize(d+v);S+=lc[i]*f*w*(ban(t1,h,120.)*.17+a*ban(t2,h,24.)*.7);S+=lc[i]*f*pow(max(0.,-dot(v,d)*.7+.3),3.)*pow(1.-abs(dot(n,v)),2.)*a*.5;}
+ float F=pow(1.-max(dot(n,v),0.),4.);vec3 col=a*D+S*ao+rim*F*a*.5*ao;float dist=length(eye-W);col=mix(col,fog,1.-exp(-max(0.,dist-5.)*fd));o=vec4(clamp(col,0.,60.),1.);}`.replace('@HELP@',FS.slice(FS.indexOf('const vec2 PO[12]'),FS.indexOf('float n3(vec3 p)'))).replace('@SHADOW@',FS.slice(FS.indexOf('vec4 q=SM*'),FS.indexOf('}}',FS.indexOf('vec4 q=SM*'))+1));
 // where a pose stretches the skin (an armpit under a raised arm) the bent normals can point clean away from the surface and light it like a rim: there the surface's own direction takes over
-const FM=`in vec3 W,N,O,Z;in vec4 C,K;in vec2 M;flat in float E;in float A;out vec4 o;uniform vec3 eye,kd,kc,amb,gnd,fog,lp[4],lc[4],rim,iris;uniform float fd,flip,shOn,lod;uniform mat4 SM;uniform sampler2DShadow sh;uniform sampler2DArray dt;uniform sampler2D gt,gn;uniform vec4 fdy,hdy,nosA;uniform vec4 nosT;uniform vec2 eyT;uniform float atl,irs,igl,vlv;uniform vec4 gog;uniform sampler2D bpt;
+const FM=`in vec3 W,N,O,Z;in vec4 C,K;in vec2 M;flat in float E;in float A;out vec4 o;uniform vec3 eye,kd,kc,amb,gnd,fog,lp[4],lc[4],rim,iris;uniform float fd,flip,shOn,lod;uniform mat4 SM;uniform sampler2DShadow sh;uniform sampler2DArray dt;uniform sampler2D gt,gn;uniform vec4 fdy,hdy,nosA;uniform vec4 nosT;uniform vec2 eyT;uniform float atl,irs,igl,vlv;uniform vec4 gog;uniform float pullO;uniform sampler2D bpt;
 ${NOISE}
 ${MARKG}
 ${MARKP}
@@ -172,6 +192,8 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  vec2 ux=dFdx(Z.xy)*4096.,uy=dFdy(Z.xy)*4096.;float ml=.5*log2(max(max(dot(ux,ux),dot(uy,uy)),1e-6)),far=smoothstep(1.1+atl,2.6+atl,ml);if(Z.x<0.)far=1.;vec3 tx=pow(textureLod(gt,Z.xy,clamp(ml-.4,0.,2.+atl)).rgb,vec3(2.2)),a;if(Z.x<0.)tx=C.rgb;a=mix(tx,C.rgb,far);
  float fur=K.x,cav=K.z,ed=K.w,l=dot(tx,vec3(.3,.59,.11));vec3 raw=a;a=mix(a,C.rgb,fur*.95);
  if(far<.99){vec3 d1=dFdx(W),d2=dFdy(W),p2=cross(d2,n),p1=cross(n,d1);vec2 u1=dFdx(Z.xy),u2=dFdy(Z.xy);vec3 tg=p2*u1.x+p1*u2.x,bt_=p2*u1.y+p1*u2.y;float iv=inversesqrt(max(max(dot(tg,tg),dot(bt_,bt_)),1e-20));vec3 tn=textureLod(gn,Z.xy,clamp(ml-.4,0.,2.+atl)).rgb*2.-1.;tn.y=-tn.y;tn.xy*=(1.-far)*(1.-fur)*1.15;n=normalize(mat3(tg*iv,bt_*iv,n)*tn);if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);}
+ // where long hair swings away from the head the skin between them is pulled out: that is the shade under the hair, not hair
+ if(M.y>.003&&fur>.2&&pullO>.5){float q=(length(dFdx(W))+length(dFdy(W)))/max(length(dFdx(O))+length(dFdy(O)),1e-6);a=mix(a,vec3(.030,.027,.026),smoothstep(1.12,1.6,q));}
  float mx=max(raw.r,max(raw.g,raw.b))+1e-4,st=(mx-min(raw.r,min(raw.g,raw.b)))/mx,ky=min(K.y*1.275,1.),lea=ky*(1.-fur),clo=(1.-ky)*(1.-fur),met=lea*smoothstep(.24,.42,l)*(1.-far)*smoothstep(.9,.5,st)*smoothstep(.55,.85,ed)*.8;float mk=smoothstep(.9,.96,K.y)*(1.-fur);met=max(met,mk*.9);
  // snap-on gear says outright what it is made of: M.x = 1 + roughness
  float sn=step(1.,M.x)*step(M.x,2.5);if(sn>.5){lea=clo=0.;met=mk;}
@@ -223,7 +245,7 @@ void main(){if(flip>.5&&W.y>.0)discard;vec3 n=normalize(N),v=normalize(eye-W);bo
  if(wet>0.){vec3 rl=reflect(-v,n);col+=wet*(vec3(1.5,1.45,1.35)*smoothstep(.93,.965,dot(rl,normalize(vec3(-.42,.6,.68))))+vec3(.35,.4,.5)*smoothstep(.97,.985,dot(rl,normalize(vec3(.6,.25,.75)))))*.9;}
  float dist=length(eye-W);col=mix(col,fog,1.-exp(-max(0.,dist-5.)*fd));o=vec4(clamp(col,0.,60.),1.);}`
  .replace('@HELP@',FS.slice(FS.indexOf('const vec2 PO[12]'),FS.indexOf('float seg(vec2 p'))+['vec3 bmp(','vec2 cel(','float rdg(','vec3 dtl(','float ggx(','vec2 envB(','vec3 env(','vec3 tone(','vec3 dye('].map(k=>{const i=FS.indexOf(k);let d=0,j=FS.indexOf('{',i);for(;;j++){if(FS[j]==='{')d++;if(FS[j]==='}'&&!--d)break}return FS.slice(i,j+1)}).join('\n')).replace('@SHADOW@',FS.slice(FS.indexOf('vec4 q=SM*'),FS.indexOf('}}',FS.indexOf('vec4 q=SM*'))+1));
-const PM=prog(VSM,FM),P0=prog(VS,FS),P2=prog(VSK,FS),PH=prog(VSH,'#define HAIR\n'+FS.replace('//@MARK@',()=>NOISE+MARKG+MARKP).replace(NOISE+'\n',()=>'\n')),PS2=prog(`in vec3 p;in vec4 i1,i2;uniform mat4 VP;uniform vec4 B[192];void main(){vec4 q=vec4(p,1.);vec3 W=vec3(0.);for(int i=0;i<4;i++){float w=i2[i];int j=int(i1[i]+.5)*3;W+=w*vec3(dot(B[j],q),dot(B[j+1],q),dot(B[j+2],q));}gl_Position=VP*vec4(W,1.);}`,`void main(){}`),PS=prog(`in vec3 p;in vec4 i0,i1,i2;uniform mat4 VP;void main(){vec4 q=vec4(p,1.);gl_Position=VP*vec4(dot(i0,q),dot(i1,q),dot(i2,q),1.);}`,`void main(){}`);
+const PM=prog(VSM,FM),PL=prog(VSL,FSL),P0=prog(VS,FS),P2=prog(VSK,FS),PH=prog(VSH,'#define HAIR\n'+FS.replace('//@MARK@',()=>NOISE+MARKG+MARKP).replace(NOISE+'\n',()=>'\n')),PS2=prog(`in vec3 p;in vec4 i1,i2;uniform mat4 VP;uniform vec4 B[192];void main(){vec4 q=vec4(p,1.);vec3 W=vec3(0.);for(int i=0;i<4;i++){float w=i2[i];int j=int(i1[i]+.5)*3;W+=w*vec3(dot(B[j],q),dot(B[j+1],q),dot(B[j+2],q));}gl_Position=VP*vec4(W,1.);}`,`void main(){}`),PS=prog(`in vec3 p;in vec4 i0,i1,i2;uniform mat4 VP;void main(){vec4 q=vec4(p,1.);gl_Position=VP*vec4(dot(i0,q),dot(i1,q),dot(i2,q),1.);}`,`void main(){}`);
 const QV=`out vec2 u;void main(){u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(u*2.-1.,.9999,1.);}`;
 const PK=prog(QV,`in vec2 u;out vec4 o;uniform vec3 a,b;uniform float kind,T,asp,pan;uniform vec3 mr,mu,mf;uniform sampler2D mt;${NOISE}
 // the festival's landscape, looked up by view direction. The picture is finished (tone mapped), so it is taken back to scene light first; above and below it the edge row carries on, softened

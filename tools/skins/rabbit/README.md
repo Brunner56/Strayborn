@@ -9,7 +9,14 @@ For a change to materials only, `go.sh` is enough. No new bake is needed while t
 
 New here, and worth reusing for the cat:
 - **`_KIND` 8 and 9** (`rkind.py`): 8 is leather that never takes the jacket colour (gloves, belt, boots, knee patches, choker), 9 is blonde hair of the head.
-- **Hair of the head** (`mane` in `GROOMS`, groom.js): where it is parted and how long the locks are. The strands lie close, with little curl, and take no fur dye.
+- **Long hair** (Alex's request: soft, layered, platinum). Fur strands, however long, look like straw on a head of hair. So the model file carries its own long
+  strands: about 9,700 curves from the parting to the tips, traced over the generator's sculpted locks. Order, after `go.sh`: `hf1.py` (cuts the hair out of the
+  full source model), `hf2.py` (which way it runs: along the ridges, away from the parting `PART`), `hf3.py` (traces and tidies the strands), `hput.py in.glb out.glb`
+  (stores them in the GLB as `extras.hair`; keep the GLB without strands, `body_nohair.glb`, as the input). `hprev.py` draws a quick preview.
+  In the game they are drawn by `locks` in gfx2.js (shader `VSL`/`FSL` in gfx.js), cut at the edge of hats and masks by `locksTrim`, and swung by `swing`.
+  Per skin, `GROOMS` needs `hc` (root and tip colour) and `swing`. For the cat: mark her hair as `_KIND` 9, set `PART`, run the four scripts.
+- `_KIND` -1 (set by `hput.py`) is coat at the edge of the hair, where no strand runs.
+- `mane` in `GROOMS` is still needed for hair without strands, and as the switch for hair of the head.
 - **Face** (`GROOMS`): `lash` grows eyelashes along the upper lids, `pup` widens the pupils, `side` draws in the outer half of the iris (eyes round the side
   of the head smear without it), `noseC` is a pink nose.
 - **Coat**: `nk` keeps the throat short so a choker shows, `earL` and `earY` keep long or folded ears short-haired, `fing` the fingers, `pom` is a pom-pom tail.
