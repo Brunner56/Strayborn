@@ -10,7 +10,7 @@ const ZOO={
  panther:{n:'Panther',at:3,fur:'#23202e',lt:'#3b3648',ml:.08,mw:.088,ear:'cat',eye:'#8dff5a',tail:.8,d:'Velvet and claws'},
  ram:{n:'Ram',at:4,fur:'#cfc6b4',lt:'#efe9dc',ml:.135,mw:.085,ear:'side',horn:'ram',eye:'#ffb21a',tail:.2,d:'Headbangs for real'},
  lion:{n:'Lion',at:5,fur:'#c4883a',lt:'#f0d9a8',ml:.11,mw:.094,ear:'rd',mane:'#5a2a10',big:1.06,eye:'#ffcf3a',tail:.7,d:'Rock royalty'},
- hell:{n:'Hellhound',at:6,fur:'#1b151a',lt:'#4a1a12',ml:.18,mw:.08,ear:'pt',horn:'hell',eye:'#ff3a10',eg:3,tuft:7,th:'#ff5a14',tail:1.1,d:'Came up from below to play'}};
+ cat:{n:'Cat',at:6,fur:'#1b1a20',lt:'#f0eeea',hair:{m:'death',c:'#5a2a8e'},pierce:1,ml:.085,mw:.07,ear:'cat',eye:'#c8cf4a',nose:'#c47a78',slim:.92,tuft:3,tail:1,d:'Nine lives, all of them loud'}};
 // options: [id, name, price, properties]
 const FUR=['#c8521c','#a07e58','#757a88','#a87f56','#3a3238','#e6dccb'].map((c,i)=>['f'+i,['Rust','Sand','Slate','Hazel','Charcoal','Cream'][i],0,{c}]).concat([['f6','Blood red',180,{c:'#9c1420'}],['f7','Midnight blue',180,{c:'#23356e'}],['f8','Toxic green',450,{c:'#4fae2a'}],['f9','Royal purple',450,{c:'#6a2fb0'}],['f10','Hot pink',450,{c:'#e0368c'}],['f11','Ghost white',1200,{c:'#f4f6fb'}],['f12','Void black',2400,{c:'#0b0a10'}],['f13','Solid gold',8000,{c:'#e0a028',fx:'gold'}]]);
 const LOOK={
@@ -99,5 +99,6 @@ const HOUSE={g:['meerkat',[{shirt:'c0',pants:'n0'},{shirt:'c1',pants:'n2',shoes:
 const house=(p,t)=>(p=p==='g'&&S.car?.animal==='meerkat'&&S.car.part!=='g'?'g2':p,{animal:HOUSE[p][0],eq:{...fresh(HOUSE[p][0]),...HOUSE[p][1][t]},npc:1});
 const RANK=[[0,'Broke nobody'],[4,'Garage hopeful'],[10,'Bar regular'],[20,'Local name'],[32,'Theatre act'],[46,'Festival favourite'],[60,'Headliner'],[90,'Complete rockstar']],rankOf=c=>RANK.reduce((a,r,i)=>total(c)>=r[0]?i:a,0),tierOf=c=>c?Math.min(3,rankOf(c)/2|0):2;
 const charBy=id=>(S.chars||[]).find(c=>c.id===id)||null,zoo=a=>!ZOO[a].at||(S.zoo||[]).includes(a),owns=(c,s,o)=>!o[2]||(o[3]?.need?done(c,o[3].need):!!c.own?.[o[0]]);
-function rebind(){S.chars??=[];if(S.car&&!S.car.id){const c=S.car,a={g:'rabbit',b:'wolf',d:'meerkat',v:'fox'}[c.part]||'fox';Object.assign(c,{id:'c'+Date.now().toString(36),animal:a,eq:fresh(a),own:{},who:'The Original'});S.chars.push(c);S.cur=c.id}S.car=charBy(S.cur)}
+function rebind(){S.chars??=[];for(const c of S.chars)if(c.animal==='hell')c.animal='cat';if(S.zoo)S.zoo=S.zoo.map(a=>a==='hell'?'cat':a); // the hellhound gave its place to the cat
+ if(S.car&&!S.car.id){const c=S.car,a={g:'rabbit',b:'wolf',d:'meerkat',v:'fox'}[c.part]||'fox';Object.assign(c,{id:'c'+Date.now().toString(36),animal:a,eq:fresh(a),own:{},who:'The Original'});S.chars.push(c);S.cur=c.id}S.car=charBy(S.cur)}
 const pack=()=>{const{car,...r}=S;return JSON.stringify(r)};

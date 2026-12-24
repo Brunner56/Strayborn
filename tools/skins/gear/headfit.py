@@ -10,7 +10,7 @@ import json,base64,sys,numpy as np
 from scipy.spatial import cKDTree
 from scipy.ndimage import label,gaussian_filter1d
 # eyes and nose as in GROOMS (groom.js), model rest pose; ear = joints of the two ears
-E={'fox_punk':([[-.0615,1.5205],[.0195,1.5195]],[-.033,1.462,.352],-9.),'wolf_punk':([[-.0896,1.6535],[.001,1.654]],[-.055,1.584,.355],-6.),'meerkat_punk':([[-.061,1.5305],[.0395,1.5305]],[-.0147,1.463,.336],0.),'bear_punk':([[-.0605,1.6475],[.0605,1.6475]],[0,1.572,.415],0.),'rabbit_punk':([[-.0565,1.547],[.048,1.546]],[0,1.492,.204],0.),'panther_punk':([[-.047,1.7195],[.0545,1.7195]],[.006,1.655,.248],0.),'raccoon_punk':([[-.0464,1.6338],[.0464,1.6338]],[0,1.567,.315],0.)}
+E={'fox_punk':([[-.0615,1.5205],[.0195,1.5195]],[-.033,1.462,.352],-9.),'wolf_punk':([[-.0896,1.6535],[.001,1.654]],[-.055,1.584,.355],-6.),'meerkat_punk':([[-.061,1.5305],[.0395,1.5305]],[-.0147,1.463,.336],0.),'bear_punk':([[-.0605,1.6475],[.0605,1.6475]],[0,1.572,.415],0.),'rabbit_punk':([[-.0565,1.547],[.048,1.546]],[0,1.492,.204],0.),'panther_punk':([[-.047,1.7195],[.0545,1.7195]],[.006,1.655,.248],0.),'cat_punk':([[-.0395,1.5775],[.0445,1.5740]],[.004,1.528,.170],0.),'raccoon_punk':([[-.0464,1.6338],[.0464,1.6338]],[0,1.567,.315],0.)}
 # bigger animals need more room than the usual grids: the box (low corner, high corner) for each part
 BOX={'hd0':([-.2,-.16,-.3],[.2,.26,.14]),'sh':([-.12,-.2,-.14],[.16,.12,.14]),'bd':([-.25,-.66,-.24],[.25,.14,.26]),'fa':([-.09,-.20,-.09],[.09,.06,.09]),'hd':([-.115,-.03,-.09],[.055,.215,.09]),'ft':([-.13,0,-.16],[.13,.30,.27])}
 BIG={'bear_punk':{'hd0':([-.232,-.24,-.34],[.232,.20,.188]),'hd':([-.125,-.03,-.119],[.055,.215,.09]),'sh':([-.12,-.2,-.16],[.16,.12,.16]),'bd':([-.32,-.68,-.28],[.32,.16,.28]),'fa':([-.108,-.22,-.108],[.108,.06,.108]),'ft':([-.14,0,-.19],[.14,.30,.29])},
@@ -106,7 +106,11 @@ FING={'bear_punk':[[[[-.03,.075,-.075],[-.055,.122,-.098]],[[-.012,.110,-.055],[
  'panther_punk':[[[[-.021,.067,-.058],[-.065,.13,-.082]],[[-.003,.117,-.036],[-.058,.158,-.043]],[[-.01,.117,-.013],[-.07,.148,-.017]],[[-.018,.115,.011],[-.07,.145,.007]],[[-.022,.108,.032],[-.06,.132,.026]]],
  [[[-.019,.067,-.058],[-.067,.131,-.077]],[[-.007,.117,-.036],[-.058,.158,-.043]],[[-.017,.117,-.013],[-.07,.148,-.017]],[[-.03,.115,.011],[-.07,.145,.007]],[[-.028,.108,.032],[-.06,.132,.026]]]],
  'raccoon_punk':[[[[-.035,.065,-.058],[-.063,.116,-.077]],[[-.010,.114,-.044],[-.027,.150,-.048]],[[-.022,.116,-.019],[-.046,.150,-.023]],[[-.032,.114,.003],[-.056,.147,.005]],[[-.040,.112,.023],[-.066,.133,.022]]],
- [[[-.035,.062,-.056],[-.066,.110,-.073]],[[-.010,.108,-.044],[-.027,.148,-.048]],[[-.022,.110,-.019],[-.046,.147,-.022]],[[-.032,.108,-.001],[-.056,.143,.003]],[[-.040,.104,.019],[-.066,.122,.019]]]]}
+ [[[-.035,.062,-.056],[-.066,.110,-.073]],[[-.010,.108,-.044],[-.027,.148,-.048]],[[-.022,.110,-.019],[-.046,.147,-.022]],[[-.032,.108,-.001],[-.056,.143,.003]],[[-.040,.104,.019],[-.066,.122,.019]]]],
+ 'cat_punk':[[[[-.030,.056,-.045],[-0.050,.090,-.045]],[[.016,.082,-.026],[-0.052,.131,-.026]],[[.016,.082,-.005],[-0.058,.117,-.006]],[[.012,.080,.015],[-0.058,.109,.017]],[[.004,.078,.034],[-0.047,.098,.038]]],
+ [[[-.030,.056,-.045],[-0.052,.090,-.045]],[[.016,.082,-.026],[-0.057,.131,-.026]],[[.016,.082,-.005],[-0.063,.117,-.006]],[[.012,.080,.015],[-0.060,.109,.017]],[[.004,.078,.034],[-0.050,.098,.038]]]]}
+# long hair that hangs over the collar: chains, collars and capes are fitted to the body under it. [x, z of the middle, half width, half depth, from, to] of the neck, which the generator never made there
+NECKFILL={'cat_punk':[0,0,.070,.070,1.38,1.52]}
 unit=lambda v:v/np.linalg.norm(v)
 D=json.load(open(sys.argv[1]));H=.008;out={}
 for k,d in D.items():
@@ -129,7 +133,13 @@ for k,d in D.items():
     """one more grid: vk = which vertices take part, m = -1 mirrors the right side onto the left's frame"""
     T=I[vk[I].any(1)];T=T if m>0 else T[:,::-1];lo,hi=np.array(lo),np.array(hi);S,_,ns=grid(P*[m,1,1]/s,T,Jo*[m,1,1]/s,R,lo,hi,h,front);part.S=S;return {**({'s':s} if s!=1 else {}),'o':Jo.round(5).tolist(),'q':int(m),'R':R.round(5).tolist(),'lo':lo.tolist(),'h':h,'n':list(ns),'d':rle(S)}
   al=np.ones(len(P),bool);trunk=bw('upper_arm.L','forearm.L','hand.L','upper_arm.R','forearm.R','hand.R','tail.0','tail.1','tail.2','tail.3')<.5
-  out[k]['bd']=part(trunk,Jn('neck'),1.,np.eye(3),*box('bd'),.01,lambda x,y,z:(-1,y//2,0));out[k]['fa'],out[k]['hd'],out[k]['ft']=[],[],[];HH=[]
+  if k in NECKFILL:
+    cx,cz,rx,rz,y0,y1=NECKFILL[k];trunk&=bw('head','jaw','ear.L','ear.R')<.5;t=np.arange(48)/48*2*np.pi;ys=np.linspace(y0,y1,8);b0=len(P);P_,I_=P,I
+    P=np.vstack([P]+[np.c_[cx+rx*np.sin(t),np.full(48,y),cz+rz*np.cos(t)] for y in ys]+[[[cx,y1,cz]]]);q=np.arange(7*48).reshape(7,48);r=np.roll(q,-1,1);top=b0+7*48+np.arange(48)
+    I=np.vstack([I]+[np.stack(v,-1).reshape(-1,3)+b0 for v in((q,r,r+48),(q,r+48,q+48))]+[np.stack([top,np.roll(top,-1),np.full(48,len(P)-1)],1)]);trunk=np.r_[trunk,np.ones(len(P)-b0,bool)]
+  out[k]['bd']=part(trunk,Jn('neck'),1.,np.eye(3),*box('bd'),.01,lambda x,y,z:(-1,y//2,0))
+  if k in NECKFILL:P,I=P_,I_
+  out[k]['fa'],out[k]['hd'],out[k]['ft']=[],[],[];HH=[]
   for side,m in(('L',1.),('R',-1.)):
     W=Jn('hand.'+side)*[m,1,1];E_=Jn('forearm.'+side)*[m,1,1];y=unit(W-E_);hv=P[bw('hand.'+side)>.6]*[m,1,1];hv=hv[(hv-W)@y>.03];w,v=np.linalg.eigh(np.cov((hv-hv.mean(0)).T));x=v[:,0]-y*(v[:,0]@y);x=unit(x);x=x if x[0]>0 else -x;F_=np.stack([x,y,np.cross(x,y)],1);av=bw('forearm.'+side,'hand.'+side,'upper_arm.'+side)>.5
     out[k]['fa'].append(part(av,Jn('hand.'+side),m,F_,*box('fa'),.006,lambda x,y,z:(0,y//2,0)));out[k]['hd'].append(part(av,Jn('hand.'+side),m,F_,*box('hd'),.0036,lambda x,y,z:(-1,8,-1),PAW.get(k,1.)));HH.append([part.S,traced(part.S,box('hd')[0].tolist(),.0036,FING[k][m<0],EVEN.get(k,2.)) if k in FING else fingers(part.S,box('hd')[0].tolist(),.0036),box('hd')[0].tolist(),.0036])

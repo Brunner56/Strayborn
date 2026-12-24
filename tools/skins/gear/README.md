@@ -43,3 +43,4 @@ Start every search for the skin from outside: the grids call the hollow inside o
 - `trim(...thick)` in gfx2.js slopes a thick coat under a brim. On short coats that slope grows hair through the hat, so it is only on for skins in `BROAD`.
 - `BROAD.<skin>.grip` in glb.js: where a drumstick lies in a big hand.
 After changing shared code here, look at the hats on the meerkat as well.
+   Long hair over the collar hides the neck: `NECKFILL` leaves the head out and stands a plain neck in, so chains and collars sit under the hair.
