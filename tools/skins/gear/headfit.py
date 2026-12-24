@@ -103,7 +103,11 @@ EVEN={'panther_punk':5.}
 FING={'bear_punk':[[[[-.03,.075,-.075],[-.055,.122,-.098]],[[-.012,.110,-.055],[-.053,.166,-.068]],[[-.012,.112,-.033],[-.064,.159,-.045]],[[-.014,.108,-.012],[-.067,.146,-.023]],[[-.020,.100,.010],[-.075,.135,-.001]]],
  [[[-.031,.072,-.047],[-.066,.114,-.068]],[[-.014,.104,-.026],[-.068,.154,-.030]],[[-.014,.106,-.004],[-.085,.148,-.007]],[[-.018,.100,.016],[-.100,.135,.011]],[[-.024,.090,.038],[-.096,.122,.034]]]],
  'panther_punk':[[[[-.021,.067,-.058],[-.065,.13,-.082]],[[-.003,.117,-.036],[-.058,.158,-.043]],[[-.01,.117,-.013],[-.07,.148,-.017]],[[-.018,.115,.011],[-.07,.145,.007]],[[-.022,.108,.032],[-.06,.132,.026]]],
- [[[-.019,.067,-.058],[-.067,.131,-.077]],[[-.007,.117,-.036],[-.058,.158,-.043]],[[-.017,.117,-.013],[-.07,.148,-.017]],[[-.03,.115,.011],[-.07,.145,.007]],[[-.028,.108,.032],[-.06,.132,.026]]]]}
+ [[[-.019,.067,-.058],[-.067,.131,-.077]],[[-.007,.117,-.036],[-.058,.158,-.043]],[[-.017,.117,-.013],[-.07,.148,-.017]],[[-.03,.115,.011],[-.07,.145,.007]],[[-.028,.108,.032],[-.06,.132,.026]]]],
+ 'cat_punk':[[[[-.030,.056,-.045],[-0.050,.090,-.045]],[[.016,.082,-.026],[-0.052,.131,-.026]],[[.016,.082,-.005],[-0.058,.117,-.006]],[[.012,.080,.015],[-0.058,.109,.017]],[[.004,.078,.034],[-0.047,.098,.038]]],
+ [[[-.030,.056,-.045],[-0.052,.090,-.045]],[[.016,.082,-.026],[-0.057,.131,-.026]],[[.016,.082,-.005],[-0.063,.117,-.006]],[[.012,.080,.015],[-0.060,.109,.017]],[[.004,.078,.034],[-0.050,.098,.038]]]]}
+# long hair that hangs over the collar: chains, collars and capes are fitted to the body under it. [x, z of the middle, half width, half depth, from, to] of the neck, which the generator never made there
+NECKFILL={'cat_punk':[0,0,.070,.070,1.38,1.52]}
 unit=lambda v:v/np.linalg.norm(v)
 D=json.load(open(sys.argv[1]));H=.008;out={}
 for k,d in D.items():
@@ -126,7 +130,13 @@ for k,d in D.items():
     """one more grid: vk = which vertices take part, m = -1 mirrors the right side onto the left's frame"""
     T=I[vk[I].any(1)];T=T if m>0 else T[:,::-1];lo,hi=np.array(lo),np.array(hi);S,_,ns=grid(P*[m,1,1]/s,T,Jo*[m,1,1]/s,R,lo,hi,h,front);part.S=S;return {**({'s':s} if s!=1 else {}),'o':Jo.round(5).tolist(),'q':int(m),'R':R.round(5).tolist(),'lo':lo.tolist(),'h':h,'n':list(ns),'d':rle(S)}
   al=np.ones(len(P),bool);trunk=bw('upper_arm.L','forearm.L','hand.L','upper_arm.R','forearm.R','hand.R','tail.0','tail.1','tail.2','tail.3')<.5
-  out[k]['bd']=part(trunk,Jn('neck'),1.,np.eye(3),*box('bd'),.01,lambda x,y,z:(-1,y//2,0));out[k]['fa'],out[k]['hd'],out[k]['ft']=[],[],[];HH=[]
+  if k in NECKFILL:
+    cx,cz,rx,rz,y0,y1=NECKFILL[k];trunk&=bw('head','jaw','ear.L','ear.R')<.5;t=np.arange(48)/48*2*np.pi;ys=np.linspace(y0,y1,8);b0=len(P);P_,I_=P,I
+    P=np.vstack([P]+[np.c_[cx+rx*np.sin(t),np.full(48,y),cz+rz*np.cos(t)] for y in ys]+[[[cx,y1,cz]]]);q=np.arange(7*48).reshape(7,48);r=np.roll(q,-1,1);top=b0+7*48+np.arange(48)
+    I=np.vstack([I]+[np.stack(v,-1).reshape(-1,3)+b0 for v in((q,r,r+48),(q,r+48,q+48))]+[np.stack([top,np.roll(top,-1),np.full(48,len(P)-1)],1)]);trunk=np.r_[trunk,np.ones(len(P)-b0,bool)]
+  out[k]['bd']=part(trunk,Jn('neck'),1.,np.eye(3),*box('bd'),.01,lambda x,y,z:(-1,y//2,0))
+  if k in NECKFILL:P,I=P_,I_
+  out[k]['fa'],out[k]['hd'],out[k]['ft']=[],[],[];HH=[]
   for side,m in(('L',1.),('R',-1.)):
     W=Jn('hand.'+side)*[m,1,1];E_=Jn('forearm.'+side)*[m,1,1];y=unit(W-E_);hv=P[bw('hand.'+side)>.6]*[m,1,1];hv=hv[(hv-W)@y>.03];w,v=np.linalg.eigh(np.cov((hv-hv.mean(0)).T));x=v[:,0]-y*(v[:,0]@y);x=unit(x);x=x if x[0]>0 else -x;F_=np.stack([x,y,np.cross(x,y)],1);av=bw('forearm.'+side,'hand.'+side,'upper_arm.'+side)>.5
     out[k]['fa'].append(part(av,Jn('hand.'+side),m,F_,*box('fa'),.006,lambda x,y,z:(0,y//2,0)));out[k]['hd'].append(part(av,Jn('hand.'+side),m,F_,*box('hd'),.0036,lambda x,y,z:(-1,8,-1),PAW.get(k,1.)));HH.append([part.S,traced(part.S,box('hd')[0].tolist(),.0036,FING[k][m<0],EVEN.get(k,2.)) if k in FING else fingers(part.S,box('hd')[0].tolist(),.0036),box('hd')[0].tolist(),.0036])
