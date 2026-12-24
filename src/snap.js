@@ -47,6 +47,8 @@ const WIDE={meerkat_punk:wide({dx:.006,cx:.006,dz:.008,roll:-.10,tilt:.08,ear:[.
 const scaled=(F,W)=>({...F,seat:W.y,roll:W.roll,tilt:W.tilt,ears:(x,y,z)=>{const X=abs(x*W.x+W.dx-W.cx),Z=z*W.z+W.dz,[ex,zf,zb,yt]=W.ear;return ss(ex,ex+.010,X)*ss(zf,zf-.010,Z)*ss(zb,zb+.012,Z)*ss(yt,yt-.010,(y-W.y)*W.h+W.y)},sd:(x,y,z)=>F.sd(x*W.x+W.dx,(y-W.y)*W.h+W.y,z*W.z+W.dz)/((W.x+W.z)/2)});
 // ... and where such a skull is squarer than the hat's oval, the hat swells over it: distance to a shell g outside the skull, left open round the ears
 const swell=(F,x,y,z,g)=>F.seat?F.sd(x,y,z)-g+.05*F.ears(x,y,z):9,cut=(F,x,y,z)=>F.seat?(1-F.ears(x,y,z))*.05:0;
+// googly eyes: how far they are pressed into the coat, where a heavy brow would hold them off the face
+const GOOG={panther_punk:.013};
 const FITS={},fit=k=>FITS[k]??=(()=>{const F=HEADFIT[k],{sd,gr,lift,hit}=field(F);
  const a=F.yaw*PI/180,co=cos(a),si=sin(a);return{...F,k,low:LOWEAR[k],sd,gr,lift,hit,put:q=>{const f=new Float32Array(q.v);for(let i=0;i<f.length;i+=18){const x=f[i],z=f[i+2],n=f[i+3],m=f[i+5];f[i]=co*x+si*z+F.o[0];f[i+1]+=F.o[1];f[i+2]=-si*x+co*z+F.o[2];f[i+3]=co*n+si*m;f[i+5]=-si*n+co*m}return q}}})();
 const metal=(h,r=.3)=>[...H(h),1,1+r,0],hard=(h,r=.4,e=0)=>[...H(h),0,1+r,e],leather=h=>[...H(h),.784,3,0],lf=()=>[-1,-1,0],JT={hips:0,spine:1,chest:2,neck:3,head:4,earL:5,earR:6,jaw:7,shL:8,armL:9,foreL:10,handL:11,shR:12,armR:13,foreR:14,handR:15,tail:16,thighL:20,shinL:21,footL:22,thighR:23,shinR:24,footR:25},HEAD=()=>[[JT.head,1]],
@@ -297,7 +299,7 @@ const PIECE={
   for(const i of[7,N-7]){const p=add(Q[i],M[i],.0028),t=nz3(sub(Q[i+1],Q[i-1])),x=nz3(cr(M[i],t)),q=(a,b)=>add(add(p,x,a),t,b);T.push(...tube([q(-.0112,-.006),q(0,-.006),q(.0112,-.006),q(.0114,0),q(.0112,.006),q(0,.006),q(-.0112,.006),q(-.0114,0),q(-.0112,-.006),q(0,-.006)],.0014,10,fr))}
   return[poly(T,HEAD,lf,1),...T.pad]},
  /* googly eyes: two loose-pupilled plastic domes. The pupils are drawn and swung about by the skin shader (code 7) */
- googly:(F,o)=>{const L=[];for(const[q,r]of[[1,.0315],[-1,.0285]]){const e=F.eye[q>0?1:0],n=nz3([q*.30,.10,1]),X=nz3(cr([0,1,0],n)),Y=cr(n,X);let d=.0;for(;d<.07;d+=.001){let m=9;for(let i=0;i<24;i++)for(const k of[1,.6]){const a=i/24*2*PI;m=min(m,F.sd(...add(add(add(e,X,cos(a)*r*k),Y,sin(a)*r*k),n,d)))}if(m>.001)break}const c=add([e[0]+q*.003,e[1]+.004,e[2]],n,d),v=[],ix=[],U=56,J=20,wh=H('#f4f2ec');
+ googly:(F,o)=>{const L=[];for(const[q,r]of[[1,.0315],[-1,.0285]]){const e=F.eye[q>0?1:0],n=nz3([q*.30,.10,1]),X=nz3(cr([0,1,0],n)),Y=cr(n,X);let d=.0;for(;d<.07;d+=.001){let m=9;for(let i=0;i<24;i++)for(const k of[1,.6]){const a=i/24*2*PI;m=min(m,F.sd(...add(add(add(e,X,cos(a)*r*k),Y,sin(a)*r*k),n,d)))}if(m>.001)break}d-=GOOG[o.set]||0;const c=add([e[0]+q*.003,e[1]+.004,e[2]],n,d),v=[],ix=[],U=56,J=20,wh=H('#f4f2ec');
    for(let j=0;j<=J;j++){const b=j/J,rr=j<3?r*(1-.06*pow(1-j/2,2)*(j<2?1:0)):r*cos((j-2)/(J-2)*PI/2),h=j<3?mix(-.010,.0045,j/2):.0045+r*.50*sin((j-2)/(J-2)*PI/2);for(let i=0;i<=U;i++){const a=i/U*2*PI,p=add(add(add(c,X,cos(a)*rr),Y,sin(a)*rr),n,h),k=j<3?[0,1]:[cos((j-2)/(J-2)*PI/2),sin((j-2)/(J-2)*PI/2)*2],m=nz3(add(add(X.map(w=>w*cos(a)*k[0]),Y,sin(a)*k[0]),n,j<3?.15:k[1]));v.push(...p,...m,...wh,0,7,0,1)}}
    for(let j=0;j<J;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i;ix.push(a,a+1,a+U+2,a,a+U+2,a+U+1)}
    const M=pack(v,ix,HEAD,lf),f=new Float32Array(M.v);for(let k=0,j=0;j<=J;j++)for(let i=0;i<=U;i++,k++){const a=i/U*2*PI,rr=j<3?1.02:cos((j-2)/(J-2)*PI/2);f[k*18+12]=cos(a)*rr+(q>0?10:20);f[k*18+13]=sin(a)*rr;f[k*18+14]=0}

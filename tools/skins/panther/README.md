@@ -20,3 +20,6 @@ New here, and worth reusing:
   bones of the skeleton gloves off the back of the hand. `../gear/hv.py` draws the lines over the hand.
 - **`NECK.open`**: chains stay in front of the edges of an open jacket.
 - **`par.sh`** splits test pictures over three renderers (`daemon.py`); `ph.sh` shows a list of gear from a list of angles.
+- **Armpits** (`pexport.py`): lift an arm in every pose (vocals, and standing with `"tm":16.5`, when the panther waves). Patchy weights below the arm stand up as
+  crumbs, so they are smoothed; the lining's normals are turned down towards the fold, or light and dark meet there in a row of teeth.
+- **Buttons**: `pexport.py` prints every button that had cloth over its rim and presses that cloth down. `GOOG` in snap.js seats the googly eyes.

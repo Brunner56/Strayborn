@@ -76,6 +76,8 @@ C_=sg(cuff);f=f*(1-L3(C_))+L3(np.clip(.27+(l-.36)*.55,.06,.5))*np.array([1.02,.9
 D_=sg(cloth0)*(1-S_)*(1-C_)*(1-V);f=f*(1-L3(D_))+(L3(l)+(f-L3(l))*.35)*np.array([1.01,1.,1.0],'f4')*L3(D_)
 # black leather reads slightly green or blue under the stage lights: take the cast out
 Le_=sg(lea);f=f*(1-L3(Le_))+(L3(l)*.80+(f-L3(l))*.15)*np.array([1.03,1.,.975],'f4')*L3(Le_)
+# the armpit lining is velvet all over, also where it runs close by the shirt
+S_=S_*(1-lin);D_=D_*(1-lin);f=f*(1-L3(lin))+np.array([.16,.036,.056],'f4')*(1+L3(no)*.6)*L3(lin)
 # claws: dark polished horn
 Cw=sg(claw,.45,.2);f=f*(1-L3(Cw))+L3(np.clip(.07+l*.55,.05,.3))*np.array([1.06,1.,.93],'f4')*L3(Cw)
 # metal: chains, buckles, buttons, pendant, eyelets
@@ -92,7 +94,7 @@ ao=np.asarray(Image.open('b_ao.png').convert('L').resize((4096,4096),3));ao=(ao*
 nb_=np.stack([nd.gaussian_filter(nm[...,i].astype('f4'),3.) for i in range(3)],-1);v3=L3(V*(1-cord)*(1-lin)*.8);nm=(nm*(1-v3)+(nb_*.55+np.array([128,128,255])*.45)*v3).astype('u1');del nb_
 fl_=np.maximum(o1,o2)[...,None];nm=(nm*(1-fl_)+np.array([128,128,255])*fl_).astype('u1');ao=(ao*(1-fl_[...,0])+210*fl_[...,0]).astype('u1');r=rm.copy();r[...,0]=ao
 # the finished colours, not the raw ones, run on past the edge of every scrap: from a few steps away the picture is read at a coarser size and would pick up what lies between them
-bd_=nd.binary_dilation(np.asarray(Image.open('b_basecolor.png').convert('RGB')).max(2)<4,iterations=1);bd_=nd.binary_opening(bd_,iterations=1)|~ok;ix=nd.distance_transform_edt(bd_,return_distances=False,return_indices=True);bc=bc[ix[0],ix[1]];r=r[ix[0],ix[1]];nm=nm[ix[0],ix[1]]
+bd_=nd.binary_dilation(np.asarray(Image.open('b_basecolor.png').convert('RGB')).max(2)<4,iterations=1);bd_=(nd.binary_opening(bd_,iterations=1)&(lin<.3))|~ok;ix=nd.distance_transform_edt(bd_,return_distances=False,return_indices=True);bc=bc[ix[0],ix[1]];r=r[ix[0],ix[1]];nm=nm[ix[0],ix[1]]
 a_,b_,c_=G2['sq'];h_=c_-6;sl=np.s_[a_-h_:a_+h_,b_-h_:b_+h_];bc[sl]=(118,117,115);r[sl]=(235,74,228);nm[sl]=(128,128,255)
 for q,i,g in(('basecolor',bc,91),('rm',r,88),('normal',nm,90)):Image.fromarray(i).save(f'x_{q}.jpg',quality=g,subsampling=0)
 kd=K.copy();sh_=lambda d,r:st(1.35-d/r);lz=(np.abs(P0[:,0])>.13)&(np.abs(P0[:,0])<.27)&(P0[:,2]>1.24)&(P0[:,2]<1.42)
