@@ -77,6 +77,9 @@ for q in(0,2):
     a_,b_=pit[q],pit[q+1];u_=np.clip(((P-a_)@(b_-a_))/((b_-a_)@(b_-a_)),0,1);cd=np.linalg.norm(P-(a_+u_[:,None]*(b_-a_)),axis=1);near=np.zeros(len(P));near[lin]=1
     near=np.maximum(near,sx((.016-cd)/.012)*np.isin(kv,[14,3]));t_=np.maximum(t_,near*sx((.055-cd)/.050))
 for _ in range(6):t_+=(np.bincount(E[:,0],t_[E[:,1]],len(P))/deg-t_)*.5*np.isin(kv,[14,3])
+# small creased facets on the pockets' outer edges and on the strap's upper lip flash pale under the lamps: shade them as one soft surface
+n0_=len(P);kr_=np.round(kv);sf_=(np.isin(kr_,[3,14])&(P[:,2]>1.215)&(P[:,2]<1.41)&(abs(P[:,0])>.195)&(abs(P[:,0])<.28)&(P[:,1]<-.02))|((kr_==3)&(abs(P[:,0])>.25)&(P[:,2]>.958)&(P[:,2]<1.05))
+for _ in range(25):A_=avg(N_[:n0_]);A_/=np.linalg.norm(A_,axis=1)[:,None]+1e-12;N_[:n0_][sf_]=A_[sf_]
 n0_=len(P);N_[:n0_]=N_[:n0_]*(1-t_[:,None])+np.array([0,0,-1.])*t_[:,None];N_/=np.linalg.norm(N_,axis=1)[:,None]+1e-12;me.normals_split_custom_set_from_vertices(N_.tolist())
 mt=bpy.data.materials.new('raccoon');mt.use_nodes=True;nt=mt.node_tree;bs=nt.nodes['Principled BSDF']
 def tx(n,cs):

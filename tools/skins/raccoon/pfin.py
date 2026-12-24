@@ -43,7 +43,7 @@ k=dict(np.load('kind.npz'))
 sd_=bd['side'].astype(float);fr_=np.zeros(len(P0),bool);fr_[bd['lin']]=True;sd_[fr_]=0;e_=np.vstack([u['I'][:,[0,1]],u['I'][:,[1,2]],u['I'][:,[2,0]]]);e_=np.vstack([e_,e_[:,::-1]])
 for _ in range(300):s_=np.bincount(e_[:,0],sd_[e_[:,1]],len(P0))/np.maximum(np.bincount(e_[:,0],np.abs(sd_[e_[:,1]])>1e-9,len(P0)),1);sd_[fr_]=s_[fr_]
 k['armr']=k['armr']&~fr_|fr_&(sd_>0)
-K=k['K'];n=len(P0);d,kn=cKDTree(P0).query(p,4,workers=-1);w=1/(d+4e-4)**2;w/=w.sum(1,keepdims=True)
+K=k['K'];K[(K==4)&k['armr'].astype(bool)&(np.abs(P0[:,0])>.25)&(P0[:,2]>.88)&(P0[:,2]<1.07)]=3;K[(K==3)&k['armr'].astype(bool)&k['jack'].astype(bool)&(P0[:,2]>1.12)&(np.abs(P0[:,0])>.262)]=14;n=len(P0);d,kn=cKDTree(P0).query(p,4,workers=-1);w=1/(d+4e-4)**2;w/=w.sum(1,keepdims=True)
 def tex(v):
     o=np.zeros(ok.shape,'f4');o[yx]=(v.astype('f4')[kn]*w).sum(1);return o
 sg=lambda v,a=.35,b=.3:st((v-a)/b);L3=lambda v:v[...,None];lum=lambda f:f@np.array([.3,.59,.11],'f4');A3=lambda *v:np.array(v,'f4')
@@ -57,6 +57,10 @@ no=ns(110)*.05+ns(420,1)*.035;n1=ns(14);n2=ns(45);n3=ns(160)
 from matplotlib.path import Path
 pock[:]=0;q=np.nonzero(ok&(y<-.058)&(h>1.22)&(h<1.41)&(np.abs(x)<.262)&(jack>.3))
 for pg in([(-.126,1.397),(-.262,1.394),(-.262,1.340),(-.224,1.335),(-.222,1.258),(-.187,1.232),(-.138,1.275),(-.136,1.350)],[(.112,1.395),(.262,1.394),(.262,1.338),(.224,1.335),(.224,1.255),(.181,1.230),(.134,1.258),(.127,1.345)]):pock[q]=np.maximum(pock[q],Path(pg).contains_points(np.c_[x[q],h[q]]))
+# plain black cloth for a finger's width round each pocket: a light stripe that runs into its lifted, uneven edge comes out torn
+pg_=np.zeros((400,700),bool);GH,GX=np.mgrid[0:400,0:700];GG=np.c_[(GX.ravel()-350)*.001,1.1+GH.ravel()*.001]
+for pg in([(-.124,1.397),(-.262,1.397),(-.262,1.232),(-.130,1.232)],[(.112,1.397),(.262,1.397),(.262,1.232),(.126,1.232)]):pg_|=Path(pg).contains_points(GG).reshape(400,700)
+dp_=nd.distance_transform_edt(~pg_);q=np.nonzero(ok&(y<-.02)&(h>1.15)&(h<1.45)&(np.abs(x)<.3));pmar=np.zeros(ok.shape,'f4');pmar[q]=nd.map_coordinates(dp_,[(h[q]-1.1)*1000,x[q]*1000+350],order=1,mode='nearest');pmar[q]=np.clip((11.5-pmar[q])/3+.5,0,1)
 pock=nd.gaussian_filter(pock,.7);lea=np.maximum(lea*(1-jack*(h>1.2)),pock)
 # ---- jacket: black and cream cotton
 CR,BK=A3(.80,.768,.69),A3(.105,.10,.108)
@@ -83,14 +87,14 @@ for q in u['uv'][fc]*[4096,-4096]+[0,4096]:dr.polygon([tuple(v) for v in q],fill
 lt=nd.gaussian_filter(np.asarray(im)/255.,1.0).astype('f4');
 cu=np.load('cuff.npz');slv=np.zeros(ok.shape,'f4');cr_=np.zeros(ok.shape,'f4')
 for sd in'LR':
-    s_=1 if sd=='L' else -1;q=np.nonzero(ok&(x*s_>.20)&(h>1.02)&(h<1.52)&((jack>.02)|(lt>.02)));pp=XJ[q].astype(float);a_,e_,w_=[np.array(Jt[m+'.'+sd]) for m in('upper_arm','forearm','hand')]
+    s_=1 if sd=='L' else -1;q=np.nonzero(ok&((x*s_>.20)|((x*s_>.15)&(armw[sd]>.5)&(h<1.33)))&(h>1.02)&(h<1.52)&((jack>.02)|(lt>.02)));pp=XJ[q].astype(float);a_,e_,w_=[np.array(Jt[m+'.'+sd]) for m in('upper_arm','forearm','hand')]
     L1=np.linalg.norm(e_-a_);u1=(e_-a_)/L1;L2=np.linalg.norm(w_-e_);u2=(w_-e_)/L2;s1=(pp-a_)@u1;s2=(pp-e_)@u2;t=st((s2+s1-L1)/.10+.5);S=s1*(1-t)+(L1+s2)*t;r=pp-(a_*(1-t)[:,None]+e_*t[:,None]);r=r-(r*(u1*(1-t)[:,None]+u2*t[:,None])).sum(1)[:,None]*(u1*(1-t)[:,None]+u2*t[:,None]);an=np.arctan2(r[:,1],r[:,0]*s_)
     Xa=np.cross(u2,[0,1.,0]);Xa/=np.linalg.norm(Xa);Ya=np.cross(u2,Xa);T=s2/L2;lip=np.interp(np.arctan2((pp-e_)@Ya,(pp-e_)@Xa),cu['B'],np.clip(nd.median_filter(cu[sd],13,mode='wrap'),.36,.485))
     S2=S-.009*np.cos(an)+(n2[q]*.0009+n3[q]*.0004);e=.0030;band=lambda a,b:st((S2-a)/e+.5)*st((b-S2)/e+.5)
     c=band(-.2,.013)+band(.052,.086)+band(.120,.155)+band(.189,.224)+band(.258,.288)
     # the turned-up cuff shows the cream inside row, then a black edge
     ct=st((T-.075+.0*an)/.012+.5);cc=st(((lip-.175)-T+n2[q]*.003)/.006+.5);c=c*(1-ct)+cc*ct
-    seam=np.interp(pp[:,2],[1.15,1.30,1.40,1.49,1.52],[.2145 if s_>0 else .208,.2145 if s_>0 else .209,.243,.262,.270]);k_=st((pp[:,0]*s_-seam-.002)/.004);aw=st((armw[sd][q]-.5)/.12+.5);tz=st((pp[:,2]-1.25)/.05);k_=k_*tz+aw*(1-tz);k_=k_*(1-st((-pp[:,1]-.056)/.008)*(pp[:,0]*s_<.252)*(pp[:,2]>1.2));slv[q]=k_;cr_[q]=c.clip(0,1)
+    seam=np.interp(pp[:,2],[1.15,1.30,1.40,1.49,1.52],[.2145 if s_>0 else .208,.2145 if s_>0 else .209,.243,.262,.270]);k_=st((pp[:,0]*s_-seam-.002)/.004);aw=st((armw[sd][q]-.5)/.12+.5);ar_=aw*(1-st((pp[:,2]-1.30)/.02));tz=st((pp[:,2]-1.30)/.02);k_=k_*tz+aw*(1-tz);k_=k_*(1-st((-pp[:,1]-.056)/.008)*(pp[:,0]*s_<.252)*(pp[:,2]>1.2)*(1-ar_));pmar[q]*=(1-ar_)*(1-st((pp[:,0]*s_-.248)/.006));k_=np.maximum(k_,ar_);slv[q]=k_;cr_[q]=c.clip(0,1)
 nr=np.nonzero(ok&(np.abs(x)>.13)&(np.abs(x)<.27)&(h>1.12)&(h<1.40));pf=X[nr];wf=np.maximum(st(1.35-cKDTree(P0[bd['lin']]).query(pf,workers=-1)[0]/.010),st(1.4-cKDTree(bd['pit']).query(pf,workers=-1)[0]/.018));e_=np.zeros(ok.shape,'f4');e_[nr]=wf;lt=np.maximum(lt,e_)
 # body of the jacket: the picture's own stripes, made even: cream or black, with the painted light and shade taken out
 # (seven light stripes, their heights measured from the sculpt all round the body and evened out)
@@ -101,7 +105,7 @@ from scipy.interpolate import PchipInterpolator
 q=np.nonzero(((jack>.02)|(lt>.02)|(old>.02)|((front>.01)&(h<1.47)))&(slv<.99)&ok);an=np.degrees(np.abs(np.arctan2(xj[q],-(yj[q]-.02))));zz=hj[q]+n2[q]*.0008+n3[q]*.0004;c_=np.zeros(len(zz));gr=np.linspace(0,180,361)
 for i in range(7):
     lo_,hi_=[np.interp(an,gr,nd.gaussian_filter1d(PchipInterpolator(SA_,SB[2*i+j])(gr),8,mode='nearest')) for j in(0,1)];c_=np.maximum(c_,st((zz-lo_)/.0030+.5)*st((hi_-zz)/.0030+.5))
-cj=np.zeros(ok.shape,'f4');cj[q]=c_;grime=st((nd.gaussian_filter(l,3)-.12)/.12);c=cj*(1-slv)+cr_*slv;jc=cotton(c);
+cj=np.zeros(ok.shape,'f4');cj[q]=c_;grime=st((nd.gaussian_filter(l,3)-.12)/.12);c=(cj*(1-slv)+cr_*slv)*(1-pmar);jc=cotton(c);
 # the shirt beside and behind the open front: whatever lies more than 9 mm behind the outermost cloth there is lining or shirt, plain black
 q=np.nonzero(ok&(y<.0)&(h>.93)&(h<1.47)&(np.abs(x)<.2)&(jack>.02));gx=((x[q]+.2)/.002).astype(int);gz=((h[q]-.93)/.002).astype(int);a_=np.nonzero(ok&(y<.0)&(h>.93)&(h<1.47)&(np.abs(x)<.2));Dm=np.full((272,202),.1,'f4');np.minimum.at(Dm,(((h[a_]-.93)/.002).astype(int),((x[a_]+.2)/.002).astype(int)),y[a_]);Dm=nd.median_filter(Dm,11);bh=np.zeros(ok.shape,'f4');eg_=np.load('edg.npz')
 opn=(x[q]<np.interp(h[q],eg_['zs'],eg_['L'])-.001)&(x[q]>-np.interp(h[q],eg_['zs'],eg_['R'])+.001);bh[q]=np.maximum(st((y[q]-Dm[gz,gx]-np.where((x[q]<np.interp(h[q],eg_['zs'],eg_['L'])+.010)&(x[q]>-np.interp(h[q],eg_['zs'],eg_['R'])-.010),.003,.010))/.003)*(np.where(x[q]>0,x[q]-np.interp(h[q],eg_['zs'],eg_['L']),-x[q]-np.interp(h[q],eg_['zs'],eg_['R']))<.045),opn);jc=jc*(1-L3(bh))+BK*(1+L3(no))*L3(bh)
@@ -134,16 +138,28 @@ f=f*(1-L3(trou*.35))+(f*(1+L3(no*.8))*(1-L3(np.clip(n1*.4+n2*.4-.4,0,1))*A3(.05,
 l0=lum((bc/255.).astype('f4'));mx=(bc/255.).max(2);s0=(mx-(bc/255.).min(2))/np.maximum(mx,.02)
 metal=np.maximum.reduce([chain*st((l0-.10)/.08),bk*st((l0-.24)/.10),lea*st((l0-.42)/.09)*st((.14-s0)/.05)*(h>.1)*(1-pock)*(h<1.06)]).astype('f4');
 # ragged upper lip of the glove strap: grey fur was painted on it, which the game takes for bare metal
-q=np.nonzero((h>.93)&(h<1.02)&(np.abs(x)>.25)&(tex(k['armr'])>.5));tq=tex(k['T'])[q];w_=st((.925-tq)/.012)*lea[q];metal[q]*=1-st((.925-tq)/.012);l_=lum(f[q]);cp=np.minimum(1.,.10/np.maximum(l_,1e-3));f[q]*=(1-w_*(1-cp))[:,None]
+
+q=np.nonzero((h>.93)&(h<1.07)&(np.abs(x)>.25)&(tex(k['T'])>.5));tq=tex(k['T'])[q];w_=st((.925-tq)/.012)*lea[q];metal[q]*=1-st((.925-tq)/.012);l_=lum(f[q]);cp=np.minimum(1.,.10/np.maximum(l_,1e-3));f[q]*=(1-w_*(1-cp))[:,None]
+# the strap's buckle: one whole frame, drawn along the ridge the sculpt has for it (points: y, height), and no other metal on the strap
+bfr=np.zeros(ok.shape,'f4')
+for s,pg in((1,[(272,262),(402,278),(402,396),(248,360)]),(-1,[(229,234),(361,264),(350,378),(204,332)])):
+    q=np.nonzero((h>.88)&(h<1.02)&(x*s>.345)&ok);p_=np.c_[y[q],h[q]];pg=np.array([(a/2400-.16,1.06-b/2600) for a,b in pg]);D=np.full(len(p_),9.)
+    for i in range(4):
+        a_,b_=pg[i],pg[(i+1)%4];w_=((p_-a_)@(b_-a_)/((b_-a_)@(b_-a_))).clip(0,1);D=np.minimum(D,np.linalg.norm(p_-a_-w_[:,None]*(b_-a_),axis=1)/(.0045 if i==3 else .0030))
+    bfr[q]=st((1.-D)/.18+.5)
+q=np.nonzero((h>.88)&(h<1.07)&(np.abs(x)>.25)&(tex(k['T'])>.5)&(tex(k['armr'])>.02));metal[q]=bfr[q];l0[q]=np.where(bfr[q]>.02,.62+no[q]*1.5,l0[q])
+q=np.nonzero((h>.88)&(h<1.02)&(np.abs(x)>.33)&ok);metal[q]=np.maximum(bfr[q],metal[q]*0);l_=lum(f[q]);f[q]*=np.minimum(1.,.12/np.maximum(l_,1e-3))[:,None]*L3(lea[q])+1-L3(lea[q]);l0[q]=np.where(bfr[q]>.02,.62+no[q]*1.5,l0[q])
 metal=nd.gaussian_filter(metal*(1-F_),.9)
-f=f*(1-L3(metal))+(L3(l0)*A3(1.02,1.0,.97)*.34+.07)*L3(metal)
+f=f*(1-L3(metal))+(L3(l0)*A3(1.02,1.0,.97)*(.34+.10*(bfr>.02)*(np.abs(x)>.25)*(tex(k['T'])>.8))[...,None]+.06)*L3(metal)
 bc2=(f.clip(0,1)*255+.5).astype('u1')
-rm=rm.astype('f4');R=np.clip(rm[...,1],138,205);soft=np.maximum.reduce([JM,front,trou*(1-chain)]);R=R*(1-soft)+224*soft;R=R*(1-F_)+np.maximum(R,186)*F_;R=R*(1-claw)+88*claw;R=R*(1-metal)+166*metal
+rm=rm.astype('f4');R=np.clip(rm[...,1],138,205);soft=np.maximum.reduce([JM,front,trou*(1-chain)]);R=R*(1-soft)+224*soft;R=R*(1-F_)+np.maximum(R,186)*F_;R=R*(1-claw)+88*claw;R=R*(1-metal)+(166+44*(bfr>.02))*metal;R=np.where(metal<.5,np.maximum(R,224*np.maximum(pock,st((h-.945)/.012)*(np.abs(x)>.25)*(h<1.07)*lea*(tex(k['T'])>.5))),R)
 rm[...,1]=R;rm[...,2]=metal*228;rm=rm.clip(0,255).astype('u1');ao=np.asarray(Image.open('b_ao.png').convert('L').resize((4096,4096),3));ao=(ao*(1-lt)+195*lt).astype('u1')
 # the sculpt put a deep groove along the edge of every painted stripe: printed cotton has none, so the relief is pressed flat there
 hp=np.load('hip.npz');HV=hp['V'].astype('f4');Hl=(hp['C']/255.)@np.array([.3,.59,.11]);s_=(HV[:,2]>.90)&(HV[:,2]<1.56);HV=HV[s_];Hl=Hl[s_];tA,tB=cKDTree(HV[Hl>.36]),cKDTree(HV[Hl<=.30]);A_=HV[Hl>.36];gv=A_[tB.query(A_,distance_upper_bound=.0045,workers=-1)[0]<.0045];print('groove points',len(gv))
 q=np.nonzero(ok&(JM>.05));dg=cKDTree(gv).query(X[q],distance_upper_bound=.03,workers=-1)[0];gr_=np.zeros(ok.shape,'f4');gr_[q]=st((.0135-dg)/.005);gr_*=JM
-fl_=np.maximum.reduce([front,old,lt*.9,gr_*.95])
+# creases baked into the pockets' edges and the ragged lip of the strap catch the lamps as pale chips
+lip_=st((h-.955)/.010)*(np.abs(x)>.25)*(h<1.05)*lea*(1-bfr)
+fl_=np.maximum.reduce([front,old,lt*.9,gr_*.95,pmar*(1-pock)*.9,pock*.45*(np.abs(x)<.21)+pock*.85*(np.abs(x)>=.21),lip_*.9])
 sm_=np.stack([nd.gaussian_filter(nm[...,i].astype('f4'),6.) for i in range(3)],-1);b_=L3(front*(1-old));nm=(nm*(1-L3(fl_))+(sm_*.6*b_+flat*(1-.6*b_))*L3(fl_)).astype('u1');del sm_
 r=rm.copy();r[...,0]=ao
 bd_=nd.binary_dilation(np.asarray(Image.open('b_basecolor.png').convert('RGB')).max(2)<4,iterations=1);bd_=(nd.binary_opening(bd_,iterations=1)&(lt<.3)&(JM<.3)&(front<.3))|~ok;ix=nd.distance_transform_edt(bd_,return_distances=False,return_indices=True);bc2=bc2[ix[0],ix[1]];r=r[ix[0],ix[1]];nm=nm[ix[0],ix[1]]
@@ -151,3 +167,5 @@ a_,b_,c_=G2['sq'];h_=c_-6;sl=np.s_[a_-h_:a_+h_,b_-h_:b_+h_];bc2[sl]=(72,69,66);r
 for q,i,g in(('basecolor',bc2,90),('rm',r,82),('normal',nm,88)):Image.fromarray(i).save(f'x_{q}.jpg',quality=g-7,subsampling=0)
 kd=K.copy();kd[kd==5]=0;kd[lin]=14;kd[(G2['old']==1)&(kd==4)]=14
 np.save('kindv.npy',kd.astype('u1'));print('kinds',np.bincount(kd.astype(int)),'metal',(metal>.5).mean())
+import os
+if os.environ.get('DBG'):np.savez('dbg.npz',**{a:(np.clip(b,0,1)*255).astype('u1') for a,b in dict(JM=JM,slv=slv,pmar=pmar,c=c,lt=lt,pock=pock,jack=jack,old=old,front=front,chain=chain,armr=tex(k['armr']),awL=armw['L'],awR=armw['R'],bh=bh).items()})
